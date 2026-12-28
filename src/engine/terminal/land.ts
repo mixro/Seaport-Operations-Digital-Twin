@@ -95,6 +95,7 @@ export function gate(ctx: Ctx, s: TerminalState) {
   while (g.plan.length && g.plan[0]!.at - 420 <= now && near < GATE.wait.n) { spawnTruck(ctx, s, g.plan.shift()!); near++; }
   for (const v of s.veh) if (v.k === 'truck') {
     if (!v.inAt && v.y < GATE.road - 5) v.inAt = now; if (!v.here || v.served) continue; const st = v.stop;
+    if (st.k === 'booth' && !ctx.flag('pwr.SS-6.short', true)) continue; // barriers, cameras and scales need power
     if (st.k === 'wait') {
       const i = g.lanes.findIndex((l, q) => q < g.open && !l.veh); if (i < 0 || (v.why && (now + st.lane) % 12)) continue; const todo = visit(s, v); if (!todo) { v.why = 'busy'; continue; }
       v.why = ''; g.lanes[i] = { veh: v.id, done: 0 }; send(v, { k: 'booth', lane: i, dir: 'in' }); v.todo = todo;

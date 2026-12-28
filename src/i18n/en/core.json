@@ -14,7 +14,7 @@
     "cranes": "Cranes", "yard": "Yard", "gate": "Gate", "bulk": "Bulk", "liquid": "Liquid", "cruise": "Cruise", "power": "Power", "water": "Water", "fire": "Fire", "security": "Security", "it": "IT", "energy": "Energy",
     "learning": "Learn", "simulation": "Simulate", "controls": "Drive", "assets": "Assets", "services": "Services", "reports": "Reports", "admin": "Admin", "more": "More"
   },
-  "bar": {
+  "bar": { "power": "Power",
     "port": "Port", "channel": "Channel", "tide": "Tide", "hw": "High water", "lw": "Low water", "wind": "Wind", "vis": "Visibility", "alarms": "Alarms", "local": "local", "utc": "UTC",
     "open": "Open", "closed": "Closed", "restricted": "Restricted", "rising": "rising", "falling": "falling", "none": "none",
     "pause": "Pause", "play": "Run", "step": "One step", "speed": "Speed", "skip": "Skip to", "skipping": "Skipping to {time}", "slow": "This computer reaches ×{n}", "menu": "Menu", "small": "Shrink menu", "big": "Widen menu", "day": "Day {n}"

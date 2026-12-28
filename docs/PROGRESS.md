@@ -10,6 +10,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 | 2. The port in 3D | 2026-12-28 | Whole site at true scale, seabed, water with tide and waves, sky, day and night, fog, rain, about 10,000 numbered containers from the engine, cranes, tank farm, silos, jetty, buoys with light rhythms, first-person modes, rooms, X-ray, networks, find list, map, saved views and links |
 | 3. One complete port call | 2026-12-28 | Eight ship types and a fictional fleet, routes from sea to every berth, one-way channel, pilots, pilot boats and tugs, squat and keel clearance, tide windows, silt and surveys, mooring lines and fender energy, 14-day berth plan with drag and checks, four times for each step, just-in-time arrival, buoys with batteries, positions and both IALA regions, ships in 3D with follow and bridge cameras; pages for port calls, vessel traffic, pilots and tugs, channel |
 | 4. Container terminal | 2026-12-28 | Every container has one place at every second: ship, crane, vehicle, yard, train or inspection bay. Six quay cranes, 18 yard cranes and two rail cranes with real motion limits, 36 tractors and all trucks on a road network with junctions and queues, loading plans, hatch covers, stability, refrigerated and dangerous goods, truck gate with a park and lanes, four trains a day, level crossing, customs and verified weight. In 3D everything moves from the same state, with open cargo holds and the crane cabin view. Pages for ship and crane work, container yard, gate and rail |
+| 5. Electrical power | 2026-12-28 | Two 33 kV feeders, two 40 MVA transformers, an 11 kV ring with six substations and seven cables, breakers with interlocks, fault indicators, three generators, automatic transfer, load shedding and staged return, UPS, solar field, battery, tap changers, compensation and filter. Crane power comes from the mass and speed of each lift, with power given back. Two shore connections with eight steps and eleven conditions. In 3D the lamps, windows, engine smoke, shore cables, substations and the power layer follow the same state. Page with the live one-line diagram, ring exercise, generators, shore power, crane peaks, energy and emissions |
 
 ## Decisions
 
@@ -35,6 +36,12 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Moving ships are kept apart by hull distance, not by the distance between their middles. The seven-day test checks it.
 - 3D ships glide between the last two snapshots, so they are drawn about a fifth of a second late.
 - At the start of a run ships already lie at the berths and at anchor, and one ship is in the channel when the plan allows it.
+- Power is the last module in a step. It reads what cranes, ships and pumps really do, and publishes one flag for each load group (`pwr.SS-n.short|essential|normal`). Other modules only look at their flag, so equipment without supply cannot work.
+- Two feeders run side by side, never joined: the coupler is open, and interlocks refuse to join two sources or to close the ring.
+- When the grid returns, generators stop before the grid takes over, with a gap shorter than one step. There is no synchronised return to the grid.
+- Shore power plans room on the transformer without counting solar power, because a cloud can take it away. That is why only one large ship is connected when one transformer is out.
+- When the national grid fails, the windows of the city go dark too.
+- Colours in the power layer: yellow for the grid, orange with short dashes for generators, grey dots for no voltage, red for a cable that carried a fault current.
 - Under water the view is clearer than in a real harbour, so that the wall and seabed can be studied.
 
 ## How to add a system
@@ -61,5 +68,9 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Squat uses a rule of thumb for teaching. Real ports use measured data and approved software.
 - Mooring load is one figure for each ship, not one for each line.
 - Silt grows and storms add to it, but dredging comes with phase 8.
-- Power, drain and product networks show only the route, in grey, until their phase.
+- The network is solved once a second as a balanced load flow. Short dips, fault currents in amperes, relay curves and single phases are described in text, not calculated. Harmonics use one formula for the whole port.
+- Efficiency of crane drives, losses, costs, the size of the solar field and of the battery are teaching values.
+- Yard cranes and tractors: yard cranes are electric. Tractors burn diesel and are counted with the emissions in phase 8.
+- The shore cable meets the ship at the side of the hull. A connection room is not drawn.
+- Drain and product networks show only the route, in grey, until their phase.
 - The trend history starts empty after a session file is opened.

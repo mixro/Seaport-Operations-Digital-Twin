@@ -5,6 +5,7 @@ import events from './en/events.json';
 import scene from './en/scene.json';
 import marine from './en/marine.json';
 import terminal from './en/terminal.json';
+import power from './en/power.json';
 import { SHIPS } from '@/seed/ships';
 import help from './en/help.json';
 
@@ -12,10 +13,15 @@ export type Vars = Record<string, string | number | undefined>;
 type Tree = { [k: string]: string | Tree };
 const table = new Map<string, string>();
 const flat = (t: Tree, p: string) => { for (const [k, v] of Object.entries(t)) if (typeof v === 'string') table.set(p + k, v); else flat(v, p + k + '.'); };
-for (const f of [core, points, alarms, events, help, scene, marine, terminal]) flat(f as Tree, '');
+for (const f of [core, points, alarms, events, help, scene, marine, terminal, power]) flat(f as Tree, '');
 for (const b of ['CT', 'BULK', 'MP', 'CRUISE', 'JETTY']) for (const k of ['name', 'meaning', 'check']) table.set(`alarms.MOOR-${b}-H.${k}`, table.get(`alarms.MOOR.${k}`)!);
 
 for (let n = 1; n <= 6; n++) for (const a of ['TRIP', 'STUCK']) for (const k of ['name', 'meaning', 'check']) table.set(`alarms.STS-${n}-${a}.${k}`, table.get(`alarms.STS-${a}.${k}`)!.replace('{n}', String(n)));
+
+const copy = (from: string, to: string, n: string) => { for (const k of ['name', 'meaning', 'check']) table.set(`alarms.${to}.${k}`, table.get(`alarms.${from}.${k}`)!.replace('{n}', n)); };
+for (const n of ['1', '2']) copy('TX-OVER', `TX-${n}-OVER`, n);
+for (let n = 1; n <= 6; n++) copy('SS-DEAD', `SS-${n}-DEAD`, String(n));
+copy('SP-STOP', 'SP-C-STOP', 'container berth'); copy('SP-STOP', 'SP-P-STOP', 'cruise berth');
 
 export const has = (key: string) => table.has(key);
 export function t(key: string, vars?: Vars): string {

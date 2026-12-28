@@ -5,14 +5,14 @@ import { ACESFilmicToneMapping, Ray as RAY, Vector3, type PerspectiveCamera } fr
 import { ASSETS } from '@/seed/assets';
 import { STS, VIEWPOINTS } from '@/seed/site';
 import { camNow, useScene, type Cam, type Quality3 } from '@/store/scene';
-import { allBoxes, shipCells, simNow, useTwin } from '@/store/twin';
+import { allBoxes, command, shipCells, simNow, useTwin } from '@/store/twin';
 import { World } from '@/three/world';
 import { DIM } from '@/three/models/ships';
 import { aim, moveLook, onBridge, onCrane, pad, readLook, startOf, type Look } from '@/three/rig';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export let world: World | null = null;
-declare global { interface Window { __port3d?: { calls: number; triangles: number; geometries: number; textures: number; frames: number; ms: number; ready: boolean; quality: string; scene: typeof useScene; ships: { id: string; kind: string; status: string }[] } } }
+declare global { interface Window { __port3d?: { calls: number; triangles: number; geometries: number; textures: number; frames: number; ms: number; ready: boolean; quality: string; scene: typeof useScene; run: typeof command; ships: { id: string; kind: string; status: string }[] } } }
 
 export default function Scene({ quality, dpr, start }: { quality: Quality3; dpr: number; start: Cam }) {
   return <Canvas key={quality} shadows={quality !== 'low' ? 'percentage' : false} dpr={dpr} gl={{ antialias: quality !== 'low', powerPreference: 'high-performance', toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.05 }} camera={{ fov: 50, near: 1, far: 42000, position: [start[0], start[2], -start[1]] }} style={{ touchAction: 'none' }} tabIndex={-1} aria-hidden="true">
@@ -72,7 +72,7 @@ function Port({ quality, start }: { quality: Quality3; start: Cam }) {
     w.update(dt, simNow(), s, camera, focus, gl, size.height * gl.getPixelRatio());
     camNow.cam = [camera.position.x, -camera.position.z, camera.position.y, focus.x, -focus.z, focus.y]; camNow.heading = Math.atan2(focus.x - camera.position.x, -(focus.z - camera.position.z)); for (const f of camNow.listeners) f();
     const q = slow.current; if (q.wait > 0) q.wait -= dt; else if (document.visibilityState === 'visible') { q.t += dt; q.n++; if (q.t > 4) { const fps = q.n / q.t; q.t = q.n = 0; const a = useScene.getState().auto; if (fps < 24 && a !== 'low') useScene.getState().set({ auto: a === 'high' ? 'medium' : 'low' }); } }
-    const i = gl.info; window.__port3d = { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, frames: (window.__port3d?.frames ?? 0) + 1, ms: dt * 1000, ready: useScene.getState().ready, quality, scene: useScene, ships: w.fleet.view?.ships ?? [] };
+    const i = gl.info; window.__port3d = { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, frames: (window.__port3d?.frames ?? 0) + 1, ms: dt * 1000, ready: useScene.getState().ready, quality, scene: useScene, run: command, ships: w.fleet.view?.ships ?? [] };
   });
   return orbit ? <CameraControls ref={controls} makeDefault minDistance={5} maxDistance={16000} maxPolarAngle={Math.PI * 0.495} dollyToCursor smoothTime={0.28} draggingSmoothTime={0.09} /> : null;
 }

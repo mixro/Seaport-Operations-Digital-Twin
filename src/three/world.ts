@@ -19,6 +19,8 @@ import { Containers } from './models/containers';
 import { Marks } from './models/marks';
 import { createLights, lampList } from './lights';
 import { DIM, Fleet } from './models/ships';
+import { Electric } from './models/electric';
+import type { PowerView } from '@/engine/modules/power';
 import type { CallsView } from '@/engine/modules/calls';
 import type { AidsView } from '@/engine/modules/aids';
 import { Arrows, createRain } from './weather';
@@ -29,13 +31,13 @@ const NIGHT = { zen: new Color('#070d1c'), hor: new Color('#16202e') }, DUSK = {
 
 /** The drawn port. It reads snapshots and never decides anything about the port. */
 export class World {
-  root = new Group(); water: Mesh; cranes = new Cranes(STS.count, RTG_COUNT, RMG.n); containers = new Containers(this.root); marks = new Marks(); fleet = new Fleet(); work = new Work(this.cranes, this.containers, this.fleet); /** ship or boat in the yellow frame */ chosen: string | null = null; private lamps = lampList(); arrows = new Arrows(); lights: Points; private rain; private sky = createSky(); private nets = lines(); private lids; private roof: Group;
+  root = new Group(); water: Mesh; cranes = new Cranes(STS.count, RTG_COUNT, RMG.n); containers = new Containers(this.root); marks = new Marks(); fleet = new Fleet(); work = new Work(this.cranes, this.containers, this.fleet); /** ship or boat in the yellow frame */ chosen: string | null = null; private lamps = lampList(); arrows = new Arrows(); private electric = new Electric(); lights: Points; private rain; private sky = createSky(); private nets = lines(); private lids; private roof: Group;
   sun = new DirectionalLight(0xffffff, 3); private hemi = new HemisphereLight(0xffffff, 0x8a8674, 1); private fog = new FogExp2(0xffffff, 0.0001); private frame: LineSegments;
   private t = 0; private f = 0; private last = new Vector3(); private lastSun = -9; private wind = 5; private vis = 14000; private rainV = 0; private hs = 0.8; private cloud = 0.25; private started = false; under = false; stable = 0;
   constructor(readonly quality: Quality3) {
     const r = this.root; this.water = createWater(quality); this.lights = createLights(this.lamps); this.rain = createRain(quality === 'low' ? 900 : 2600);
     const b = buildings(), p = bulkAndLiquid(); this.lids = b.lids; this.roof = p.roof; this.roof.position.y = QUAY + 8;
-    r.add(this.sky, this.water, terrain(), breakwaters(), ground(), b.group, p.group, p.roof, this.cranes.group, this.marks.group, this.fleet.group, this.work.group, this.arrows.group, this.lights, this.rain, this.sun, this.sun.target, this.hemi);
+    r.add(this.sky, this.water, terrain(), breakwaters(), ground(), b.group, p.group, p.roof, this.cranes.group, this.marks.group, this.fleet.group, this.work.group, this.arrows.group, this.electric.group, this.lights, this.rain, this.sun, this.sun.target, this.hemi);
     for (const n of this.nets.values()) r.add(n.group);
     this.sun.castShadow = quality !== 'low'; const q = quality === 'high' ? 4096 : 2048; this.sun.shadow.mapSize.set(q, q); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.25;
     this.frame = new LineSegments(new EdgesGeometry(new BoxGeometry(1, 1, 1)), new LineBasicMaterial({ color: '#ffd34d', depthTest: false, transparent: true })); this.frame.renderOrder = 20; this.frame.visible = false; this.frame.frustumCulled = false; r.add(this.frame);
@@ -80,12 +82,14 @@ export class World {
     gl.shadowMap.autoUpdate = false; if (this.stable < 3 && (this.f % 3 === 0 || this.stable === 0)) { gl.shadowMap.needsUpdate = true; this.stable++; }
     this.water.position.set(camera.position.x, tide, camera.position.z);
     const wall = performance.now(), fleet = s.views.calls as CallsView, aid = s.views.aids as AidsView; this.fleet.read(fleet, s.time, wall); let lit = this.fleet.update(wall, tide, this.hs, this.t, waveHeight, this.lights, this.lamps.length); this.work.read(s.views.yard as YardView, s.time, wall); lit = this.work.update(wall, this.lights, lit); this.crab();
+    const pw = s.views.power as PowerView | undefined; if (pw && this.electric.update(pw, this.fleet, this.lights, this.nets, tide)) this.stable = 0;
     this.lights.geometry.setDrawRange(0, lit); for (const q of ['position', 'tint', 'beat', 'size']) this.lights.geometry.getAttribute(q).needsUpdate = true;
     if (this.work.moved) { this.work.moved = false; if (focus.x > -ext - 400 && focus.x < ext + 1000 && focus.z < ext + 60 && focus.z > -ext - 800) this.stable = Math.min(this.stable, 1); }
     if (this.fleet.moved) { this.fleet.moved = false; for (const i of this.fleet.items.values()) if (Math.abs(i.now.x - focus.x) < ext + 200 && Math.abs(-i.now.y - focus.z) < ext + 200) { this.stable = Math.min(this.stable, 1); break; } }
     const ch = this.chosen ? this.fleet.items.get(this.chosen) : null, wh = this.chosen && !ch ? this.where(this.chosen) : null; if (this.chosen && !ch) { this.frame.visible = !!wh; if (wh) { this.frame.position.set(wh.x, wh.z + wh.size[2] / 2, -wh.y); this.frame.rotation.set(0, wh.turn, 0); this.frame.scale.set(wh.size[0] + 1, wh.size[2] + 1, wh.size[1] + 1); } } else if (this.chosen) { this.frame.visible = !!ch; if (ch) { const d = DIM[ch.kind]; this.frame.position.copy(ch.node.position); this.frame.position.y += d.eye[1] / 2; this.frame.rotation.set(0, Math.PI / 2 - ch.now.psi, 0); this.frame.scale.set(d.L + 2, d.eye[1] + 2, d.B + 2); } }
     this.marks.update(this.t, tide, this.hs, aid, fleet.region, this.lights, MASTS.length); if (this.f % 10 === 0 || !this.arrows.group.visible) this.arrows.update(Math.PI / 2 - from, this.wind, num(s, 'ENV.CURRENT', 0), tide);
     (this.rain.material).uniforms.uRain!.value = this.rainV; this.rain.visible = this.rainV > 0.2 && !this.under; (this.lights.material as unknown as { uniforms: { uH: { value: number } } }).uniforms.uH.value = height / 2 / Math.tan((camera.fov * Math.PI) / 360);
+    this.electric.height(height / 2 / Math.tan((camera.fov * Math.PI) / 360));
     const w = this.nets.get('water'); if (w) { w.live.value = 1; w.flow.value = Math.min(1, num(s, 'WTR.OUT', 0) / 200); }
     const near = Math.min(14, Math.max(0.12, Math.min(Math.abs(camY - QUAY) + 1, dist) * 0.02)); if (Math.abs(camera.near - near) > near * 0.08) { camera.near = near; camera.far = 42000; camera.updateProjectionMatrix(); }
   }
@@ -107,7 +111,7 @@ export class World {
     this.root.removeFromParent(); const seen = new Set<Material>();
     this.root.traverse((o) => { const m = o as Mesh; m.geometry?.dispose(); if ((o as { isInstancedMesh?: boolean }).isInstancedMesh) (o as unknown as { dispose(): void }).dispose(); for (const x of Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) seen.add(x); });
     for (const x of seen) { const un = (x as unknown as { uniforms?: Record<string, { value: { isTexture?: boolean; dispose?(): void } | null }> }).uniforms; if (un) for (const v of Object.values(un)) if (v.value && typeof v.value === 'object' && v.value.isTexture) v.value.dispose!(); x.dispose(); }
-    this.fleet.dispose(); this.containers.dispose(); shared.uLamps.value.dispose(); this.sun.dispose(); this.hemi.dispose();
+    this.electric.dispose(); this.fleet.dispose(); this.containers.dispose(); shared.uLamps.value.dispose(); this.sun.dispose(); this.hemi.dispose();
   }
 }
 const quality2 = (q: Quality3) => (q === 'high' ? 900 : 650);

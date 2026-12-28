@@ -51,6 +51,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
         <span className={item}><b className="text-base">{hhmm(snap.time)}</b><span className="text-bar-mute">{t('bar.local')} · {utcTime(snap.time)} {t('bar.utc')} · {dayName(snap.time)}</span></span>
         <NavLink to="/alarms" className={item + ' rounded bg-white/10 px-2 py-1'} aria-label={t('bar.alarms')}>{st.counts.every((c) => !c) ? <>{t('bar.alarms')} <b>{t('bar.none')}</b></> : st.counts.map((c, i) => c > 0 && <span key={i} className="flex gap-1 [&_*]:!text-[#ffd28f]"><Priority p={i + 1} text={false} /><b>{c}</b></span>)}</NavLink>
         <span className={item}><span className="text-bar-mute">{t('bar.port')}</span>{state(st.port)}</span>
+        <NavLink to="/power" className={item}><span className="text-bar-mute">{t('bar.power')}</span><b className={st.power === 'src.grid' ? '' : 'text-[#ffc46b]'}>{st.power !== 'src.grid' && '▲ '}{t(st.power)}</b></NavLink>
         <span className={item}><span className="text-bar-mute">{t('bar.channel')}</span>{state(st.channel)}</span>
         <span className={item}><span className="text-bar-mute">{t('bar.tide')}</span><b>{fmt(st.tide, 1)} m</b>{view && <span className="text-bar-mute">{t(view.rising ? 'bar.rising' : 'bar.falling')}, {t('bar.hw').toLowerCase()} {hhmm(view.hw.at)}</span>}</span>
         <span className={item}><span className="text-bar-mute">{t('bar.wind')}</span><b>{fmt(st.wind, 0)} m/s</b></span>

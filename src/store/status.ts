@@ -28,5 +28,5 @@ export function portStatus(s: Snapshot) {
     { key: 'gangway', now: gust, limit: L.gangwayWind, unit: 'm/s', used: gust / L.gangwayWind },
   ].sort((a, b) => b.used - a.used);
   const stop = limits.some((l) => l.used >= 1);
-  return { counts, rows, port: counts[0]! > 0 || stop ? ('restricted' as const) : ('open' as const), channel: (s.points['VTS.STATE']?.v ?? 'open') as 'open' | 'restricted' | 'closed', limits, gust, vis, tide: n('ENV.TIDE'), wind: n('ENV.WIND') };
+  return { counts, rows, power: String(s.points['PWR.SOURCE']?.v ?? 'src.grid'), port: counts[0]! > 0 || stop ? ('restricted' as const) : ('open' as const), channel: (s.points['VTS.STATE']?.v ?? 'open') as 'open' | 'restricted' | 'closed', limits, gust, vis, tide: n('ENV.TIDE'), wind: n('ENV.WIND') };
 }

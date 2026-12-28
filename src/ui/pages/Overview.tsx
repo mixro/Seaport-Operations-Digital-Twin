@@ -12,7 +12,7 @@ import { MiniMap } from '../port3d/MiniMap';
 import { BERTHS } from '@/seed/site';
 import { phasesDone } from '../nav';
 
-const TILES = [['ENV.WIND', '/weather'], ['ENV.TIDE', '/weather'], ['ENV.VIS', '/weather'], ['WTR.PRESS', '/water'], ['WTR.LEVEL', '/water']] as const;
+const TILES = [['ENV.WIND', '/weather'], ['ENV.TIDE', '/weather'], ['ENV.VIS', '/weather'], ['PWR.LOAD', '/power'], ['WTR.PRESS', '/water'], ['WTR.LEVEL', '/water']] as const;
 const CHART = ['ENV.TIDE', 'ENV.WIND'];
 function Berths() {
   const v = useCalls(), at = v.calls.filter((c) => !c.planned && !['departed', 'outbound', 'channel', 'turning', 'waitPilot'].includes(c.status)), sea = v.calls.filter((c) => ['inbound', 'anchor', 'waitPilot', 'channel', 'turning', 'outbound', 'emergency'].includes(c.status));

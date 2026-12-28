@@ -4,6 +4,7 @@ import { CONTAINER as C, QUAY, STS } from '@/seed/site';
 import { bays, depthOf, cell, openSlot, settle, shipAt, topOf, uncell, wants40 } from './stow';
 import { COVER, DRIVE, quayLane, RMG, ROW_W, RTG_ROW, STRIPS, V, RAIL_STRIP } from '@/seed/terminal';
 import { PARAMS } from '@/seed/params';
+import { subOfCrane } from '@/seed/power';
 import { SHIP_TYPES } from '@/seed/ships';
 import { above, choose, grid, height, place, reserve, take, trainAt, yardAt } from './slots';
 import type { Box, BayWork, Crane, Lift, Place, ShipWork, TerminalState, Vehicle } from './types';
@@ -31,7 +32,7 @@ const quiet = (c: Crane) => { c.vx = c.vy = c.vh = 0; };
 /** Runs at each step. Cranes with a fault, without power or in too much wind stand still with the brakes on. */
 export function stopped(ctx: Ctx, s: TerminalState, c: Crane): boolean {
   const type = c.kind === 'sts' ? 'sts.trip' : c.kind === 'rtg' ? 'rtg.out' : 'rmg.out';
-  if (ctx.fault(type, c.id)) { quiet(c); c.state = 'fault'; return true; } if (!ctx.flag('pwr.cranes', true)) { quiet(c); c.state = 'power'; return true; }
+  if (ctx.fault(type, c.id)) { quiet(c); c.state = 'fault'; return true; } if (!ctx.flag(`pwr.${subOfCrane(c.kind, Number(c.id.split('-')[1]), c.row)}.normal`, true) && ctx.get('pwr.rescue') !== c.id) { quiet(c); c.state = 'power'; return true; }
   if (c.kind === 'sts') { if (ctx.fault('sts.spreader', c.id) || c.state === 'stuck') { if (c.state !== 'stuck' && c.phase >= 4) { c.state = 'stuck'; s.stuck = 0; } if (c.state === 'stuck') { quiet(c); return true; } } }
   if (c.lift && c.phase > 0) return false; if (c.pinned) { c.state = 'pinned'; return true; } if (c.halt) { c.state = 'stopped'; return true; }
   if (ctx.num('env.gust') > PARAMS.limits.craneStop) { c.state = 'wind'; return true; } if (c.state === 'wind' && ctx.num('env.gust') > PARAMS.limits.craneStop - 2) return true; return false;
@@ -73,7 +74,8 @@ function askRoom(s: TerminalState, w: ShipWork, c: Crane) {
 const house = (w: ShipWork, a: number, b: number) => { const h = w.kind === 'large' ? 72 : w.kind === 'medium' ? -66 : -53, x = w.x + h; return w.kind !== 'feeder' && (a - x) * (b - x) < 0; };
 export const workAt = (w: ShipWork, b: number) => w.bays.find((q) => q.b === b);
 export function stepSts(ctx: Ctx, s: TerminalState, c: Crane, tide: number, done: (v: Vehicle) => void, landed: (v: Vehicle, boxes: Box[]) => void) {
-  const now = ctx.time, w = c.call ? s.ships[c.call] : undefined, wantBoom = c.wantBoom ?? (w?.ready && !c.pinned ? 0 : 1); if (stopped(ctx, s, c)) { if (c.state === 'pinned' && c.boom < 1 && c.phase === 0) c.boom = Math.min(1, c.boom + 1 / DRIVE.sts.boom); return; }
+  const now = ctx.time, w = c.call ? s.ships[c.call] : undefined, slow = ctx.get('pwr.rescue') === c.id, wantBoom = slow ? 1 : c.wantBoom ?? (w?.ready && !c.pinned ? 0 : 1); if (stopped(ctx, s, c)) { if (c.state === 'pinned' && c.boom < 1 && c.phase === 0) c.boom = Math.min(1, c.boom + 1 / DRIVE.sts.boom); return; }
+  if (slow && now % 4) return; // on generators one crane may finish its lift and raise its boom, at a quarter of the speed
   if (!c.lift && c.bay >= 0 && w && Math.abs(c.goal - c.x) > 1 && house(w, c.x, c.goal) && c.boom < 1) { c.boom = Math.min(1, c.boom + 1 / DRIVE.sts.boom); [c.y, c.vy] = axis(c.y, c.vy, 18, 4, 0.6); return say(c, 'boom'); }
   const crossing = !!w && c.bay >= 0 && house(w, c.x, c.goal);
   if (!c.lift && !crossing && c.boom !== wantBoom) { c.boom = clamp(c.boom + Math.sign(wantBoom - c.boom) / DRIVE.sts.boom, 0, 1); [c.y, c.vy] = axis(c.y, c.vy, 18, 4, 0.6); [c.h, c.vh] = axis(c.h, c.vh, 34, 1.5, 0.6); return say(c, 'boom'); }

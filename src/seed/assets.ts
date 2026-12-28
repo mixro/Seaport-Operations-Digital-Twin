@@ -1,4 +1,5 @@
 import { BERTHS, BREAKWATERS, BUILDINGS, BUOYS, LIGHTHOUSE, MASTS, QUAY, SILOS, STS, TANKS, YARD } from './site';
+import { MAST_FEED, SS, SUB_AT } from './power';
 import type { PageId } from '@/ui/nav';
 
 /** One entry for each thing a student can select. The ID is the same in 3D, diagrams, alarms and lessons. */
@@ -9,7 +10,7 @@ const PAGE_OF: Record<string, PageId> = { POC: 'overview', VTS: 'vts', 'SS-M': '
 export const RTG_COUNT = 18;
 export const STATIC_ASSETS: Asset[] = [
   ...BUILDINGS.map((b) => box(b.id, 'building', PAGE_OF[b.id]!, [b.x, b.y, QUAY], [b.w, b.d, b.h], { building: b.id })),
-  ...Array.from({ length: STS.count }, (_, i) => box(`STS-${i + 1}`, 'sts', 'cranes', [STS.x(i), 5, QUAY], [28, 110, 78], { fedBy: ['SS-M'], feeds: ['CT'] })),
+  ...Array.from({ length: STS.count }, (_, i) => box(`STS-${i + 1}`, 'sts', 'cranes', [STS.x(i), 5, QUAY], [28, 110, 78], { fedBy: [i < 3 ? 'SS-3' : 'SS-4'], feeds: ['CT'] })),
   ...Array.from({ length: 24 }, (_, i) => { const b = YARD.block(i); return box(`BLK-${b.id}`, 'block', 'yard', [b.x + YARD.length / 2, b.y + 9, QUAY], [YARD.length, 18, 14], { feeds: ['GATEHOUSE'], fedBy: ['CT'] }); }),
   ...TANKS.map((t) => box(t.id, 'tank', 'liquid', [t.x, t.y, QUAY], [t.r * 2, t.r * 2, t.h], { fedBy: ['JETTY'] })),
   ...SILOS.map((t) => box(t.id, 'silo', 'bulk', [t.x, t.y, QUAY], [t.r * 2, t.r * 2, t.h], { fedBy: ['BULK'] })),
@@ -22,6 +23,8 @@ export const STATIC_ASSETS: Asset[] = [
   box('WTR-P1', 'pump', 'water', [1075, 540, QUAY], [5, 3, 3], { fedBy: ['WTR'], feeds: ['WTR-NET'], building: 'WTR-B' }), box('WTR-P2', 'pump', 'water', [1100, 540, QUAY], [5, 3, 3], { fedBy: ['WTR'], feeds: ['WTR-NET'], building: 'WTR-B' }),
   box('SEA', 'weatherStation', 'weather', [838, 40, QUAY], [3, 3, 14]),
   box('SOLAR', 'solar', 'power', [1860, 465, QUAY], [740, 260, 4], { feeds: ['SS-M'] }),
-  ...MASTS.map((m, i) => box(`MAST-${i + 1}`, 'mast', 'energy', [m[0], m[1], QUAY], [3, 3, 34], { fedBy: ['SS-M'] })),
+  ...MASTS.map((m, i) => box(`MAST-${i + 1}`, 'mast', 'energy', [m[0], m[1], QUAY], [3, 3, 34], { fedBy: [MAST_FEED[i]!.sub] })),
+  ...SS.map((id) => box(id, 'sub', 'power', [...SUB_AT[id], QUAY], [12, 6, 5], { fedBy: ['SS-M'], feeds: ({ 'SS-1': ['JETTY'], 'SS-2': ['BULK'], 'SS-3': ['STS-1', 'STS-2', 'STS-3'], 'SS-4': ['STS-4', 'STS-5', 'STS-6', 'SP-C'], 'SS-5': ['CRUISET', 'SP-P'], 'SS-6': ['GATEHOUSE', 'WTR-B', 'RAIL'] } as Record<string, string[]>)[id] })),
+  box('SP-C', 'shore', 'power', [936, 72, QUAY], [20, 9, 7], { fedBy: ['SS-4'], feeds: ['CT'] }), box('SP-P', 'shore', 'power', [1430, 118, QUAY], [20, 9, 7], { fedBy: ['SS-5'], feeds: ['CRUISE'] }),
 ];
 export const ASSETS = new Map(STATIC_ASSETS.map((a) => [a.id, a]));

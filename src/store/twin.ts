@@ -3,6 +3,7 @@ import type { Command, CommandResult, EngineOptions, Json, Reading, SimEvent, Sn
 import type { SavedSession } from '@/engine/core/recorder';
 import type { BoxFilter, RunControl, TwinSource } from '@/source/TwinSource';
 import { createSimulatedSource } from '@/source/SimulatedSource';
+import { t } from '@/i18n';
 import { usePrefs } from './prefs';
 
 interface TwinStore { snap: Snapshot | null; events: SimEvent[]; toast: { key: string; vars?: Record<string, string | number>; bad: boolean; n: number } | null }
@@ -23,7 +24,7 @@ export const say = (key: string, vars?: Record<string, string | number>, bad = f
 
 export async function command(target: string, action: string, value?: Json, extra?: Partial<Command>): Promise<CommandResult> {
   const r = await src().command({ by: usePrefs.getState().role, target, action, value, ...extra });
-  if (!r.ok) say(r.reason, r.vars, true);
+  if (!r.ok) say(r.reason, r.blockedBy?.length ? { ...r.vars, missing: r.blockedBy.map((k) => t(k)).join(', ') } : r.vars, true);
   return r;
 }
 export const control = (c: RunControl) => src().control(c);

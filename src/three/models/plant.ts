@@ -96,7 +96,8 @@ export function bulkAndLiquid() {
   const roof = mount(roofs, 'tank-roofs'); return { group: mount(s, 'plant'), roof };
 }
 /** Buried and overhead lines as tubes, one group for each system. The pulse runs with the real flow; grey means the system is not connected yet. */
-export interface Net { group: Group; live: { value: number }; flow: { value: number } }
+export interface Net { group: Group; live: { value: number }; flow: { value: number }; /** The power net: each line has its own state. */ lines?: Map<string, Wire> }
+export interface Wire { live: { value: number }; flow: { value: number }; kind: { value: number }; color: { value: Color } }
 export function lines() {
   const out = new Map<string, Net>();
   const C: Record<string, string> = { power: '#e0a52e', water: '#2f9fd0', drain: '#5faf72', product: '#c07a45', conveyor: '#a89a72', data: '#9a70c8' };
@@ -106,8 +107,9 @@ export function lines() {
     for (let i = 1; i < l.line.length; i++) { const [ax, ay] = l.line[i - 1]!, [bx, by] = l.line[i]!, len = Math.hypot(bx - ax, by - ay); for (let v = (i - 1) * 36; v < i * 36; v++) col.setX(v, (run + ((pos.getX(v) - ax) * (bx - ax) + (-pos.getZ(v) - ay) * (by - ay)) / len) / 1000); run += len; }
     let n = out.get(l.system);
     if (!n) { const live = { value: 0 }, flow = { value: 0 }, c = new Color(C[l.system]!); n = { group: new Group(), live, flow }; n.group.name = 'net-' + l.system; n.group.visible = false; n.group.userData.mat = netMaterial(c, live, flow); out.set(l.system, n); }
-    const m = new Mesh(geo, n.group.userData.mat as MeshStandardMaterial); m.name = 'line-' + l.id; m.renderOrder = 5; n.group.add(m);
+    let mat = n.group.userData.mat as MeshStandardMaterial; if (l.system === 'power') { const w: Wire = { live: { value: 1 }, flow: { value: 0 }, kind: { value: 0 }, color: { value: new Color(C.power) } }; (n.lines ??= new Map()).set(l.id, w); mat = netMaterial(w.color.value, w.live, w.flow, w.kind); }
+    const m = new Mesh(geo, mat); m.name = 'line-' + l.id; m.renderOrder = 5; n.group.add(m);
   }
   return out;
 }
-const netMaterial = (c: Color, live: { value: number }, flow: { value: number }) => portMaterial({ roughness: 0.6, noXray: true, depthTest: false, transparent: true, opacity: 0.92, key: 'net', uniforms: { uLive: live, uFlow: flow, uC: { value: c } }, pre: 'uniform float uLive,uFlow; uniform vec3 uC;', colorCode: 'float run=vColor.r*1000.0; diffuseColor.rgb=mix(vec3(0.42),uC,uLive)*(uFlow>0.001?0.72+0.55*step(0.62,fract(run*0.02-uTime*uFlow)):0.8);' });
+const netMaterial = (c: Color, live: { value: number }, flow: { value: number }, kind = { value: 0 }) => portMaterial({ roughness: 0.6, noXray: true, depthTest: false, transparent: true, opacity: 0.92, key: 'net', uniforms: { uLive: live, uFlow: flow, uC: { value: c }, uKind: kind }, pre: 'uniform float uLive,uFlow,uKind; uniform vec3 uC;', colorCode: 'float run=vColor.r*1000.0; diffuseColor.rgb=mix(vec3(0.42),uC,uLive); /* 0 grid: long dashes, 1 generators: short dashes, 2 fault: blinks, 3 dead: dotted and still */ float ln=uKind>0.5&&uKind<1.5?0.05:0.02; diffuseColor.rgb*=uKind>2.5?0.55+0.45*step(0.5,fract(run*0.08)):uKind>1.5?0.55+0.75*step(0.5,fract(uTime*1.2)):abs(uFlow)>0.001?0.72+0.55*step(0.62,fract(run*ln-uTime*uFlow)):0.8;' });

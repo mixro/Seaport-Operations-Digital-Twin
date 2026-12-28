@@ -12,6 +12,8 @@ import { energy, FENDER, lineLoad, LINES, tugsFor, windForce } from '../marine/m
 import type { TerminalState } from '../terminal/types';
 import type { Boat, Call, CallsState, Reason, Status } from '../marine/types';
 
+/** Supply that the cargo or passenger work at a berth needs. */
+const POWERED: Record<string, string> = { BULK: 'pwr.SS-2.normal', JETTY: 'pwr.SS-1.normal', CRUISE: 'pwr.SS-5.essential' };
 const SEA = -21000, DECIDE = -15400, EAST = Math.PI / 2, WEST = -Math.PI / 2, SOUTH = Math.PI, L = P.limits;
 const HOMES: [number, number][] = [[1965, -26], [1965, -42], [2015, -26], [2015, -42]], PHOMES: [number, number][] = [[2080, -22], [2115, -22]];
 const still = (x: number, y: number, psi: number): Body => ({ x, y, psi, u: 0, r: 0, s: 0, vx: 0, vy: 0 });
@@ -44,7 +46,7 @@ const inHarbour = (c: Call) => ['channel', 'turning', 'berthing', 'unberthing', 
 
 /** May this inbound ship use the channel now? Returns the reason that stops it, or null. */
 function entry(ctx: Ctx, s: CallsState, c: Call, lead: number): Reason | null {
-  if (c.hold) return 'hold'; if (s.closed) return 'closed';
+  if (c.hold) return 'hold'; if (s.closed || !ctx.flag('pwr.ups', true)) return 'closed';
   const taken = s.calls.some((o) => o !== c && atBerth(o) && o.berth === c.berth && Math.abs(o.x - c.x) < (T(o).L + T(c).L) / 2 + 20); if (taken || c.start > ctx.time + lead + TRANSIT + 2700) return 'berth';
   if (ctx.num('env.vis') < L.fogStop) return 'fog'; if (ctx.num('env.hs') > L.pilotWave) return 'wave'; if (ctx.num('env.wind') > L.craneWarn) return 'wind';
   if (!canPass(c.T, ctx.time + lead, true, ctx.num('env.hs'), s.silt)) return 'tide';
@@ -53,7 +55,7 @@ function entry(ctx: Ctx, s: CallsState, c: Call, lead: number): Reason | null {
   if (!s.pilots.some((p) => !p.call && p.free <= ctx.time) || !s.boats.some((b) => b.type === 'pilot' && !b.out)) return 'pilot'; return null;
 }
 function exit(ctx: Ctx, s: CallsState, c: Call): Reason | null {
-  if (c.hold) return 'hold'; if (s.closed) return 'closed'; if (ctx.num('env.vis') < L.fogStop) return 'fog'; if (ctx.num('env.wind') > L.craneWarn) return 'wind'; if (ctx.num('env.hs') > L.pilotWave) return 'wave';
+  if (c.hold) return 'hold'; if (s.closed || !ctx.flag('pwr.ups', true)) return 'closed'; if (ctx.num('env.vis') < L.fogStop) return 'fog'; if (ctx.num('env.wind') > L.craneWarn) return 'wind'; if (ctx.num('env.hs') > L.pilotWave) return 'wave';
   if (!canPass(c.T, ctx.time + 1800, false, ctx.num('env.hs'), s.silt, 4)) return 'tide';
   if (s.calls.some((o) => o !== c && (o.granted || inHarbour(o) || (o.status === 'outbound' && o.body && o.body.y > -4200)))) return 'channel';
   if (tugsFor(T(c).L, ctx.num('env.wind')) + c.extra > s.boats.filter((b) => b.type === 'tug' && !b.out && b.job.kind === 'home').length) return 'tug';
@@ -208,8 +210,8 @@ function alongside(ctx: Ctx, s: CallsState, c: Call, dt: number) {
     if (!w?.ready) return; c.work = w.nDis + w.nLoad; c.done = w.did + w.loaded; c.T = c.tout = w.T; const windy = ctx.num('env.gust') > L.craneStop; if (windy && c.wait !== 'hold') waiting(ctx, c, 'wind', dt, ctx.causeOf('env.cause')); else if (c.wait === 'wind') c.wait = null;
     if (now % 300 < dt && c.cranes) c.dur = Math.max(c.dur * 0.2, now - (c.times.berth.a ?? c.start) + ((c.work - c.done) / (c.cranes * 25)) * HOUR + 0.8 * HOUR); if (c.done >= c.work) { c.times.end.a = now; c.ready = now + 1500; status(ctx, c, 'complete'); }
   } else if (c.status === 'working') {
-    const stop: Reason | null = c.wait === 'hold' ? 'hold' : c.kind === 'bulk' && ctx.num('env.rain') > 1.5 ? 'cranes' : c.kind === 'tanker' && ctx.num('env.gust') > L.tankerDisconnect ? 'wind' : c.kind === 'cruise' && ctx.num('env.gust') > L.gangwayWind ? 'wind' : null;
-    if (stop) waiting(ctx, c, stop, dt, ctx.causeOf('env.cause')); else { c.wait = null; c.done = Math.min(c.work, c.done + (c.work / Math.max(HOUR, c.dur - 2.6 * HOUR)) * dt); }
+    const stop: Reason | null = c.wait === 'hold' ? 'hold' : c.kind === 'bulk' && ctx.num('env.rain') > 1.5 ? 'cranes' : c.kind === 'tanker' && ctx.num('env.gust') > L.tankerDisconnect ? 'wind' : c.kind === 'cruise' && ctx.num('env.gust') > L.gangwayWind ? 'wind' : !ctx.flag(POWERED[c.berth] ?? '', true) ? 'power' : null;
+    if (stop) waiting(ctx, c, stop, dt, ctx.causeOf(stop === 'power' ? POWERED[c.berth]! : 'env.cause')); else { c.wait = null; c.done = Math.min(c.work, c.done + (c.work / Math.max(HOUR, c.dur - 2.6 * HOUR)) * dt); }
     c.T = c.tin + (c.tout - c.tin) * (c.done / c.work); if (c.done >= c.work) { c.times.end.a = now; c.ready = now + 1500; status(ctx, c, 'complete'); }
   }
   if (c.status === 'waitSail' && c.granted && tugsReady(s, c)) { m.lines -= now % 45 < dt ? 1 : 0; if (m.lines <= 0) { c.moor = null; c.legs = sailLegs(c); c.leg = 0; c.body!.s = 0; c.times.depart.a = now; const late = (now - (c.due + TRANSIT + c.dur)) / HOUR; if (late > 1) s.log.late++; status(ctx, c, 'unberthing'); } }
@@ -242,7 +244,7 @@ function publish(ctx: Ctx, s: CallsState) {
   for (const c of moving) { const q = clearance(ctx, s, c); live.set(c, q); if (q.ukc < ukc) { ukc = q.ukc; worst = c; } }
   for (let i = 0; i < moving.length; i++) for (const o of s.calls) if (o.body && o !== moving[i] && (!underway(o) || s.calls.indexOf(o) > s.calls.indexOf(moving[i]!))) { const a = moving[i]!; if (Math.abs(a.body!.y - o.body.y) > 4000) continue; const q = hullGap(a.body!, T(a).L, T(a).B, o.body, T(o).L, T(o).B); s.log.minGap = Math.min(s.log.minGap, q); if (a.body!.y < -1800 && o.body.y < -1800) gap = Math.min(gap, q); }
   if (moving.length) s.log.minUkc = Math.min(s.log.minUkc, ukc);
-  const vis = ctx.num('env.vis', 9999), hs = ctx.num('env.hs'), hard = s.closed || vis < L.fogStop || hs > L.pilotWave || s.stuck !== null, soft = vis < L.fogSlow || ctx.num('env.wind') > L.craneWarn;
+  const vis = ctx.num('env.vis', 9999), hs = ctx.num('env.hs'), hard = s.closed || !ctx.flag('pwr.ups', true) || vis < L.fogStop || hs > L.pilotWave || s.stuck !== null, soft = vis < L.fogSlow || ctx.num('env.wind') > L.craneWarn;
   const tugsFree = s.boats.filter((b) => b.type === 'tug' && !b.out && b.job.kind === 'home').length, state = hard ? 'closed' : soft ? 'restricted' : 'open';
   ctx.set('channel.state', state); ctx.set('water.ships', s.calls.filter((c) => c.status === 'working').length * 14); ctx.set('mar.stuck', s.stuck !== null);
   ctx.point('VTS.MOVING', moving.length); ctx.point('VTS.ANCHOR', s.calls.filter((c) => c.status === 'anchor').length); ctx.point('VTS.GAP', Math.min(9999, Math.round(gap))); ctx.point('VTS.STATE', state, 'good', ctx.faultEvent('ship.engine', 'CHANNEL') ?? ctx.causeOf('env.cause')); ctx.point('VTS.STUCK', s.stuck !== null, 'good', ctx.faultEvent('ship.engine', 'CHANNEL'));

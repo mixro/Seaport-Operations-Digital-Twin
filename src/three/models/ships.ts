@@ -6,7 +6,7 @@ import { Builder } from '../builder';
 import { MAT } from '../materials';
 
 /** Models use x forward, y to port, z up from the keel. */
-type Hull = 'tug' | 'pilot' | ShipKind;
+export type Hull = 'tug' | 'pilot' | ShipKind;
 export const DIM: Record<Hull, { L: number; B: number; T: number; D: number; eye: [number, number] /** bridge: metres forward of the middle, above the keel */ }> = {
   ...(Object.fromEntries(Object.values(SHIP_TYPES).map((t) => [t.kind, { L: t.L, B: t.B, T: t.T, D: t.T + t.free, eye: [0, 0] }])) as unknown as Record<ShipKind, { L: number; B: number; T: number; D: number; eye: [number, number] }>),
   tug: { L: 30, B: 12, T: 5, D: 7.5, eye: [3, 14] }, pilot: { L: 16, B: 5, T: 1.4, D: 3.2, eye: [1, 5.6] },
