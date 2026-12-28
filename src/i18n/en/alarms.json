@@ -1,0 +1,9 @@
+{ "alarms": {
+  "ENV-WIND-H": { "name": "Wind near the crane limit", "meaning": "Gusts are close to the wind speed at which cranes must stop.", "check": "Read the forecast. Plan to finish lifts and raise booms." },
+  "ENV-WIND-HH": { "name": "Wind above the crane limit", "meaning": "Gusts are above the limit for crane work.", "check": "Confirm that all cranes have stopped with no load hanging. Then secure them." },
+  "ENV-FOG": { "name": "Fog in the channel", "meaning": "Visibility is too low for ships to use the channel.", "check": "Hold ships at anchor. Look at the next tide window." },
+  "ENV-WAVE": { "name": "Waves too high for pilot boarding", "meaning": "A pilot cannot climb safely from the pilot boat to a ship.", "check": "Stop boarding. Tell ships to wait at sea." },
+  "WTR-LEVEL-L": { "name": "Water tank low", "meaning": "The tank is losing more water than it gets.", "check": "Compare flow in with flow out. Then check the city main and the inlet valve." },
+  "WTR-LEVEL-H": { "name": "Water tank nearly full", "meaning": "The tank may overflow.", "check": "Check that the inlet valve closes." },
+  "WTR-PRESS-L": { "name": "Water pressure low", "meaning": "Ships and buildings get too little water.", "check": "Check which pumps run and how fast. Then look for a large flow that should not be there." }
+} }

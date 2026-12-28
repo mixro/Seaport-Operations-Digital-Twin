@@ -1,0 +1,20 @@
+import type { Command, CommandResult, EngineOptions, SimEvent, Snapshot } from '@/engine/core/types';
+import type { SavedSession } from '@/engine/core/recorder';
+
+export interface RunControl { running?: boolean; speed?: number; step?: number; skipTo?: { at?: number; kind?: string }; rewind?: { to: number; keep: boolean } }
+export interface TrendData { t: number[]; v: Record<string, number[]> }
+
+/** The only door between the app and the port. A real server can replace the simulated source later. */
+export interface TwinSource {
+  subscribe(on: (s: Snapshot) => void): () => void;
+  command(c: Command): Promise<CommandResult>;
+  control(c: RunControl): Promise<void>;
+  trend(ids: string[], from: number, to: number): Promise<TrendData>;
+  events(from: number, to: number): Promise<SimEvent[]>;
+  start(o: EngineOptions): Promise<void>;
+  save(): Promise<SavedSession>;
+  load(s: SavedSession): Promise<void>;
+  dispose(): void;
+}
+export type Call = { [K in Exclude<keyof TwinSource, 'subscribe' | 'dispose'>]: { id: number; fn: K; args: Parameters<TwinSource[K]> } }[Exclude<keyof TwinSource, 'subscribe' | 'dispose'>];
+export type Reply = { id: number; ok: true; value: unknown } | { id: number; ok: false; error: string } | { snap: Snapshot };

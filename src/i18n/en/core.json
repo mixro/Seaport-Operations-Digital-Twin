@@ -1,0 +1,55 @@
+{
+  "app": { "name": "Meridian Twin", "full": "Port of Meridian digital twin", "loading": "Starting the port…", "skip": "Skip to content", "simulated": "All data is simulated. Not for navigation. Not a replacement for certified training." },
+  "group": { "operate": "Operate", "marine": "Marine", "terminals": "Terminals", "utilities": "Utilities and safety", "learn": "Learn", "records": "Records" },
+  "page": {
+    "overview": "Overview", "port3d": "3D port", "calls": "Port calls and berth plan", "alarms": "Alarms and events", "trends": "Trends",
+    "vts": "Vessel traffic", "pilotage": "Pilots, tugs and mooring", "weather": "Navigation aids and weather", "channel": "Channel and dredging",
+    "cranes": "Ship and crane work", "yard": "Container yard", "gate": "Gate and rail", "bulk": "Dry bulk and general cargo", "liquid": "Liquid bulk", "cruise": "Ro-ro and cruise",
+    "power": "Electrical and shore power", "water": "Water and building services", "fire": "Fire and environment", "security": "Security", "it": "IT and communications", "energy": "Energy and emissions",
+    "learning": "Learning Center", "simulation": "Simulation Center", "controls": "Take the controls",
+    "assets": "Assets and maintenance", "services": "Ship services", "reports": "Reports", "admin": "Administration"
+  },
+  "short": {
+    "overview": "Home", "port3d": "3D", "calls": "Calls", "alarms": "Alarms", "trends": "Trends", "vts": "Traffic", "pilotage": "Pilots", "weather": "Weather", "channel": "Channel",
+    "cranes": "Cranes", "yard": "Yard", "gate": "Gate", "bulk": "Bulk", "liquid": "Liquid", "cruise": "Cruise", "power": "Power", "water": "Water", "fire": "Fire", "security": "Security", "it": "IT", "energy": "Energy",
+    "learning": "Learn", "simulation": "Simulate", "controls": "Drive", "assets": "Assets", "services": "Services", "reports": "Reports", "admin": "Admin", "more": "More"
+  },
+  "bar": {
+    "port": "Port", "channel": "Channel", "tide": "Tide", "hw": "High water", "lw": "Low water", "wind": "Wind", "vis": "Visibility", "alarms": "Alarms", "local": "local", "utc": "UTC",
+    "open": "Open", "closed": "Closed", "restricted": "Restricted", "rising": "rising", "falling": "falling", "none": "none",
+    "pause": "Pause", "play": "Run", "step": "One step", "speed": "Speed", "skip": "Skip to", "skipping": "Skipping to {time}", "slow": "This computer reaches ×{n}", "menu": "Menu", "small": "Shrink menu", "big": "Widen menu", "day": "Day {n}"
+  },
+  "skip": { "highWater": "High water", "lowWater": "Low water", "arrival": "Next arrival", "firstLine": "First line ashore", "firstLift": "First lift", "departure": "Next departure" },
+  "common": {
+    "collapseAll": "Collapse all", "expandAll": "Expand all", "fullView": "Full view", "close": "Close", "why": "Why?", "ack": "Acknowledge", "ackAll": "Acknowledge all", "shelve": "Shelve", "unshelve": "Unshelve", "comment": "Comment", "save": "Save", "cancel": "Cancel",
+    "auto": "Auto", "manual": "Manual", "setpoint": "Setpoint", "output": "Output", "measured": "Measured", "apply": "Apply", "schedule": "Schedule", "tuning": "Tuning", "gain": "Gain", "integral": "Integral time, s", "limits": "Limits",
+    "on": "Running", "off": "Stopped", "yes": "Yes", "no": "No", "value": "Value", "point": "Point", "name": "Name", "type": "Type", "source": "Source", "quality": "Quality", "updated": "Updated", "zoomIn": "Zoom in", "zoomOut": "Zoom out", "reset": "Reset view", "ago": "{n} s ago",
+    "nothing": "Nothing here now.", "search": "Search", "csv": "Export CSV", "print": "Print", "all": "All", "system": "System", "asset": "Asset", "time": "Time", "inject": "Start fault", "clear": "Repair", "clearAll": "Repair all", "severity": "Severity", "example": "Example"
+  },
+  "quality": { "good": "good", "uncertain": "uncertain", "bad": "bad", "stale": "stale" },
+  "source": { "simulated": "simulated", "calculated": "calculated", "manual": "manual" },
+  "kind": { "AI": "analogue input: a measured value", "AO": "analogue output: a value sent to a machine", "DI": "digital input: an on or off signal from a machine", "DO": "digital output: an on or off order to a machine", "AV": "analogue value: calculated in the controller" },
+  "role": { "administrator": "Administrator", "duty": "Duty manager", "vts": "VTS operator", "planner": "Terminal planner", "engineer": "Engineer", "safety": "Safety officer", "student": "Student", "viewer": "Viewer" },
+  "refuse": {
+    "role": "The role {role} may not do this. Change the role in Administration.", "unknown": "This action does not exist: {action}.", "noAlarm": "There is no alarm {code}.", "noAsset": "There is no asset {asset}.", "range": "The value must be between {min} and {max}.",
+    "auto": "The controller is in auto. Switch it to manual first.", "noFault": "This fault is not possible here: {fault}.", "already": "This fault is already active."
+  },
+  "system": { "sea": "Sea and weather", "water": "Water" },
+  "asset": { "PORT": "Port of Meridian", "SEA": "Sea and weather station", "WTR": "Water station", "WTR-P": "Water pump {n}", "WTR-IN": "City water main", "WTR-NET": "Port water network", "MET-1": "Weather controller MET-1", "PLC-WTR": "Water controller PLC-WTR" },
+  "loop": { "waterPressure": "Network pressure", "waterLevel": "Tank level" },
+  "fault": { "pump": { "trip": "Pump motor trip" }, "supply": { "lost": "City supply lost" }, "pipe": { "burst": "Burst pipe" }, "sensor": { "lost": "Sensor signal lost", "stuck": "Sensor stuck", "drift": "Sensor drifts" } },
+  "limit": { "craneWind": "Crane wind", "pilotWave": "Pilot boarding waves", "fog": "Visibility in the channel", "tankerWind": "Tanker disconnect wind", "gangway": "Gangway wind" },
+  "weather": {
+    "title": "Weather now", "choose": "Change the weather", "chooseHint": "The weather changes over about ten minutes, and the sea follows more slowly.", "forecast": "Next 24 hours", "forecastHint": "The forecast can be wrong about the time and strength of a storm.", "limits": "Limits that stop work", "limitsHint": "The highest bar is the limit that is closest.", "tide": "Tide", "points": "Points", "datum": "Chart datum, 0 m",
+    "auto": "Automatic", "clear": "Clear", "haze": "Haze", "rain": "Rain", "fog": "Fog", "windy": "Windy", "squall": "Squall", "storm": "Storm", "swell": "High swell", "aids": "Buoys, lights and the lighthouse arrive with phase 3."
+  },
+  "overview": { "title": "Port operations centre", "next": "Next events", "limit": "Next limit that stops work", "limitNow": "Now {now} {unit}. Work stops at {limit} {unit}.", "limitReached": "The limit is passed. Work must stop.", "limitUsed": "{n}% of the limit", "systems": "Systems", "alarms": "Alarms", "noAlarms": "No active alarms.", "map": "Tide and wind, last 6 hours", "phase": "This is phase {n} of 12. Ships, cranes and the other terminals join in the next phases." },
+  "alarm": { "active": "Active", "cleared": "Cleared, not acknowledged", "shelved": "Shelved until {time}", "priority": { "1": "Critical", "2": "High", "3": "Medium", "4": "Low" }, "meaning": "What it means", "check": "Check first", "affects": "System", "log": "Event log", "filter": "Filter by text", "group": "Caused by {code}", "since": "since {time}", "count": "{n} active" },
+  "why": { "title": "Why did this happen?", "chain": "The newest event is first. Each line was caused by the line below it.", "root": "This is the first cause in the log.", "none": "The log holds no cause for this event. It came from the normal running of the port." },
+  "trends": { "choose": "Choose up to eight readings", "sets": "Ready-made sets", "last": "Last {n} h", "none": "Choose a reading to see its trend.", "max": "Eight readings is the limit.", "weather": "Weather and tide", "water": "Water station", "wait": "The trend needs a few simulated minutes." },
+  "water": { "title": "Drinking water station", "diagram": "Water flow", "main": "City main", "tank": "Ground tank", "net": "Port and ships", "pumps": "Pumps", "controls": "Controls", "lead": "Lead pump", "faults": "Faults to try", "balance": "Water balance", "balanceHint": "In minus out minus losses equals the change in the tank.", "in": "In", "out": "Delivered", "loss": "Lost", "error": "Balance error", "later": "Sewage, rainwater and building services arrive with phases 7 and 8.", "trend": "Pressure and level", "points": "Points", "alarms": "Alarms" },
+  "trace": { "title": "Follow the reading", "device": "Field device", "controller": "Controller", "network": "Control network", "screen": "This screen", "deviceText": "The sensor or motor on {asset} makes the value.", "controllerText": "{controller} reads it as {kind}.", "networkText": "The value travels with its time. If it stops arriving, the screen keeps the last value and marks it as stale.", "screenText": "Now: {value}, {quality}, {source}." },
+  "sim": { "title": "Simulation Center", "run": "Run", "seed": "Seed", "seedHint": "The same seed always gives the same port.", "start": "Start a new run", "rewind": "Rewind and replay", "rewindHint": "Go back, then watch the same story again or decide differently.", "back": "Go back {n}", "keep": "Repeat my later actions", "faults": "Faults", "active": "Active faults", "none": "No active faults.", "more": "Scenarios, comparison and debrief arrive with phase 10.", "at": "since {time}" },
+  "admin": { "title": "Administration", "role": "Role", "roleHint": "Roles are for practice. A site that runs only in the browser cannot give real security.", "theme": "Theme", "light": "Light", "dark": "Dark", "system": "Same as device", "session": "Your session", "save": "Download session", "load": "Open session file", "loaded": "Session opened. It is paused.", "badFile": "This is not a Meridian session file.", "about": "About this twin", "limits": "All data is simulated. The port, the ships and the ratings are fictional teaching values. The app never connects to real equipment or live ship tracking. It is not for navigation, and it does not replace certified training for pilots, masters, VTS operators, crane operators, engineers or fire crews." },
+  "soon": { "title": "{page} arrives with phase {n}", "text": "The engine behind it is not built yet, so this page shows nothing instead of invented values." }
+}

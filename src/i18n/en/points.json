@@ -1,0 +1,4 @@
+{ "point": {
+  "tide": "Tide above chart datum", "wind": "Wind speed", "gust": "Wind gust", "wdir": "Wind direction", "vis": "Visibility", "rain": "Rain", "hs": "Wave height at sea", "hsin": "Wave height in the basin", "airtemp": "Air temperature", "current": "Channel current",
+  "tankLevel": "Tank level", "pressure": "Network pressure", "inflow": "Flow in", "outflow": "Flow out", "pumpSpeed": "Pump speed", "valve": "Inlet valve", "power": "Pump power", "running": "Running"
+} }

@@ -1,0 +1,66 @@
+/// <reference lib="webworker" />
+import { createSession } from '@/engine';
+import { PARAMS } from '@/seed/params';
+import type { Session, SavedSession } from '@/engine/core/recorder';
+import type { Snapshot } from '@/engine/core/types';
+import type { Call, Reply, RunControl } from './TwinSource';
+
+const post = (m: Reply) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(m);
+const TICK = 40, BUDGET = 32, SNAP = 200;
+let session: Session, running = true, speed = 1, goal: number | null = null;
+let owed = 0, last = performance.now(), lastSnap = 0, sentEvent = 0, full = true, achieved = 0, doneSteps = 0, meter = performance.now();
+
+function begin(s: Session) { session = s; owed = 0; goal = null; full = true; }
+function snap(now = performance.now()) {
+  const e = session.engine, st = e.state;
+  const fresh = full ? e.events.slice(-1500) : e.events.filter((_, i, a) => i >= a.length - 400 && a[i]!.id > sentEvent);
+  sentEvent = st.nextEvent - 1;
+  const s: Snapshot = {
+    time: st.time, seed: st.seed, running, speed, achieved, seeking: goal, wall: performance.timeOrigin + now,
+    points: st.points, alarms: st.alarms, loops: st.loops, faults: st.faults, events: fresh, full,
+    upcoming: e.upcoming(), views: e.views(), history: { from: session.earliest, to: st.time },
+  };
+  full = false; lastSnap = now; post({ snap: s });
+}
+function tick() {
+  const now = performance.now(), wall = Math.min(0.5, (now - last) / 1000);
+  last = now;
+  if (goal !== null) {
+    while (session.engine.state.time < goal && performance.now() - now < BUDGET * 2) { session.step(); doneSteps++; }
+    if (session.engine.state.time >= goal) { goal = null; snap(); }
+  } else if (running) {
+    owed += wall * speed;
+    while (owed >= 1 && performance.now() - now < BUDGET) { session.step(); owed--; doneSteps++; }
+    if (owed > speed) owed = speed; // a slow computer runs slower, it never skips steps
+  }
+  if (now - meter > 1000) { achieved = doneSteps / ((now - meter) / 1000); doneSteps = 0; meter = now; }
+  if (now - lastSnap >= SNAP && (running || goal !== null)) snap(now);
+  setTimeout(tick, goal !== null ? 0 : TICK);
+}
+function control(c: RunControl) {
+  if (c.running !== undefined) { running = c.running; goal = null; owed = 0; }
+  if (c.speed !== undefined) { speed = Math.max(0.1, Math.min(300, c.speed)); owed = Math.min(owed, 1); }
+  if (c.step) { running = false; for (let i = 0; i < c.step; i++) session.step(); }
+  if (c.skipTo) goal = c.skipTo.at ?? session.engine.upcoming().find((u) => !c.skipTo!.kind || u.kind === c.skipTo!.kind)?.at ?? null;
+  if (c.rewind) { session.rewind(c.rewind.to, c.rewind.keep); running = false; full = true; owed = 0; goal = null; }
+  snap();
+}
+function call(m: Call): unknown {
+  switch (m.fn) {
+    case 'command': { const r = session.command(m.args[0]); snap(); return r; }
+    case 'control': return control(m.args[0]);
+    case 'trend': return session.trends.query(...m.args);
+    case 'events': return session.engine.events.filter((e) => e.at >= m.args[0] && e.at <= m.args[1]).slice(-5000);
+    case 'start': begin(createSession(m.args[0])); session.engine.runTo(PARAMS.start); running = true; snap(); return;
+    case 'save': return session.save();
+    case 'load': { const s = m.args[0] as SavedSession; if (s.format !== 'meridian-session' || s.version !== 1) throw new Error('format'); begin(createSession(s.options, s)); running = false; snap(); }
+  }
+}
+self.onmessage = (ev: MessageEvent<Call>) => {
+  const m = ev.data;
+  try { post({ id: m.id, ok: true, value: call(m) }); } catch (e) { post({ id: m.id, ok: false, error: e instanceof Error ? e.message : String(e) }); }
+};
+begin(createSession({ seed: 2027 }));
+session!.engine.runTo(PARAMS.start);
+snap();
+tick();

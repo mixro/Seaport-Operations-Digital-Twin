@@ -1,0 +1,41 @@
+import { create } from 'zustand';
+import type { Command, CommandResult, EngineOptions, Json, Reading, SimEvent, Snapshot } from '@/engine/core/types';
+import type { SavedSession } from '@/engine/core/recorder';
+import type { RunControl, TwinSource } from '@/source/TwinSource';
+import { createSimulatedSource } from '@/source/SimulatedSource';
+import { usePrefs } from './prefs';
+
+interface TwinStore { snap: Snapshot | null; events: SimEvent[]; toast: { key: string; vars?: Record<string, string | number>; bad: boolean; n: number } | null }
+export const useTwin = create<TwinStore>(() => ({ snap: null, events: [], toast: null }));
+
+let source: TwinSource | null = null;
+export function connect() {
+  if (source) return;
+  source = createSimulatedSource();
+  source.subscribe((snap) => useTwin.setState((s) => ({
+    snap,
+    events: snap.full ? snap.events : snap.events.length ? [...s.events, ...snap.events].slice(-4000) : s.events,
+  })));
+}
+const src = () => { connect(); return source!; };
+let toastN = 0;
+export const say = (key: string, vars?: Record<string, string | number>, bad = false) => useTwin.setState({ toast: { key, vars, bad, n: ++toastN } });
+
+export async function command(target: string, action: string, value?: Json, extra?: Partial<Command>): Promise<CommandResult> {
+  const r = await src().command({ by: usePrefs.getState().role, target, action, value, ...extra });
+  if (!r.ok) say(r.reason, r.vars, true);
+  return r;
+}
+export const control = (c: RunControl) => src().control(c);
+export const trend = (ids: string[], from: number, to: number) => src().trend(ids, from, to);
+export const eventsBetween = (from: number, to: number) => src().events(from, to);
+export const startRun = (o: EngineOptions) => src().start(o);
+export const saveRun = () => src().save();
+export const loadRun = (s: SavedSession) => src().load(s);
+
+export const usePoint = (id: string): Reading | undefined => {
+  const v = useTwin((s) => s.snap?.points[id]?.v), q = useTwin((s) => s.snap?.points[id]?.q), at = useTwin((s) => s.snap?.points[id]?.at);
+  return v === undefined ? undefined : { v, q: q!, at: at! };
+};
+export const useNum = (id: string, d = 0) => { const v = useTwin((s) => s.snap?.points[id]?.v); return typeof v === 'number' ? v : d; };
+export const useView = <T>(id: string) => useTwin((s) => s.snap?.views[id]) as T | undefined;
