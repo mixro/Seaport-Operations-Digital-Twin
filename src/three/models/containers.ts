@@ -1,5 +1,6 @@
-import { BoxGeometry, CanvasTexture, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, LinearMipmapLinearFilter, Matrix4, type Group } from 'three';
-import { CONTAINER as C, QUAY, YARD } from '@/seed/site';
+import { BoxGeometry, CanvasTexture, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, LinearMipmapLinearFilter, Matrix4, type Group, type Material } from 'three';
+import { CONTAINER as C, YARD } from '@/seed/site';
+import { yardAt } from '@/engine/terminal/slots';
 import { SHIPPING_LINES } from '@/seed/lines';
 import type { Box } from '@/engine/modules/yard';
 import { portMaterial } from '../materials';
@@ -23,29 +24,46 @@ const CODE = `vec3 aN=abs(vLN); vec2 q=aN.z>0.5?vec2(vL.x*sign(vLN.z),vL.y):aN.x
   if(tp>1.5&&tp<2.5){ vec2 dg=abs(q-vec2(-hs.x*0.4,0.0)); float s=dg.x+dg.y; if(s<0.42) diffuseColor.rgb=s>0.36?vec3(0.05):vec3(0.95,0.45,0.08); } }`;
 const white = new Color(1, 1, 1), tmp = new Color(), M = new Matrix4();
 const TYPE = { dry: 0, reefer: 1, dg: 2, oog: 3, empty: 4 };
-/** All boxes of one length in one draw call. */
-class Pool {
-  mesh: InstancedMesh; info: InstancedBufferAttribute; ids: number[] = []; index = new Map<number, number>();
-  constructor(len: number, max: number, parent: Group, tex: CanvasTexture) {
-    const g = new BoxGeometry(len, C.h, C.w); g.deleteAttribute('uv'); const n = g.getAttribute('position').count; const col = new Float32Array(n * 3).fill(1); g.setAttribute('color', new InstancedBufferAttribute(col, 3)); (g.getAttribute('color') as InstancedBufferAttribute & { isInstancedBufferAttribute?: boolean });
-    const mat = portMaterial({ vertexColors: false, roughness: 0.62, metalness: 0.12, key: 'box', pre: 'vec3 totalGlow=vec3(0.0);\n' + PRE, colorCode: CODE, uniforms: { uAtlas: { value: tex } }, vertHead: 'attribute vec4 info; varying vec3 vL; varying vec3 vLN; varying vec4 vInfo; varying vec3 vSize;', vert: `vL=position; vLN=normal; vInfo=info; vSize=vec3(${len.toFixed(2)},${C.h.toFixed(2)},${C.w.toFixed(2)});` });
+/** What the drawing needs to know about a container. */
+interface Look { id: number; line: number; type: Box['type'] }
+const SIZE = { 20: C.l20, 40: C.l40 } as const;
+export type BoxMats = Record<20 | 40, Material>;
+export function boxMaterials(): BoxMats & { tex: CanvasTexture } {
+  const tex = atlas(), make = (len: number) => {
+    const mat = portMaterial({ vertexColors: false, dry: true, roughness: 0.62, metalness: 0.12, key: 'box', pre: 'vec3 totalGlow=vec3(0.0);\n' + PRE, colorCode: CODE, uniforms: { uAtlas: { value: tex } }, vertHead: 'attribute vec4 info; varying vec3 vL; varying vec3 vLN; varying vec4 vInfo; varying vec3 vSize;', vert: `vL=position; vLN=normal; vInfo=info; vSize=vec3(${len.toFixed(2)},${C.h.toFixed(2)},${C.w.toFixed(2)});` });
     mat.onBeforeCompile = ((o) => (s: Parameters<typeof o>[0], r: Parameters<typeof o>[1]) => { o.call(mat, s, r); s.fragmentShader = s.fragmentShader.replace('vec2 luv =', 'totalEmissiveRadiance += totalGlow*(0.4+uNight);\n vec2 luv ='); })(mat.onBeforeCompile);
-    g.deleteAttribute('color'); this.info = new InstancedBufferAttribute(new Float32Array(max * 4), 4); this.info.setUsage(DynamicDrawUsage); g.setAttribute('info', this.info);
-    mat.customProgramCacheKey = () => 'box' + len;
-    this.mesh = new InstancedMesh(g, mat, max); this.mesh.instanceMatrix.setUsage(DynamicDrawUsage); this.mesh.count = 0; this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.name = 'boxes-' + Math.round(len); for (let i = 0; i < max; i++) if (i === 0) this.mesh.setColorAt(i, white); parent.add(this.mesh);
+    mat.customProgramCacheKey = () => 'box' + len; return mat;
+  };
+  return { 20: make(C.l20), 40: make(C.l40), tex };
+}
+/** All boxes of one length in one draw call. */
+export class Pool {
+  mesh: InstancedMesh; info: InstancedBufferAttribute; ids: number[] = []; index = new Map<number, number>();
+  constructor(size: 20 | 40, readonly max: number, parent: Group, mats: BoxMats) {
+    const g = new BoxGeometry(SIZE[size], C.h, C.w); g.deleteAttribute('uv'); this.info = new InstancedBufferAttribute(new Float32Array(max * 4), 4); this.info.setUsage(DynamicDrawUsage); g.setAttribute('info', this.info);
+    this.mesh = new InstancedMesh(g, mats[size], max); this.mesh.instanceMatrix.setUsage(DynamicDrawUsage); this.mesh.count = 0; this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.name = 'boxes-' + size; this.mesh.setColorAt(0, white); parent.add(this.mesh);
   }
-  add(b: Box) { const i = this.ids.length; if (i >= this.mesh.instanceMatrix.count) return -1; this.ids.push(b.id); this.index.set(b.id, i); this.mesh.count = this.ids.length; this.look(i, b); return i; }
-  look(i: number, b: Box) { tmp.set(b.type === 'reefer' ? '#dfe2e0' : SHIPPING_LINES[b.line]!.color); const v = 0.82 + ((b.id * 7919) % 100) / 280; tmp.multiplyScalar(v); this.mesh.setColorAt(i, tmp); this.mesh.instanceColor!.needsUpdate = true; this.info.setXYZW(i, b.id, b.line, TYPE[b.type], b.type === 'reefer' ? 1 : 0); this.info.needsUpdate = true; }
+  add(b: Look) { if (this.index.has(b.id)) return; const i = this.ids.length; if (i >= this.max) return; this.ids.push(b.id); this.index.set(b.id, i); this.mesh.count = i + 1; this.look(i, b); }
+  look(i: number, b: Look) { tmp.set(b.type === 'reefer' ? '#dfe2e0' : SHIPPING_LINES[b.line]!.color); const n = Math.abs(b.id), v = 0.82 + ((n * 7919) % 100) / 280; tmp.multiplyScalar(v); this.mesh.setColorAt(i, tmp); this.mesh.instanceColor!.needsUpdate = true; this.info.setXYZW(i, b.id < 0 ? 100000 + ((n * 7919) % 899981) : n, b.line, TYPE[b.type], b.type === 'reefer' ? 1 : 0); this.info.needsUpdate = true; }
   place(id: number, x: number, y: number, z: number, turn = 0) { const i = this.index.get(id); if (i === undefined) return; M.makeRotationY(turn).setPosition(x, z + C.h / 2, -y); this.mesh.setMatrixAt(i, M); this.mesh.instanceMatrix.needsUpdate = true; }
   remove(id: number) { const i = this.index.get(id); if (i === undefined) return; const j = this.ids.length - 1, last = this.ids[j]!; if (i !== j) { this.mesh.getMatrixAt(j, M); this.mesh.setMatrixAt(i, M); this.mesh.getColorAt(j, tmp); this.mesh.setColorAt(i, tmp); for (let k = 0; k < 4; k++) this.info.array[i * 4 + k] = this.info.array[j * 4 + k]!; this.ids[i] = last; this.index.set(last, i); } this.ids.pop(); this.index.delete(id); this.mesh.count = j; this.mesh.instanceMatrix.needsUpdate = this.info.needsUpdate = true; this.mesh.instanceColor!.needsUpdate = true; }
+  clear() { this.ids = []; this.index.clear(); this.mesh.count = 0; }
+  dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); this.mesh.dispose(); }
 }
-export function yardSpot(block: number, bay: number, row: number, tier: number, size: number) { const b = YARD.block(block); return { x: b.x + (bay + (size === 40 ? 1 : 0.5)) * 6.5, y: b.y + (row + 0.5) * C.row, z: QUAY + 0.1 + tier * C.h }; }
+/** The containers in the yard and on the cranes, vehicles and trains. Those on ships belong to the ship, see cargo.ts. */
 export class Containers {
-  p20: Pool; p40: Pool; boxes = new Map<number, Box>(); private stack = new Map<string, number>();
-  private tex: CanvasTexture;
-  constructor(parent: Group) { const t = this.tex = atlas(); this.p20 = new Pool(C.l20, 14000, parent, t); this.p40 = new Pool(C.l40, 14000, parent, t); }
-  load(list: Box[]) { for (const b of list) this.add(b); }
-  add(b: Box) { this.boxes.set(b.id, b); const p = b.size === 40 ? this.p40 : this.p20; p.add(b); const [, k, bay, row, tier] = b.at; const s = yardSpot(k, bay, row, tier, b.size); p.place(b.id, s.x, s.y, s.z); this.stack.set(`${k}.${bay}.${row}.${tier}`, b.id); }
+  boxes = new Map<number, Box>(); mats = boxMaterials(); /** containers whose place changes with the thing that carries them */ riding = new Set<number>(); /** has to be told about containers on ships */ onShip: ((b: Box, on: boolean) => void) | null = null;
+  private pools: Record<20 | 40, Pool>; private stack = new Map<string, number>(); private was = new Map<number, Box['at']>();
+  constructor(parent: Group) { this.pools = { 20: new Pool(20, 14000, parent, this.mats), 40: new Pool(40, 14000, parent, this.mats) }; }
+  load(list: Box[]) { this.pools[20].clear(); this.pools[40].clear(); this.boxes.clear(); this.riding.clear(); this.stack.clear(); this.was.clear(); for (const b of list) this.put(b); }
+  put(b: Box) {
+    const old = this.was.get(b.id), p = this.pools[b.size], at = b.at; if (old) this.leave(b, old, at[0] === 'ship'); this.boxes.set(b.id, b); this.was.set(b.id, at);
+    if (at[0] === 'ship') { this.onShip?.(b, true); return; } p.add(b); if (at[0] !== 'yard') { this.riding.add(b.id); return; }
+    const s = yardAt(at[1], at[2], at[3], at[4], b.size); p.place(b.id, s.x, s.y, s.z); this.stack.set(`${at[1]}.${at[2]}.${at[3]}.${at[4]}`, b.id);
+  }
+  private leave(b: Box, old: Box['at'], out: boolean) { if (old[0] === 'yard') { const k = `${old[1]}.${old[2]}.${old[3]}.${old[4]}`; if (this.stack.get(k) === b.id) this.stack.delete(k); } else if (old[0] === 'ship') this.onShip?.({ ...b, at: old }, false); this.riding.delete(b.id); if (out) this.pools[b.size].remove(b.id); }
+  drop(id: number) { const b = this.boxes.get(id), old = this.was.get(id); if (!b || !old) return; this.leave(b, old, true); this.boxes.delete(id); this.was.delete(id); }
+  ride(id: number, x: number, y: number, z: number, turn: number) { const b = this.boxes.get(id); if (b && this.riding.has(id)) this.pools[b.size].place(id, x, y, z, turn); }
   /** The container at a point of the yard, or null. */
   at(x: number, y: number, tier: number): Box | null {
     const col = Math.floor((x - YARD.x0) / YARD.dx), line = Math.floor((y - YARD.y0) / YARD.dy); if (col < 0 || col > 2 || line < 0 || line > 7) return null;
@@ -53,6 +71,7 @@ export class Containers {
     for (const q of [bay, bay - 1]) { const id = this.stack.get(`${k}.${q}.${row}.${tier}`), v = id === undefined ? undefined : this.boxes.get(id); if (v && (q === bay || v.size === 40)) return v; }
     return null;
   }
-  spot(id: number) { const b = this.boxes.get(id); if (!b) return null; const [, k, bay, row, tier] = b.at; return { ...yardSpot(k, bay, row, tier, b.size), l: b.size === 40 ? C.l40 : C.l20 }; }
-  dispose() { this.tex.dispose(); }
+  /** Middle of a container, at its floor. Null while it is on a ship. */
+  spot(id: number): { x: number; y: number; z: number; l: number } | null { const b = this.boxes.get(id); if (!b) return null; const i = this.pools[b.size].index.get(id); if (i === undefined) return null; this.pools[b.size].mesh.getMatrixAt(i, M); const e = M.elements; return { x: e[12], y: -e[14], z: e[13] - C.h / 2, l: SIZE[b.size] }; }
+  dispose() { this.mats.tex.dispose(); }
 }

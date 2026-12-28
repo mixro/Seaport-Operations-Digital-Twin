@@ -3,6 +3,7 @@ import type { Box } from '@/engine/modules/yard';
 import type { SavedSession } from '@/engine/core/recorder';
 
 export interface RunControl { running?: boolean; speed?: number; step?: number; skipTo?: { at?: number; kind?: string }; rewind?: { to: number; keep: boolean } }
+export interface BoxFilter { ids?: number[]; block?: number; ship?: string; bay?: number; digits?: string; want?: 'held' | 'noWeight' | 'reefer' | 'dg'; max?: number }
 export interface TrendData { t: number[]; v: Record<string, number[]> }
 
 /** The only door between the app and the port. A real server can replace the simulated source later. */
@@ -15,6 +16,10 @@ export interface TwinSource {
   start(o: EngineOptions): Promise<void>;
   /** All containers on site. The 3D scene reads it once, then follows the changes. */
   boxes(): Promise<Box[]>;
+  /** Some containers: those with these ids, in one block, in one bay of a ship, with these digits, or that need attention. */
+  find(f: BoxFilter): Promise<Box[]>;
+  /** The cargo plan of a ship at the port, one number for each half slot. See terminal/stow.ts. */
+  cells(call: string): Promise<Int32Array | null>;
   save(): Promise<SavedSession>;
   load(s: SavedSession): Promise<void>;
   dispose(): void;

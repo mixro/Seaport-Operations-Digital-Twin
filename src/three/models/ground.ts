@@ -1,5 +1,6 @@
 import { Group, Mesh } from 'three';
 import { BERTHS, QUAY as Q, RAIL, ROADS, STS, YARD } from '@/seed/site';
+import { CUSTOMS_BAYS, CUSTOMS_STRIP, GATE, PARK, RMG, STRIPS } from '@/seed/terminal';
 import { Builder } from '../builder';
 import { MAT } from '../materials';
 
@@ -35,6 +36,12 @@ export function ground(): Group {
   for (let x = 1440; x < 1750; x += 5) paint.rect('#dedbcf', x - 0.07, 175, x + 0.07, 190, z(1));
   for (let x = 140; x < 440; x += 4.5) for (const y of [545, 600]) paint.rect('#dedbcf', x - 0.07, y, x + 0.07, y + 20, z(1));
   for (let i = 0; i < 8; i++) paint.rect('#eceadf', 1390 + i * 1.1, 46, 1390.6 + i * 1.1, 54, z(3)); // crossing at the terminal
+  // Truck park, gate lanes, tractor park and customs inspection bays
+  const W = GATE.wait; pave.rect('#7d8082', W.x(-1), W.out - 14, W.x(W.n) + 2, W.top + 14, z(1)); for (let k = 0; k <= W.n; k++) paint.rect('#eceadf', W.x(k) - 2.57, W.out + 4, W.x(k) - 2.43, W.top - 5, z(2)); paint.dashes('#eceadf', [W.x(0), W.top + 5], [W.x(W.n), W.top + 5], 0.15, z(2), 3, 3);
+  pave.rect('#7d8082', 580, GATE.booth - 40, 665, GATE.booth + 50, z(1.5)); for (const l of [GATE.entry, GATE.exit]) for (let i = 0; i <= l.n; i++) paint.rect('#eceadf', l.x0 + (i - 0.5) * GATE.w - 0.07, GATE.booth + 8, l.x0 + (i - 0.5) * GATE.w + 0.07, GATE.booth + 30, z(2));
+  for (let k = 0; k <= PARK.lanes; k++) paint.rect('#eceadf', PARK.x(k) + 3.18, PARK.out + 12, PARK.x(k) + 3.32, PARK.from, z(2));
+  for (const x of CUSTOMS_BAYS) { const y = STRIPS[CUSTOMS_STRIP]!.yH; paint.rect('#d9b93a', x - 9.5, y - 2.3, x + 9.5, y - 2.1, z(3)).rect('#d9b93a', x - 9.5, y + 2.1, x + 9.5, y + 2.3, z(3)).rect('#d9b93a', x - 9.7, y - 2.3, x - 9.5, y + 2.3, z(3)); }
+  for (const y of [RMG.south, RMG.north]) steel.box('#4b4f52', 410, y, Q, 800, 0.16, 0.12);
   // Car park lines are thin, so paint needs no shadow of its own.
   for (const [b, m, n] of [[pave, MAT.ground, 'pave'], [paint, MAT.marks, 'paint'], [solid, MAT.matte, 'quay'], [steel, MAT.steel, 'rails']] as const) { const q = new Mesh(b.build(), m); q.receiveShadow = true; q.name = n; g.add(q); }
   g.name = 'ground'; return g;

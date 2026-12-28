@@ -89,6 +89,7 @@ export class Engine {
         }
         if (old) { old.v = value; old.q = quality; old.at = st.time; } else st.points[id] = { v: value, q: quality, at: st.time };
       },
+      peek: <T,>(id: string) => self.state.mod[id] as unknown as T | undefined,
       reading: (id) => self.state.points[id]?.v,
       emit: (t, a, d, c) => self.emit(t, a, d, c),
       causeOf: (k) => self.state.causes[k],

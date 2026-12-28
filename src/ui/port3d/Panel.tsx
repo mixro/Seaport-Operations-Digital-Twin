@@ -5,7 +5,7 @@ import { PRESETS } from '@/engine/modules/environment';
 import { assetName, t } from '@/i18n';
 import { ASSETS } from '@/seed/assets';
 import { CATALOGUE } from '@/seed/catalogue';
-import { boxNumber, SHIPPING_LINES } from '@/seed/lines';
+import { boxNumber } from '@/seed/lines';
 import { PARAMS } from '@/seed/params';
 import { BERTHS, BUILDINGS, SILOS, TANKS, YARD } from '@/seed/site';
 import { camNow, useScene, useScenePrefs, type LayerId, type QualityChoice } from '@/store/scene';
@@ -18,12 +18,15 @@ import { fmt, pointName, span } from '../format';
 import { Icon } from '../icons';
 import { PHASE, pathOf } from '../nav';
 import { Facts as Rows, kindName, KN, ShipFacts, statusOf } from '../components/Ships';
-import { isShip, world } from './Scene';
+import { isShip, moving, world } from './Scene';
 import type { CallsView } from '@/engine/modules/calls';
+import type { YardView } from '@/engine/modules/yard';
+import { boxFacts } from '../components/Terminal';
 import { CRAFT, FLEET, PILOT_BOATS, TUGS } from '@/seed/ships';
 
 export type Tab = 'info' | 'find' | 'layers' | 'views';
-const kindOf = (id: string) => (isShip(id) ? 'ship' : id.startsWith('BOX-') ? 'box' : (ASSETS.get(id)?.kind ?? 'building'));
+const KIND: Record<string, string> = { TT: 'tractor', TRK: 'truck', TRN: 'rail' };
+const kindOf = (id: string) => (isShip(id) ? 'ship' : id.startsWith('BOX-') ? 'box' : (ASSETS.get(id)?.kind ?? KIND[id.split('-')[0]!] ?? 'building'));
 const nameOf = (id: string) => { if (!id.startsWith('BOX-')) return assetName(id); const b = world?.containers.boxes.get(Number(id.slice(4))); return b ? boxNumber(b.id, b.line) : id; };
 const Row = ({ k, v }: { k: string; v: string }) => <div className="flex justify-between gap-3 border-b border-line py-1 last:border-0"><dt className="text-mute">{k}</dt><dd className="num text-right font-medium">{v}</dd></div>;
 
@@ -36,10 +39,11 @@ export function Info() {
   return <div className="space-y-3">
     <div><h2 className="text-lg font-semibold">{nameOf(id)}</h2>{!id.startsWith('BOX-') && <p className="font-mono text-xs text-mute">{id}</p>}</div>
     {text && <p>{t(text)}</p>}
-    <dl className="text-sm">{box ? <BoxRows b={box} /> : <Facts id={id} />}</dl>
+    <dl className="text-sm">{box ? <BoxRows b={box} /> : <Facts id={id} />}{moving(id) && !box && <Mover id={id} />}</dl>
     <div className="flex flex-wrap gap-1.5">
       <button className="btn" onClick={() => fly({ asset: id })}>{t('scene.flyTo')}</button>
       {b?.inside && <><button className="btn" onClick={() => set({ mode: 'inside', place: id })}>{t('scene.goIn')}</button><button className="btn" aria-pressed={!!opened[id]} onClick={() => set({ opened: { ...opened, [id]: !opened[id] } })}>{t(opened[id] ? 'scene.closeRoof' : 'scene.openRoof')}</button></>}
+      {moving(id) && <button className="btn" onClick={() => set({ mode: 'follow', place: id })}>{t('ship.follow')}</button>}
       {kind === 'sts' && <button className="btn" onClick={() => set({ mode: 'cabin', place: id })}>{t('scene.mode.cabin')}</button>}
       {a && <NavLink className="btn" to={pathOf(a.page)}>{t('page.' + a.page)}</NavLink>}
     </div>
@@ -58,8 +62,14 @@ function ShipInfo({ id }: { id: string }) {
     <div className="flex flex-wrap gap-1.5">{(s || b) && <><button className="btn" onClick={() => fly({ asset: id })}>{t('scene.flyTo')}</button><button className="btn" onClick={() => set({ mode: 'follow', place: id })}>{t('ship.follow')}</button></>}{s && <button className="btn" onClick={() => set({ mode: 'bridge', place: id })}>{t('ship.bridge')}</button>}<NavLink className="btn" to={s ? '/calls' : '/pilotage'}>{t(s ? 'page.calls' : 'page.pilotage')}</NavLink></div></div>;
 }
 function BoxRows({ b }: { b: Box }) {
-  const now = useTwin((s) => s.snap?.time ?? 0); const [, k, bay, row, tier] = b.at;
-  return <><Row k={t('scene.box.size')} v={t('scene.box.feet', { n: b.size })} /><Row k={t('scene.box.type')} v={t('scene.box.' + b.type)} /><Row k={t('scene.box.flow')} v={t('scene.box.flows.' + b.flow)} /><Row k={t('scene.box.weight')} v={`${fmt(b.weight, 1)} t`} /><Row k={t('scene.box.line')} v={SHIPPING_LINES[b.line]!.name} /><Row k={t('scene.box.place')} v={t('scene.box.at', { block: YARD.block(k).id, bay: bay + 1, row: row + 1, tier: tier + 1 })} /><Row k={t('scene.box.stay')} v={span(now - b.arrived)} /></>;
+  const now = useTwin((s) => s.snap?.time ?? 0), v = useView<YardView>('yard');
+  return <>{boxFacts(b, v).map(([k, x]) => x !== null && <Row key={k} k={k} v={x} />)}{b.at[0] === 'yard' && <Row k={t('scene.box.stay')} v={span(now - b.arrived)} />}</>;
+}
+/** A crane, vehicle or train of the container terminal: what it does now and what it carries. */
+function Mover({ id }: { id: string }) {
+  const v = useView<YardView>('yard'), set = useScene((s) => s.set), c = v?.cranes.find((x) => x.id === id), q = v?.veh.find((x) => x.id === id), tr = v?.trains.find((x) => x.id === id), load = [...new Set(c?.boxes ?? q?.load.filter(Boolean) ?? [])], name = (n: number) => { const b = world?.containers.boxes.get(n); return b ? boxNumber(b.id, b.line) : String(n); };
+  return <>{c && <><Row k={t('cranes.state')} v={t('crane.' + c.state)} /><Row k={t('cranes.rate')} v={fmt(c.mph)} /><Row k={t('cranes.height')} v={`${fmt(c.h, 1)} m`} /></>}{q && <Row k={t('ship.speed')} v={`${fmt(q.v * 3.6)} km/h`} />}{tr && <><Row k={t('cranes.state')} v={t('gate.phase.' + tr.phase)} /><Row k={t('gate.rail')} v={t('gate.track', { n: tr.track + 1 })} /><Row k={t('yard.goes')} v={t('gate.loaded', { n: tr.put, m: tr.take })} /></>}
+    {load.map((n) => <div key={n} className="flex justify-between gap-3 border-b border-line py-1 last:border-0"><dt className="text-mute">{t('cranes.load')}</dt><dd><button className="num cursor-pointer rounded font-medium text-accent underline underline-offset-2" onClick={() => set({ selected: 'BOX-' + n })}>{name(n)}</button></dd></div>)}</>;
 }
 function Facts({ id }: { id: string }) {
   const b = BERTHS.find((x) => x.id === id), tk = TANKS.find((x) => x.id === id), si = SILOS.find((x) => x.id === id), bl = BUILDINGS.find((x) => x.id === id), m = (n: number) => `${fmt(n, n % 1 ? 1 : 0)} m`;

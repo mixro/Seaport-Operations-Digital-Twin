@@ -16,6 +16,7 @@ export const STATIC_ASSETS: Asset[] = [
   ...BERTHS.map((b) => box(b.id, 'berth', b.kind === 'container' ? 'cranes' : b.kind === 'bulk' || b.kind === 'multi' ? 'bulk' : b.kind === 'tanker' ? 'liquid' : 'cruise', [(b.x0 + b.x1) / 2, b.y, QUAY - 1], [b.x1 - b.x0, 6, 2])),
   ...BUOYS.map((b) => box(`BUOY-${b.id}`, 'buoy-' + b.type, 'weather', [b.x, b.y, 0], [6, 6, 9])),
   ...BREAKWATERS.map((b) => { const h = b.line.at(-1)!; return box(b.id, 'breakwater', 'channel', [h[0], h[1], 4], [16, 16, 16]); }),
+  ...[0, 1].map((i) => box(`RMG-${i + 1}`, 'rmg', 'gate', [250 + i * 350, 448, QUAY], [14, 64, 18], { feeds: ['RAIL'] })), box('RAIL', 'rail', 'gate', [410, 448, QUAY], [780, 22, 1], { feeds: ['CT'] }),
   box('LIGHTHOUSE', 'lighthouse', 'weather', [LIGHTHOUSE.x, LIGHTHOUSE.y, QUAY], [12, 12, LIGHTHOUSE.h + 6]),
   box('WTR', 'waterTank', 'water', [1165, 545, QUAY], [28, 28, 11], { feeds: ['WTR-P1', 'WTR-P2'], fedBy: ['WTR-IN'] }),
   box('WTR-P1', 'pump', 'water', [1075, 540, QUAY], [5, 3, 3], { fedBy: ['WTR'], feeds: ['WTR-NET'], building: 'WTR-B' }), box('WTR-P2', 'pump', 'water', [1100, 540, QUAY], [5, 3, 3], { fedBy: ['WTR'], feeds: ['WTR-NET'], building: 'WTR-B' }),

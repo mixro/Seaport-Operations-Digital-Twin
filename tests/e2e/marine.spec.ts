@@ -14,7 +14,7 @@ test('the berth plan refuses a time before the ship arrives, and accepts a later
   await page.getByRole('button', { name: '6 h later' }).click(); await expect(page.getByRole('button', { name: /Fixed by hand/ })).toBeVisible();
 });
 test('a lost engine blocks the channel and Why? names it', async ({ page }) => {
-  await page.goto('/vts'); await page.locator('#faults').getByRole('button', { name: 'Start fault' }).first().click(); await speed(page, 20);
+  await page.goto('/vts'); await page.locator('#faults').getByRole('button', { name: 'Start fault' }).first().click(); await speed(page, 300);
   const alarm = page.locator('#alarms li', { hasText: 'Ship stuck' }); await expect(alarm).toBeVisible({ timeout: 30_000 }); await expect(page.locator('header')).toContainText('Closed');
   await alarm.getByRole('button', { name: 'Why?' }).click(); await expect(page.getByRole('dialog')).toContainText('Next ship in the channel loses its engine');
 });

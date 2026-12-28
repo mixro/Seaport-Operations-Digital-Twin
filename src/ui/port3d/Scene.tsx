@@ -5,10 +5,10 @@ import { ACESFilmicToneMapping, Ray as RAY, Vector3, type PerspectiveCamera } fr
 import { ASSETS } from '@/seed/assets';
 import { STS, VIEWPOINTS } from '@/seed/site';
 import { camNow, useScene, type Cam, type Quality3 } from '@/store/scene';
-import { allBoxes, simNow, useTwin } from '@/store/twin';
+import { allBoxes, shipCells, simNow, useTwin } from '@/store/twin';
 import { World } from '@/three/world';
 import { DIM } from '@/three/models/ships';
-import { aim, moveLook, onBridge, pad, readLook, startOf, type Look } from '@/three/rig';
+import { aim, moveLook, onBridge, onCrane, pad, readLook, startOf, type Look } from '@/three/rig';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export let world: World | null = null;
@@ -27,18 +27,20 @@ function Port({ quality, start }: { quality: Quality3; start: Cam }) {
   const orbit = mode === 'orbit' || mode === 'follow', near = useRef('');
   useEffect(() => {
     const w = new World(quality); ref.current = world = w; w.attach(scene); let live = true; gl.info.autoReset = true;
-    void allBoxes().then((b) => { if (live) { w.load(b); useScene.getState().set({ ready: true }); } });
-    return () => { live = false; w.dispose(); ref.current = null; if (world === w) world = null; scene.fog = null; useScene.getState().set({ ready: false }); };
+    let turn = 0, loaded = false; const all = () => { const n = ++turn; loaded = false; void allBoxes().then((b) => { if (live && n === turn) { w.load(b); loaded = true; useScene.getState().set({ ready: true }); } }); }; all();
+    w.work.want = (call) => { const n = turn; void shipCells(call).then((c) => { if (live && n === turn && c) w.work.plan(call, c); }); };
+    const stop = useTwin.subscribe((st, old) => { if (!st.snap || st.snap === old.snap) return; if (st.snap.full) all(); else if (loaded) w.change(st.snap.cargo); });
+    return () => { live = false; stop(); w.dispose(); ref.current = null; if (world === w) world = null; scene.fog = null; useScene.getState().set({ ready: false }); };
   }, [quality, scene, gl]);
   useEffect(() => { for (const [k, v] of Object.entries(layers)) ref.current?.layer(k as keyof typeof layers, v); }, [layers, quality]);
   useEffect(() => { for (const [k, v] of Object.entries(opened)) ref.current?.open(k, v); }, [opened, quality]);
   useEffect(() => { ref.current?.room(mode === 'inside' ? place : mode === 'tower' ? 'VTS' : (Object.keys(opened).find((k) => opened[k]) ?? null)); }, [mode, place, opened, quality]);
-  useEffect(() => { const a = selected && !selected.startsWith('BOX-') ? ASSETS.get(selected) : null; if (a) ref.current?.mark(a.at, a.size); else if (selected && isShip(selected)) { ref.current?.mark(null); if (ref.current) ref.current.chosen = selected; } else if (selected) { const b = ref.current?.containers.spot(Number(selected.slice(4))); ref.current?.mark(b ? [b.x, b.y, b.z] : null, b ? [b.l, 2.44, 2.59] : undefined); } else ref.current?.mark(null); }, [selected, quality]);
+  useEffect(() => { const a = selected && !moving(selected) ? ASSETS.get(selected) : null; if (a) ref.current?.mark(a.at, a.size); else if (selected) { ref.current?.mark(null); if (ref.current) ref.current.chosen = selected; } else ref.current?.mark(null); }, [selected, quality]);
   // Change of mode: first person modes start at their place, the free camera starts where the eye was.
   const was = useRef(false);
   useEffect(() => {
     if (orbit) { if (was.current && controls.current) { const l = readLook(camera), d = 40; void controls.current.setLookAt(l.x, Math.max(l.z, 9), -l.y, l.x - Math.sin(l.yaw) * d, 6, -(l.y + Math.cos(l.yaw) * d), false); if (!useScene.getState().goto) void controls.current.dolly(-60, !calm()); } was.current = false; }
-    else { const now = readLook(camera); const near = { ...now, x: focus.x, y: -focus.z }; look.current = startOf(mode, place, near, (i) => ({ x: STS.x(i), trolley: -14 })); from.current = calm() ? null : { p: now, k: 0 }; was.current = true; }
+    else { const now = readLook(camera); const near = { ...now, x: focus.x, y: -focus.z }; look.current = startOf(mode, place, near, (i) => { const c = ref.current?.work.cabin(`STS-${i + 1}`); return { x: c?.x ?? STS.x(i), trolley: STS.seaRail - (c?.y ?? 18) }; }); from.current = calm() ? null : { p: now, k: 0 }; was.current = true; }
   }, [mode, place, orbit, camera, focus]);
   useEffect(() => { // the first position
     const c = controls.current; if (c && !was.current) void c.setLookAt(start[0], start[2], -start[1], start[3], start[5], -start[4], false);
@@ -47,7 +49,7 @@ function Port({ quality, start }: { quality: Quality3; start: Cam }) {
     const c = controls.current; if (!go || !c) return; const smooth = !calm();
     if (go.cam) { const [x, y, z, a, b, d] = go.cam; void c.setLookAt(x, z, -y, a, d, -b, smooth); }
     else if (go.asset && isShip(go.asset)) { const i = ref.current?.fleet.items.get(go.asset); if (i) { const r = DIM[i.kind].L * 0.95 + 25, p = i.now; void c.setLookAt(p.x + r * 0.7, r * 0.42 + 8, -(p.y - r * 0.75), p.x, 8, -p.y, smooth); } }
-    else if (go.asset) { const a = go.asset.startsWith('BOX-') ? ref.current?.containers.spot(Number(go.asset.slice(4))) : null, s = ASSETS.get(go.asset); if (!a && !s) return; const at: [number, number, number] = a ? [a.x, a.y, a.z] : s!.at, sz = a ? [12, 3, 3] : s!.size; const r = Math.min(420, Math.max(16, Math.hypot(sz[0]!, sz[1]! * 0.6, sz[2]!) * 1.25)); const cx = at[0], cy = at[2] + sz[2]! * 0.45, side = at[1] > 430 ? 1 : -1; void c.setLookAt(cx + r * 0.62, cy + r * 0.5, -(at[1] + side * r * 0.75), cx, cy, -at[1], smooth); }
+    else if (go.asset) { const a = ref.current?.where(go.asset), s = ASSETS.get(go.asset); if (!a && !s) return; const at: [number, number, number] = a ? [a.x, a.y, a.z] : s!.at, sz = a ? a.size : s!.size; const r = Math.min(420, Math.max(16, Math.hypot(sz[0]!, sz[1]! * 0.6, sz[2]!) * 1.25)); const cx = at[0], cy = at[2] + sz[2]! * 0.45, side = at[1] > 430 ? 1 : -1; void c.setLookAt(cx + r * 0.62, cy + r * 0.5, -(at[1] + side * r * 0.75), cx, cy, -at[1], smooth); }
   }, [go]);
   useEffect(() => { // pointer: a short press selects, a drag looks around in first person modes
     const el = gl.domElement;
@@ -62,11 +64,11 @@ function Port({ quality, start }: { quality: Quality3; start: Cam }) {
     const w = ref.current, s = useTwin.getState().snap; if (!w || !s) return;
     w.fleet.own = mode === 'bridge' ? place : null;
     if (mode === 'follow' && controls.current) { // the camera keeps its place beside the ship
-      const i = w.fleet.items.get(place), c = controls.current; if (!i) { if (w.fleet.view) useScene.getState().set({ mode: 'orbit' }); }
+      const i = w.fleet.items.get(place), c = controls.current, o = i ? null : w.where(place); if (o) { const r = Math.max(26, o.size[0] * 1.6), p = [o.x, o.y] as const; if (near.current !== place) { near.current = place; void c.setLookAt(p[0] - r * 0.8, o.z + r * 0.62, -(p[1] - r * 0.9), p[0], o.z + 2, -p[1], false); } else void c.moveTo(p[0], o.z + 2, -p[1], !calm()); } else if (!i) { if (w.fleet.view) useScene.getState().set({ mode: 'orbit' }); }
       else { const p = i.now, big = DIM[i.kind].L, y = Math.min(14, big * 0.1); if (near.current !== place) { near.current = place; const r = big * 0.9 + 22, fx = Math.sin(p.psi), fy = Math.cos(p.psi); void c.setLookAt(p.x - fx * r * 0.8 + fy * r * 0.62, r * 0.36 + 6, -(p.y - fy * r * 0.8 - fx * r * 0.62), p.x, y, -p.y, false); } else void c.moveTo(p.x, y, -p.y, false); }
     } else near.current = '';
     if (orbit) { const c = controls.current; if (c) { if (pad.x || pad.y) { const v = Math.max(20, c.distance) * dt * 0.7; void c.truck(pad.x * v, 0, false); void c.forward(pad.y * v, false); } c.getTarget(focus); } }
-    else { let l = look.current; if (mode === 'bridge') { const b = onBridge(w, place, l); if (!b) { if (w.fleet.view) useScene.getState().set({ mode: 'orbit' }); return; } l = b; } else moveLook(l, mode, place, Math.min(dt, 0.1), w); const f = from.current; if (f && f.k < 1) { f.k = Math.min(1, f.k + dt / 1.1); const e = f.k * f.k * (3 - 2 * f.k); const dy = Math.atan2(Math.sin(l.yaw - f.p.yaw), Math.cos(l.yaw - f.p.yaw)); aim(camera, { x: f.p.x + (l.x - f.p.x) * e, y: f.p.y + (l.y - f.p.y) * e, z: f.p.z + (l.z - f.p.z) * e, yaw: f.p.yaw + dy * e, pitch: f.p.pitch + (l.pitch - f.p.pitch) * e }); } else aim(camera, l); focus.set(l.x - Math.sin(l.yaw) * 25, l.z, -(l.y + Math.cos(l.yaw) * 25)); }
+    else { let l = look.current; if (mode === 'bridge') { const b = onBridge(w, place, l); if (!b) { if (w.fleet.view) useScene.getState().set({ mode: 'orbit' }); return; } l = b; } else if (mode === 'cabin') l = onCrane(w, place, l); else moveLook(l, mode, place, Math.min(dt, 0.1), w); const f = from.current; if (f && f.k < 1) { f.k = Math.min(1, f.k + dt / 1.1); const e = f.k * f.k * (3 - 2 * f.k); const dy = Math.atan2(Math.sin(l.yaw - f.p.yaw), Math.cos(l.yaw - f.p.yaw)); aim(camera, { x: f.p.x + (l.x - f.p.x) * e, y: f.p.y + (l.y - f.p.y) * e, z: f.p.z + (l.z - f.p.z) * e, yaw: f.p.yaw + dy * e, pitch: f.p.pitch + (l.pitch - f.p.pitch) * e }); } else aim(camera, l); focus.set(l.x - Math.sin(l.yaw) * 25, l.z, -(l.y + Math.cos(l.yaw) * 25)); }
     w.update(dt, simNow(), s, camera, focus, gl, size.height * gl.getPixelRatio());
     camNow.cam = [camera.position.x, -camera.position.z, camera.position.y, focus.x, -focus.z, focus.y]; camNow.heading = Math.atan2(focus.x - camera.position.x, -(focus.z - camera.position.z)); for (const f of camNow.listeners) f();
     const q = slow.current; if (q.wait > 0) q.wait -= dt; else if (document.visibilityState === 'visible') { q.t += dt; q.n++; if (q.t > 4) { const fps = q.n / q.t; q.t = q.n = 0; const a = useScene.getState().auto; if (fps < 24 && a !== 'low') useScene.getState().set({ auto: a === 'high' ? 'medium' : 'low' }); } }
@@ -74,6 +76,8 @@ function Port({ quality, start }: { quality: Quality3; start: Cam }) {
   });
   return orbit ? <CameraControls ref={controls} makeDefault minDistance={5} maxDistance={16000} maxPolarAngle={Math.PI * 0.495} dollyToCursor smoothTime={0.28} draggingSmoothTime={0.09} /> : null;
 }
+/** Things that never stay in one place, so their place comes from the drawing. */
+export const moving = (id: string) => /^(BOX|STS|RTG|RMG|TT|TRK|TRN|SHIP|TUG|PILOT)-/.test(id);
 export const isShip = (id: string) => /^(SHIP|TUG|PILOT)-\d+$/.test(id);
 export const defaultCam = (id = 'port'): Cam => { const v = VIEWPOINTS.find((q) => q.id === id) ?? VIEWPOINTS[0]!; return [...v.from, ...v.to]; };
 const CAST = { x: 0, y: 0 };

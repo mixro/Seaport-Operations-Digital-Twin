@@ -1,5 +1,6 @@
 import { Color, Group, Mesh, type MeshStandardMaterial } from 'three';
 import { BUILDINGS, LEADING, LIGHTHOUSE, LINES, MASTS, QUAY as Q, SILOS, TANKS, type Building } from '@/seed/site';
+import { GATE } from '@/seed/terminal';
 import { groundLevel } from '@/seed/seabed';
 import { Builder } from '../builder';
 import { MAT, portMaterial } from '../materials';
@@ -89,7 +90,7 @@ export function bulkAndLiquid() {
   for (const [x, y] of MASTS) { s.steel.cyl('#aab1b3', x, y, Q, 0.45, 32, 8, 0.22); s.steel.cyl('#6f787b', x, y, Q + 32, 1.6, 0.7, 10); }
   for (let i = 0; i < 29; i++) for (let j = 0; j < 14; j++) { const x = 1502 + i * 25, y = 345 + j * 18; s.paint.quad([x - 11, y - 4, Q + 0.9], [x + 11, y - 4, Q + 0.9], [x + 11, y + 4, Q + 3.4], [x - 11, y + 4, Q + 3.4], '#17304f'); }
   // Gate canopies and booths: eight entry and six exit lanes
-  s.paint.box('#d9dddc', 625, 662, Q + 6.6, 66, 16, 1); for (let i = 0; i <= 14; i++) { const x = 592 + i * 4.7; s.matte.box('#c9b037', x, 662, Q, 0.9, 13, 0.25); s.steel.box('#8a9397', x, 662, Q, 0.35, 0.35, 6.6); if (i < 14) s.glass.box('#5f8896', x, 658, Q + 0.3, 0.8, 2, 2.3); }
+  s.paint.box('#d9dddc', GATE.x, GATE.booth, Q + 6.6, 70, 16, 1); for (const lane of [GATE.entry, GATE.exit]) for (let i = 0; i <= lane.n; i++) { const x = lane.x0 + (i - 0.5) * GATE.w; s.matte.box('#c9b037', x, GATE.booth, Q, 0.7, 15, 0.25); s.steel.box('#8a9397', x, GATE.booth, Q, 0.3, 0.3, 6.6); if (i < lane.n) s.glass.box('#5f8896', x, GATE.booth - 4, Q + 0.3, 0.7, 2, 2.3); }
   let q = 5; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 900; i++) { const strip = r() < 0.4; const x = strip ? -1500 + r() * 3800 : -3500 + r() * 9000, y = strip ? 765 + r() * 60 : 900 + r() * 2200; const z = groundLevel(x, y), h = 5 + r() * 6; s.matte.cyl('#5b4a38', x, y, z, 0.25, h * 0.4, 5, 0.2, false).cyl(['#4f6b3c', '#5d7a45', '#46603a'][i % 3]!, x, y, z + h * 0.3, h * 0.33, h * 0.35, 7, h * 0.42, false).cyl(['#4f6b3c', '#5d7a45', '#46603a'][i % 3]!, x, y, z + h * 0.65, h * 0.42, h * 0.35, 7, 0.3, false); }
   const roof = mount(roofs, 'tank-roofs'); return { group: mount(s, 'plant'), roof };

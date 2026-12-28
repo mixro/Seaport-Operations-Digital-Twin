@@ -1,9 +1,9 @@
-import { expect, test } from 'vitest';
+import { expect } from 'vitest';
 import { createSession } from '@/engine';
 import type { CallsState, Status } from '@/engine/marine/types';
 import { underway } from '@/engine/modules/calls';
 
-test.each([7, 21])('seven days run without conflicts, seed %i', (seed) => {
+export function sevenDays(seed: number) {
   const e = createSession({ seed }).engine, st = () => e.state.mod.calls as unknown as CallsState; const last = new Map<string, { x: number; y: number; psi: number }>(); let jump = 0, spin = 0, meet = 0; const twice = new Set<string>();
   for (let i = 0; i < 7 * 86400; i++) {
     e.step(); const s = st();
@@ -15,4 +15,4 @@ test.each([7, 21])('seven days run without conflicts, seed %i', (seed) => {
   // Every ship goes through its states in order, and every wait has a reason.
   const order: Status[] = ['inbound', 'waitPilot', 'channel', 'turning', 'berthing', 'alongside', 'working', 'complete', 'waitSail', 'unberthing', 'outbound', 'departed']; const seen = new Map<string, number>();
   for (const v of e.events) { const m = /^ship\.(\w+)$/.exec(v.type); if (!m) continue; const k = String(v.data?.call), n = order.indexOf(m[1] as Status); if (n < 0) continue; if (m[1] !== 'inbound') expect(n, `${k} ${m[1]}`).toBeGreaterThan(seen.get(k) ?? -1); seen.set(k, m[1] === 'inbound' ? 0 : n); }
-});
+}

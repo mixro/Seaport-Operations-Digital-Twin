@@ -17,7 +17,7 @@ const floorOf = (b: Building) => (b.style === 'tower' ? QUAY + b.h - 8.2 : QUAY 
 /** Where a first-person mode starts. */
 export function startOf(mode: Mode, place: string, now: Look, sts: (i: number) => { x: number; trolley: number }): Look {
   if (mode === 'tower') { const b = BUILDINGS.find((x) => x.id === 'VTS')!; return { x: b.x + 2.4, y: b.y - 1.2, z: floorOf(b) + EYE, yaw: Math.PI * 0.94, pitch: -0.1 }; }
-  if (mode === 'cabin') { const i = Math.max(0, (Number(/STS-(\d+)/.exec(place)?.[1]) || 3) - 1), p = sts(i); return { x: p.x + 5.2, y: STS.seaRail - p.trolley - 5.9, z: QUAY + 44.4, yaw: Math.PI, pitch: -0.62 }; }
+  if (mode === 'cabin') { const i = Math.max(0, (Number(/STS-(\d+)/.exec(place)?.[1]) || 3) - 1), p = sts(i); return { x: p.x + 5.2, y: STS.seaRail - p.trolley + 2.6, z: QUAY + 44.4, yaw: Math.PI, pitch: -0.95 }; }
   if (mode === 'inside') { const b = INSIDE.find((x) => x.id === place) ?? INSIDE[0]!, [dx, dy, yaw] = DOOR[b.inside!]; return { x: b.x + dx, y: b.y + dy, z: floorOf(b) + EYE, yaw, pitch: -0.05 }; }
   if (mode === 'under') return { x: 238, y: -34, z: -3.2, yaw: 0.42, pitch: -0.1 };
   if (mode === 'bridge') return { x: 0, y: 0, z: 0, yaw: 0, pitch: -0.07 }; // relative to the ship
@@ -42,6 +42,8 @@ export function moveLook(l: Look, mode: Mode, place: string, dt: number, w: Worl
 }
 /** The eye on a ship's bridge. `l` holds where the person looks, relative to the bow. */
 export function onBridge(w: World, id: string, l: Look): Look | null { const it = w.fleet.items.get(id); if (!it) return null; const e = DIM[it.kind].eye; it.node.updateMatrixWorld(); F.set(e[0], e[1], 0).applyMatrix4(it.node.matrixWorld); return { x: F.x, y: -F.z, z: F.y, yaw: l.yaw - it.now.psi, pitch: l.pitch }; }
+/** The eye of a quay crane driver, who sits behind the hanging load and travels with it. */
+export function onCrane(w: World, id: string, l: Look): Look { const c = w.work.cabin(/^STS-\d+$/.test(id) ? id : 'STS-3'); if (c) { l.x = c.x + 5.2; l.y = c.y + 2.6; l.z = QUAY + 44.4; } return l; }
 const F = new Vector3();
 export function aim(cam: PerspectiveCamera, l: Look) { cam.position.set(l.x, l.z, -l.y); cam.rotation.set(l.pitch, l.yaw, 0, 'YXZ'); }
 export function readLook(cam: PerspectiveCamera): Look { cam.getWorldDirection(F); return { x: cam.position.x, y: -cam.position.z, z: cam.position.y, yaw: Math.atan2(-F.x, -F.z), pitch: Math.asin(Math.max(-1, Math.min(1, F.y))) }; }

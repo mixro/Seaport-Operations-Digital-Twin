@@ -1,6 +1,7 @@
 import type { AlarmDef, FaultDef, LoopDef, PointDef, PointKind, Role, Source } from '@/engine/core/types';
 import type { Catalogue } from '@/engine/core/engine';
-import { BERTHS } from './site';
+import { BERTHS, STS } from './site';
+import { LIMITS } from './terminal';
 import { PARAMS } from './params';
 
 /** Short form for one point: id, text key, unit, kind, digits. */
@@ -9,7 +10,7 @@ export function points(system: string, asset: string, rows: [id: string, name: s
 }
 export const alarm = (code: string, system: string, asset: string, priority: 1 | 2 | 3 | 4, point: string, when: AlarmDef['when'], limit: AlarmDef['limit'], delay = 5, deadband = 0, root?: string): AlarmDef => ({ code, system, asset, priority, point, when, limit, delay, deadband, root });
 
-const L = PARAMS.limits;
+const L = PARAMS.limits, CALC = { source: 'calculated' as Source }, YES = { true: 'common.yes', false: 'common.no' }, STSS = Array.from({ length: STS.count }, (_, i) => `STS-${i + 1}`);
 const POINTS: PointDef[] = [
   ...points('sea', 'SEA', [
     ['ENV.TIDE', 'tide', 'm', 'AI', 2], ['ENV.WIND', 'wind', 'm/s', 'AI', 1], ['ENV.GUST', 'gust', 'm/s', 'AI', 1], ['ENV.WDIR', 'wdir', '°', 'AI', 0],
@@ -31,6 +32,16 @@ const POINTS: PointDef[] = [
   ...BERTHS.flatMap((b) => points('pilot', b.id, [[`MOOR.${b.id}`, 'lineLoad', '%', 'AI', 0]], 'HOOK-SYS')),
   ...points('sea', 'AIDS', [['AID.DARK', 'aidsDark', '', 'AV', 0, { source: 'calculated' }], ['AID.OFF', 'aidsOff', '', 'AV', 0, { source: 'calculated' }], ['AID.BATT', 'aidsBattery', '%', 'AI', 0]], 'AID-SYS'),
   ...points('yard', 'YARD', [['YRD.TEU', 'yardTeu', 'TEU', 'AV', 0, { source: 'calculated', staleAfter: 200 }], ['YRD.DENS', 'yardDensity', '%', 'AV', 1, { source: 'calculated', staleAfter: 200 }], ['YRD.PLUGS', 'plugs', '', 'AV', 0, { source: 'calculated', staleAfter: 200 }]], 'YARD-SYS'),
+  ...points('yard', 'YARD', [['YRD.RTG', 'rtgBusy', '%', 'AV', 0, CALC], ['YRD.RATE', 'rtgMoves', '/h', 'AV', 0, CALC], ['YRD.SHIFT', 'shifts', '%', 'AV', 1, CALC], ['YRD.RFOFF', 'reefersOff', '', 'AV', 0, { ...CALC, staleAfter: 700 }], ['YRD.RFHOT', 'reefersHot', '', 'AV', 0, { ...CALC, staleAfter: 700 }]], 'YARD-SYS'),
+  ...points('yard', 'BLK-H1', [['YRD.LEAK', 'leak', '', 'DI', 0, { labels: YES }]], 'YARD-SYS'),
+  ...points('cranes', 'CT', [
+    ['CT.CRANES', 'cranesBusy', '', 'AV', 0, CALC], ['CT.RATE', 'craneRate', '/h', 'AV', 1, CALC], ['CT.TRACT', 'tractors', '', 'AV', 0, CALC], ['CT.TWAIT', 'tractorsWait', '', 'AV', 0, CALC],
+    ['CT.GM', 'gm', 'm', 'AV', 2, CALC], ['CT.LIST', 'list', '°', 'AI', 2], ['CT.LEFT', 'movesLeft', '', 'AV', 0, CALC],
+  ], 'CRANE-SYS'),
+  ...STSS.flatMap((id) => points('cranes', id, [[`${id}.MPH`, 'craneMoves', '/h', 'AV', 0, CALC], [`${id}.LOAD`, 'craneLoad', 't', 'AI', 1], [`${id}.STATE`, 'craneState', '', 'AV', 0, { ...CALC, trend: false }]], 'CRANE-SYS')),
+  ...points('gate', 'GATEHOUSE', [['GATE.QUEUE', 'gateQueue', '', 'AV', 0, CALC], ['GATE.INSIDE', 'trucksInside', '', 'AV', 0, CALC], ['GATE.VISIT', 'visit', 'min', 'AV', 0, CALC], ['GATE.HOUR', 'trucksHour', '/h', 'AV', 0, CALC], ['GATE.LANES', 'lanesOpen', '', 'AV', 0]], 'GATE-SYS'),
+  ...points('gate', 'RAIL', [['RAIL.TRAINS', 'trains', '', 'AV', 0, CALC], ['RAIL.CROSS', 'crossing', '', 'DI', 0, { labels: { true: 'gate.crossClosed', false: 'gate.crossOpen' } }], ['RAIL.LATE', 'trainLate', 'min', 'AV', 0, CALC]], 'RAIL-SYS'),
+  ...points('gate', 'CUSTOMS', [['CUS.HELD', 'held', '', 'AV', 0, { ...CALC, staleAfter: 700 }], ['CUS.WAIT', 'papers', '', 'AV', 0, { ...CALC, staleAfter: 700 }], ['CUS.UP', 'customsUp', '', 'DI', 0, { labels: YES }]], 'CUS-SYS'),
 ];
 const ALARMS: AlarmDef[] = [
   alarm('ENV-WIND-H', 'sea', 'SEA', 3, 'ENV.GUST', 'above', L.craneWarn, 10, 2),
@@ -47,6 +58,10 @@ const ALARMS: AlarmDef[] = [
   alarm('WTR-LEVEL-L', 'water', 'WTR', 2, 'WTR.LEVEL', 'below', 35, 30, 3),
   alarm('WTR-LEVEL-H', 'water', 'WTR', 3, 'WTR.LEVEL', 'above', 96, 30, 2),
   alarm('YRD-DENS-H', 'yard', 'YARD', 3, 'YRD.DENS', 'above', 80, 60, 1),
+  ...STSS.flatMap((id) => [alarm(`${id}-TRIP`, 'cranes', id, 2, `${id}.STATE`, 'is', 'crane.fault', 5), alarm(`${id}-STUCK`, 'cranes', id, 1, `${id}.STATE`, 'is', 'crane.stuck', 5)]),
+  alarm('CT-GM', 'cranes', 'CT', 1, 'CT.GM', 'below', LIMITS.gm, 20, 0.2), alarm('CT-LIST', 'cranes', 'CT', 2, 'CT.LIST', 'above', LIMITS.list, 60, 0.5),
+  alarm('YRD-LEAK', 'yard', 'BLK-H1', 1, 'YRD.LEAK', 'is', true, 5), alarm('YRD-RFOFF', 'yard', 'YARD', 2, 'YRD.RFOFF', 'above', 0.5, 300), alarm('YRD-RFHOT', 'yard', 'YARD', 1, 'YRD.RFHOT', 'above', 0.5, 60),
+  alarm('GATE-QUEUE', 'gate', 'GATEHOUSE', 3, 'GATE.QUEUE', 'above', 60, 900, 15), alarm('RAIL-LATE', 'gate', 'RAIL', 3, 'RAIL.LATE', 'above', 30, 60, 5), alarm('CUS-DOWN', 'gate', 'CUSTOMS', 2, 'CUS.UP', 'is', false, 30),
   alarm('WTR-PRESS-L', 'water', 'WTR', 2, 'WTR.PRESS', 'below', 3.2, 20, 0.4),
 ];
 const LOOPS: LoopDef[] = [
@@ -59,15 +74,18 @@ const FAULTS: FaultDef[] = [
   { type: 'tug.out', target: 'TUG-1', system: 'pilot', severity: false }, { type: 'tug.out', target: 'TUG-2', system: 'pilot', severity: false }, { type: 'boat.out', target: 'PILOT-1', system: 'pilot', severity: false }, { type: 'boat.out', target: 'PILOT-2', system: 'pilot', severity: false }, { type: 'mooring.untended', target: 'CT', system: 'pilot', severity: false },
   { type: 'pump.trip', target: 'WTR-P1', system: 'water', severity: false }, { type: 'pump.trip', target: 'WTR-P2', system: 'water', severity: false },
   { type: 'supply.lost', target: 'WTR-IN', system: 'water', severity: false }, { type: 'pipe.burst', target: 'WTR-NET', system: 'water', severity: true },
+  ...['STS-1', 'STS-2', 'STS-4', 'STS-5'].map((target) => ({ type: 'sts.trip', target, system: 'cranes', severity: false })), ...['STS-2', 'STS-4', 'STS-5'].map((target) => ({ type: 'sts.spreader', target, system: 'cranes', severity: false })),
+  ...['RTG-5', 'RTG-8'].map((target) => ({ type: 'rtg.out', target, system: 'yard', severity: false })), ...['BLK-F1', 'BLK-F2'].map((target) => ({ type: 'reefer.power', target, system: 'yard', severity: false })), { type: 'dg.leak', target: 'BLK-H1', system: 'yard', severity: false },
+  { type: 'gate.ocr', target: 'GATEHOUSE', system: 'gate', severity: false }, { type: 'customs.system', target: 'CUSTOMS', system: 'gate', severity: false }, { type: 'rail.late', target: 'RAIL', system: 'gate', severity: true }, { type: 'rmg.out', target: 'RMG-1', system: 'gate', severity: false },
 ];
 const see = ['alarm.comment'];
 export const ROLES: Record<Role, string[]> = {
   administrator: ['*'],
-  duty: ['alarm.*', 'loop.*', 'weather.*', 'fault.*', 'water.*', 'calls.*'],
-  vts: ['alarm.*', 'calls.*'],
-  planner: ['alarm.ack', 'calls.move', 'calls.unpin', 'calls.jit', 'calls.hold', 'calls.work', ...see],
-  engineer: ['alarm.*', 'loop.*', 'water.*', 'fault.*'],
-  safety: ['alarm.*', 'fault.*'],
+  duty: ['alarm.*', 'loop.*', 'weather.*', 'fault.*', 'water.*', 'calls.*', 'yard.*'],
+  vts: ['alarm.*', 'calls.*', 'yard.track'],
+  planner: ['alarm.ack', 'calls.move', 'calls.unpin', 'calls.jit', 'calls.hold', 'calls.work', 'yard.order', 'yard.move', 'yard.lanes', 'yard.quota', 'yard.hours', 'yard.train', 'yard.weigh', 'yard.release', 'yard.track', ...see],
+  engineer: ['alarm.*', 'loop.*', 'water.*', 'fault.*', 'yard.crane', 'yard.recover', 'yard.track'],
+  safety: ['alarm.*', 'fault.*', 'yard.crane', 'yard.recover', 'yard.leak', 'yard.track'],
   student: ['*'],
   viewer: [],
 };

@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Color, Euler, Group, Mesh, MeshBasicMaterial, CanvasTexture, LineBasicMaterial, LineSegments, Matrix4, PlaneGeometry, Vector3, Ray, Box3, type Points } from 'three';
 import type { CallsView, ShipRow } from '@/engine/modules/calls';
-import { SHIPPING_LINES } from '@/seed/lines';
 import { SHIP_TYPES, type ShipKind } from '@/seed/ships';
+import { BAYS, ROW_W, type Bays } from '@/seed/terminal';
 import { Builder } from '../builder';
 import { MAT } from '../materials';
 
@@ -15,15 +15,21 @@ Object.assign(DIM.large, { eye: [78, 63] }); Object.assign(DIM.medium, { eye: [-
 const TRIM: Record<Hull, string> = { large: '#1f4467', medium: '#24584a', feeder: '#7a2f2a', bulk: '#3b3f45', tanker: '#5b2f3b', car: '#e8ebea', general: '#2f5f7a', cruise: '#f3f5f5', tug: '#1d2b38', pilot: '#e8731c' };
 
 /** Hull lofted from cross-sections: a full middle body, a fine or full bow by block coefficient, and a flat stern. */
-function hull(b: Builder, L: number, B: number, T: number, D: number, cb: number, color: string, deck: string) {
+function hull(b: Builder, L: number, B: number, T: number, D: number, cb: number, color: string, deck: string, wells?: Bays) {
   const N = 26, hs = [0, 0.05 * T, 0.18 * T, 0.6 * T, T, T + 0.02 * D, D * 0.96, D], fore = 0.12 + (0.86 - Math.min(0.86, cb)) * 0.55, aft = 0.16 + (0.86 - Math.min(0.86, cb)) * 0.4;
   const half = (s: number, h: number) => { const up = h / D; let w = 1; if (s > 1 - fore) { const q = (s - 1 + fore) / fore, p = 2.1 + (1 - up) * -0.6; w = Math.pow(Math.max(0, 1 - Math.pow(q, p)), 0.75 - 0.2 * up); } else if (s < aft) { const q = (aft - s) / aft, low = Math.max(0, 1 - h / (T * 1.05)); w = 1 - Math.pow(q, 1.7) * (0.16 + 0.84 * low); } const bilge = h < 0.18 * T ? 0.86 + 0.14 * Math.sqrt(Math.min(1, h / (0.18 * T))) : 1; return Math.max(0.02, (B / 2) * w * bilge); };
   const X = (s: number, h: number) => { const rake = s > 0.9 ? ((s - 0.9) / 0.1) * (h / D - 0.55) * Math.min(12, L * 0.045) : 0; return (s - 0.5) * L * 0.985 + rake; };
   for (let i = 0; i < N; i++) for (let j = 0; j < hs.length - 1; j++) {
     const e = (k: number) => { const q = k / N; return q < 0.5 ? 0.5 * Math.pow(q * 2, 1.25) : 1 - 0.5 * Math.pow((1 - q) * 2, 1.35); }, a = e(i), c = e(i + 1), h0 = hs[j]!, h1 = hs[j + 1]!, k = h1 <= T + 0.001 ? '#8e2f22' : j === 4 ? '#e9ece9' : color;
     for (const sd of [1, -1]) { const p = [[X(a, h0), sd * half(a, h0), h0], [X(c, h0), sd * half(c, h0), h0], [X(c, h1), sd * half(c, h1), h1], [X(a, h1), sd * half(a, h1), h1]] as const; if (sd < 0) b.quad([...p[0]], [...p[1]], [...p[2]], [...p[3]], k); else b.quad([...p[1]], [...p[0]], [...p[3]], [...p[2]], k); }
-    if (j === hs.length - 2) b.quad([X(a, D), -half(a, D), D - 0.9], [X(c, D), -half(c, D), D - 0.9], [X(c, D), half(c, D), D - 0.9], [X(a, D), half(a, D), D - 0.9], deck);
+    if (j === hs.length - 2 && !wells) b.quad([X(a, D), -half(a, D), D - 0.9], [X(c, D), -half(c, D), D - 0.9], [X(c, D), half(c, D), D - 0.9], [X(a, D), half(a, D), D - 0.9], deck);
     if (j === 0) b.quad([X(a, 0), half(a, 0), 0], [X(c, 0), half(c, 0), 0], [X(c, 0), -half(c, 0), 0], [X(a, 0), -half(a, 0), 0], '#7a291e');
+  }
+  if (wells) { // the deck of a container ship is open: a well for each bay, and narrow strips of steel around them
+    const edge = (x: number) => { let s = x / (L * 0.985) + 0.5; for (let i = 0; i < 6; i++) s += (x - X(s, D)) / (L * 0.985); return half(Math.min(1, Math.max(0, s)), D); }, z = D - 0.9, w = (wells.rows * ROW_W) / 2, xs: number[] = [X(0, D)];
+    for (const a of wells.a) xs.push(a - 6.4, a + 6.4); xs.push(X(1, D) - 0.3);
+    for (let i = 0; i < xs.length - 1; i++) { const x0 = xs[i]!, x1 = xs[i + 1]!, open = i % 2 === 1, n = Math.max(1, Math.ceil((x1 - x0) / 7)); for (let k = 0; k < n; k++) { const p = x0 + ((x1 - x0) * k) / n, q = x0 + ((x1 - x0) * (k + 1)) / n, a = edge(p), c = edge(q); if (!open) b.quad([p, -a, z], [q, -c, z], [q, c, z], [p, a, z], deck); else for (const sd of [1, -1]) { const e = Math.min(w, a), f = Math.min(w, c); if (sd < 0) b.quad([p, -a, z], [q, -c, z], [q, -f, z], [p, -e, z], deck); else b.quad([p, e, z], [q, f, z], [q, c, z], [p, a, z], deck); } } }
+    for (const a of wells.a) { const e = Math.min(w, edge(a) - 0.2), x0 = a - 6.4, x1 = a + 6.4, f = wells.floor - 0.1, t = D + 0.3, S = '#6b4a3f'; b.quad([x0, -e, f], [x1, -e, f], [x1, e, f], [x0, e, f], '#4e3a33').quad([x1, -e, f], [x0, -e, f], [x0, -e, t], [x1, -e, t], S).quad([x0, e, f], [x1, e, f], [x1, e, t], [x0, e, t], S).quad([x0, -e, f], [x0, e, f], [x0, e, t], [x0, -e, t], S).quad([x1, e, f], [x1, -e, f], [x1, -e, t], [x1, e, t], S); for (const sd of [-1, 1]) b.box(deck, a, sd * (e + 0.25), z, 13.2, 0.4, 1.2); for (const x of [x0 - 0.2, x1 + 0.2]) b.box(deck, x, 0, z, 0.4, 2 * e + 0.6, 1.2); }
   }
   for (let j = 0; j < hs.length - 1; j++) b.quad([X(0, hs[j]!), half(0, hs[j]!), hs[j]!], [X(0, hs[j]!), -half(0, hs[j]!), hs[j]!], [X(0, hs[j + 1]!), -half(0, hs[j + 1]!), hs[j + 1]!], [X(0, hs[j + 1]!), half(0, hs[j + 1]!), hs[j + 1]!], hs[j + 1]! <= T ? '#8e2f22' : color);
 }
@@ -33,17 +39,12 @@ function house(b: Builder, g: Builder, x: number, D: number, w: number, d: numbe
   b.beam('#d8dcdb', [x, 0, z + 3.5], [x, 0, z + 11], 0.6).box('#e9ecea', x, 0, z + 9, 0.5, 5, 0.6).box('#d8dcdb', x, 0, z + 7, 1.6, 1.6, 0.3); return z;
 }
 const funnel = (b: Builder, x: number, y: number, z: number, h: number, c: string, w = 7) => b.box(c, x, y, z, w, w * 0.75, h).box('#17191a', x, y, z + h, w * 0.9, w * 0.65, 1.4);
-function cargoStack(b: Builder, kind: ShipKind, D: number, B: number, skip: [number, number][], from: number, to: number, tiers: number) {
-  let s = 41 + kind.length * 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, rows = Math.floor((B - 1) / 2.5);
-  for (let x = from; x < to - 12; x += 14.2) { if (skip.some(([a, c]) => x + 12.2 > a && x < c)) continue; const top = Math.max(1, Math.min(tiers, Math.round(tiers - r() * 2 - (x > to - 45 ? (x - to + 45) / 14 : 0)))), wide = x > to - 30 ? rows - 4 : rows;
-    b.box('#474d50', x + 6.1, 0, D - 0.6, 12.6, wide * 2.5, 1.6); for (let q = 0; q < wide; q++) { const n = Math.max(0, top - (r() < 0.25 ? 1 : 0) - (r() < 0.08 ? 2 : 0)); for (let k = 0; k < n; k++) { const edge = q === 0 || q === wide - 1 || k >= top - 2; if (!edge && k < top - 2) continue; b.box(r() < 0.1 ? '#dfe2e0' : SHIPPING_LINES[Math.floor(r() * SHIPPING_LINES.length)]!.color, x + 6.1, (q - (wide - 1) / 2) * 2.5, D + 1 + k * 2.6, 12.19, 2.44, 2.56, false); } } }
-}
 function model(k: Hull): Group {
   const { L, B, T, D } = DIM[k], b = new Builder(), g = new Builder(), cb = k in SHIP_TYPES ? SHIP_TYPES[k as ShipKind].cb : 0.6, deck = k === 'tanker' ? '#7b3a30' : k === 'bulk' ? '#7d4336' : k === 'cruise' ? '#b98e5a' : '#5a6a63';
-  hull(b, L, B, T, D, cb, TRIM[k], deck);
-  if (k === 'large') { house(b, g, 72, D, B * 0.66, 13, 11, B); funnel(b, -95, 0, D, 28, '#1f4467', 11); b.box('#e4e7e6', -95, 0, D - 1, 15, 24, 14); cargoStack(b, k, D, B, [[60, 84], [-106, -84]], -170, 168, 7); }
-  if (k === 'medium') { house(b, g, -66, D, B * 0.8, 13, 9, B); funnel(b, -84, 0, D, 24, '#24584a', 9); cargoStack(b, k, D, B, [[-93, -56]], -138, 132, 5); }
-  if (k === 'feeder') { house(b, g, -53, D, B * 0.76, 10, 5, B * 0.98); funnel(b, -63, 0, D, 13, '#7a2f2a', 5); cargoStack(b, k, D, B, [], -44, 66, 4); for (const x of [-20, 24]) b.box('#d9b13b', x, -B / 2 + 1.6, D, 2, 2, 14).beam('#d9b13b', [x, -B / 2 + 1.6, D + 14], [x + 20, -B / 2 + 3, D + 16], 0.9); }
+  hull(b, L, B, T, D, cb, TRIM[k], deck, BAYS[k as ShipKind]);
+  if (k === 'large') { house(b, g, 72, D, B * 0.66, 13, 11, B); funnel(b, -95, 0, D, 28, '#1f4467', 11); b.box('#e4e7e6', -95, 0, D - 1, 15, 24, 14); }
+  if (k === 'medium') { house(b, g, -66, D, B * 0.8, 13, 9, B); funnel(b, -84, 0, D, 24, '#24584a', 9); }
+  if (k === 'feeder') { house(b, g, -53, D, B * 0.76, 10, 5, B * 0.98); funnel(b, -63, 0, D, 13, '#7a2f2a', 5); for (const x of [-20, 24]) b.box('#d9b13b', x, -B / 2 + 1.6, D, 2, 2, 14).beam('#d9b13b', [x, -B / 2 + 1.6, D + 14], [x + 20, -B / 2 + 3, D + 16], 0.9); }
   if (k === 'bulk') { house(b, g, -92, D, B * 0.76, 14, 5, B); funnel(b, -104, 0, D, 16, '#3b3f45', 6); for (let i = 0; i < 7; i++) b.box('#8c5243', -70 + i * 25.5, 0, D - 0.9, 17, 15, 2.6).box('#a26351', -70 + i * 25.5, 0, D + 1.7, 17.6, 15.6, 0.8); b.beam('#d8dcdb', [102, 0, D], [102, 0, D + 14], 0.7); }
   if (k === 'tanker') { house(b, g, -71, D, B * 0.76, 13, 5, B); funnel(b, -83, 0, D, 15, '#5b2f3b', 6); for (const y of [-3, -1.5, 0, 1.5, 3]) b.beam(y === 0 ? '#c9cdc8' : '#a9685a', [-60, y, D + 0.8], [70, y, D + 0.8], 0.55); for (const x of [-4, -1.4, 1.4, 4]) b.beam('#c9cdc8', [x, -B / 2 + 2, D + 1.4], [x, B / 2 - 2, D + 1.4], 0.6); b.box('#a9685a', 0, 0, D - 0.9, 40, 1.2, 2.2); for (const y of [-6, 6]) b.box('#d9dcda', 8, y, D, 1.4, 1.4, 9).beam('#d9dcda', [8, y, D + 9], [-6, y * 0.6, D + 11], 0.7); for (let i = 0; i < 6; i++) for (const y of [-8, 8]) b.cyl('#c9cdc8', -48 + i * 20, y, D - 0.9, 1.2, 1.9, 10); }
   if (k === 'car') { b.box('#eef1f0', -4, 0, D - 1, L * 0.86, B * 0.985, 3).box('#dfe3e2', -8, 0, D + 2, L * 0.7, B * 0.7, 2.4).box('#f1f3f2', 80, 0, D + 1.5, 14, B, 3.6); g.box('#29424d', 80.2, 0, D + 3, 14.2, B * 0.98, 1.4, false); funnel(b, -70, 9, D + 2, 9, '#c0562c', 6); b.box('#c0562c', 0, B / 2 + 0.02, T + 9, 60, 0.1, 3).box('#c0562c', 0, -B / 2 - 0.02, T + 9, 60, 0.1, 3).box('#8a9397', -L / 2 + 2, -8, D - 2, 2, 9, 15).beam('#d8dcdb', [78, 0, D + 5], [78, 0, D + 14], 0.6); }
@@ -84,7 +85,7 @@ export class Fleet {
       const at = (a: number, s: number, z: number) => [x + fx * a + fy * s, tide - p.T + z, -(y + fy * a - fx * s)] as const, big = d.L > 50, under = p.u > 0.15 || it.kind === 'tug' || it.kind === 'pilot';
       if (n + 9 < pos.count && it.id !== this.own) { if (under) { lamp(n++, at(d.L * 0.3, 0, big ? d.eye[1] + 6 : d.eye[1] + 2), '#fff4dc', big ? 6 : 3); lamp(n++, at(d.eye[0], d.B / 2, d.eye[1] - 1), '#19ff6a', big ? 5 : 2.5); lamp(n++, at(d.eye[0], -d.B / 2, d.eye[1] - 1), '#ff2a1a', big ? 5 : 2.5); lamp(n++, at(-d.L / 2, 0, d.D + 2), '#fff4dc', big ? 4 : 2.5); if (it.row?.dead) { lamp(n++, at(0, 0, d.eye[1] + 8), '#ff2a1a', 9); lamp(n++, at(0, 0, d.eye[1] + 5), '#ff2a1a', 9); } } else { lamp(n++, at(d.L * 0.42, 0, d.D + 8), '#fff4dc', 6); lamp(n++, at(-d.L * 0.45, 0, d.D + 5), '#fff4dc', 5); if (big) for (let i = 0; i < 4; i++) lamp(n++, at(-d.L * 0.3 + i * d.L * 0.2, 0, d.D + 16), '#ffe6b8', 5); } }
     }
-    lights.geometry.setDrawRange(0, n); for (const k of ['position', 'tint', 'beat', 'size']) lights.geometry.getAttribute(k).needsUpdate = true; this.lines(tide);
+    this.lines(tide); return n;
   }
   private lines(tide: number) {
     const p = this.ropes.geometry.getAttribute('position') as BufferAttribute, c = this.ropes.geometry.getAttribute('color') as BufferAttribute; let n = 0; const add = (a: readonly number[], b: readonly number[], load: number) => { if (n + 2 > p.count) return; C.set(load > 0.6 ? '#ff5a3c' : load > 0.45 ? '#f0ad4a' : '#e9e2c8'); p.setXYZ(n, a[0]!, a[1]!, a[2]!); c.setXYZ(n++, C.r, C.g, C.b); p.setXYZ(n, b[0]!, b[1]!, b[2]!); c.setXYZ(n++, C.r, C.g, C.b); };
@@ -100,5 +101,5 @@ export class Fleet {
   pick(ray: Ray): { id: string; d: number } | null { let best: { id: string; d: number } | null = null; for (const it of this.items.values()) { const d = DIM[it.kind]; it.node.updateMatrixWorld(); R.copy(ray).applyMatrix4(M.copy(it.node.matrixWorld).invert()); B.min.set(-d.L / 2, 0, -d.B / 2 - 1); B.max.set(d.L / 2, Math.min(d.eye[1], d.D + 9), d.B / 2 + 1); let h = R.intersectBox(B, V); if (!h) { B.min.x = d.eye[0] - 16; B.max.x = d.eye[0] + 2; B.max.y = d.eye[1] + 2; h = R.intersectBox(B, V); } if (h) { const q = h.distanceTo(R.origin); if (!best || q < best.d) best = { id: it.id, d: q }; } } return best; }
   dispose() { for (const m of this.models.values()) m.traverse((o) => (o as Mesh).geometry?.dispose()); this.wakeTex.dispose(); this.wakeGeo.dispose(); this.wakeMat.dispose(); }
 }
-function lampWriter(l: Points) { const g = l.geometry, p = g.getAttribute('position') as BufferAttribute, c = g.getAttribute('tint') as BufferAttribute, b = g.getAttribute('beat') as BufferAttribute, z = g.getAttribute('size') as BufferAttribute; return (i: number, at: readonly [number, number, number], color: string, size: number) => { p.setXYZ(i, ...at); C.set(color); c.setXYZ(i, C.r, C.g, C.b); b.setXYZW(i, 1, 0, 0, 0); z.setX(i, size); }; }
+export function lampWriter(l: Points) { const g = l.geometry, p = g.getAttribute('position') as BufferAttribute, c = g.getAttribute('tint') as BufferAttribute, b = g.getAttribute('beat') as BufferAttribute, z = g.getAttribute('size') as BufferAttribute; return (i: number, at: readonly [number, number, number], color: string, size: number) => { p.setXYZ(i, ...at); C.set(color); c.setXYZ(i, C.r, C.g, C.b); b.setXYZW(i, 1, 0, 0, 0); z.setX(i, size); }; }
 const E = new Euler(), C = new Color(), M = new Matrix4(), B = new Box3(), V = new Vector3(), R = new Ray();

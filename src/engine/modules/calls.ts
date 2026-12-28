@@ -9,6 +9,7 @@ import { canPass, SILT_N, under, type Under } from '../marine/depth';
 import { tideAt } from './environment';
 import { atBerth, check, DAY, ends, HOUR, makeDay, planned, replan, TRANSIT } from '../marine/plan';
 import { energy, FENDER, lineLoad, LINES, tugsFor, windForce } from '../marine/mooring';
+import type { TerminalState } from '../terminal/types';
 import type { Boat, Call, CallsState, Reason, Status } from '../marine/types';
 
 const SEA = -21000, DECIDE = -15400, EAST = Math.PI / 2, WEST = -Math.PI / 2, SOUTH = Math.PI, L = P.limits;
@@ -116,7 +117,8 @@ export const calls: Module<CallsState> = {
     jit(ctx, s, cmd, event) { const c = find(s, cmd.target); if (!c) return refuse('refuse.noShip'); if (c.status !== 'announced') return refuse('refuse.tooLate'); c.jit = cmd.value !== false; c.event = event(); if (!c.jit) c.saved = 0; replan(s.calls, ctx.time, s.silt, ctx.num('env.hs')); },
     tug(ctx, s, cmd, event) { const c = find(s, cmd.target); if (!c) return refuse('refuse.noShip'); const e = clamp(Number(cmd.value) || 0, 0, 2); if (e > c.extra && c.tugs.length) { const b = s.boats.find((q) => q.type === 'tug' && !q.out && q.job.kind === 'home'); if (!b) return refuse('refuse.noTug'); b.job = { kind: 'ship', call: c.id, slot: c.tugs.length }; c.tugs.push(b.id); } c.extra = e; c.event = event(); void ctx; },
     tend(ctx, s, cmd, event) { const c = find(s, cmd.target); if (!c?.moor) return refuse('refuse.notMoored'); c.moor.tended = level(ctx, c); c.moor.lines = Math.min(lineCount(c), c.moor.lines + c.moor.parted); c.moor.parted = 0; c.event = event(); },
-    work(_ctx, s, cmd, event) { const c = find(s, cmd.target); if (!c?.moor) return refuse('refuse.notMoored'); c.cranes = cmd.value === false ? 0 : TRADE[c.kind].cranes; c.hold = false; c.wait = cmd.value === false ? 'hold' : null; c.event = event(); },
+    work(_ctx, s, cmd, event) { // false stops the work, true starts it, a number sets the number of quay cranes
+      const c = find(s, cmd.target); if (!c?.moor) return refuse('refuse.notMoored'); const n = typeof cmd.value === 'number' ? Math.round(cmd.value) : cmd.value === false ? 0 : TRADE[c.kind].cranes; if (typeof cmd.value === 'number') { const left = 6 - s.calls.reduce((a, o) => a + (o !== c && o.berth === 'CT' && o.status === 'working' ? o.cranes : 0), 0); if (n < 1 || n > left) return refuse('refuse.noCrane', { n: left }); } c.cranes = n; c.hold = false; c.wait = cmd.value === false ? 'hold' : null; c.event = event(); },
     channel(_ctx, s, cmd, event) { s.closed = cmd.value === 'closed' || cmd.value === false; event(); },
     region(_ctx, s, cmd, event) { s.region = cmd.value === 'B' ? 'B' : 'A'; event(); },
     survey(ctx, s, _cmd, event) { s.surveyed = [...s.silt]; s.surveyAt = ctx.time; event(); },
@@ -201,8 +203,12 @@ function alongside(ctx: Ctx, s: CallsState, c: Call, dt: number) {
   m.load = lineLoad(t, m.lines, wind, ctx.num('env.wdir') * DEG, side(c), surge, ctx.num('env.hsin')); m.surge = m.load > LINES.brake ? (m.load - LINES.brake) * 6 : 0;
   if (m.load > 1 && m.lines > max - 6) { m.lines--; m.parted++; ctx.emit('line.parted', c.ship, { berth: c.berth }, ctx.causeOf('env.cause')); }
   if (c.status === 'alongside' && m.lines >= max && now >= c.ready) { c.times.start.a = now; status(ctx, c, 'working'); }
-  if (c.status === 'working') {
-    const stop: Reason | null = c.wait === 'hold' ? 'hold' : c.berth === 'CT' && ctx.num('env.gust') > L.craneStop ? 'wind' : c.kind === 'bulk' && ctx.num('env.rain') > 1.5 ? 'cranes' : c.kind === 'tanker' && ctx.num('env.gust') > L.tankerDisconnect ? 'wind' : c.kind === 'cruise' && ctx.num('env.gust') > L.gangwayWind ? 'wind' : null;
+  const w = c.berth === 'CT' ? ctx.peek<TerminalState>('yard')?.ships[c.id] : undefined;
+  if (c.status === 'working' && c.berth === 'CT') { // the terminal does the work, container by container
+    if (!w?.ready) return; c.work = w.nDis + w.nLoad; c.done = w.did + w.loaded; c.T = c.tout = w.T; const windy = ctx.num('env.gust') > L.craneStop; if (windy && c.wait !== 'hold') waiting(ctx, c, 'wind', dt, ctx.causeOf('env.cause')); else if (c.wait === 'wind') c.wait = null;
+    if (now % 300 < dt && c.cranes) c.dur = Math.max(c.dur * 0.2, now - (c.times.berth.a ?? c.start) + ((c.work - c.done) / (c.cranes * 25)) * HOUR + 0.8 * HOUR); if (c.done >= c.work) { c.times.end.a = now; c.ready = now + 1500; status(ctx, c, 'complete'); }
+  } else if (c.status === 'working') {
+    const stop: Reason | null = c.wait === 'hold' ? 'hold' : c.kind === 'bulk' && ctx.num('env.rain') > 1.5 ? 'cranes' : c.kind === 'tanker' && ctx.num('env.gust') > L.tankerDisconnect ? 'wind' : c.kind === 'cruise' && ctx.num('env.gust') > L.gangwayWind ? 'wind' : null;
     if (stop) waiting(ctx, c, stop, dt, ctx.causeOf('env.cause')); else { c.wait = null; c.done = Math.min(c.work, c.done + (c.work / Math.max(HOUR, c.dur - 2.6 * HOUR)) * dt); }
     c.T = c.tin + (c.tout - c.tin) * (c.done / c.work); if (c.done >= c.work) { c.times.end.a = now; c.ready = now + 1500; status(ctx, c, 'complete'); }
   }
@@ -249,7 +255,7 @@ function view(ctx: Ctx, s: CallsState) {
   return {
     ships: s.calls.filter((c) => c.body).map((c) => { const b = c.body!, q = underway(c) ? (live.get(c) ?? clearance(ctx, s, c)) : null; return { call: c.id, id: c.ship, kind: c.kind, x: r2(b.x), y: r2(b.y), psi: r4(b.psi), u: r2(b.u), vx: r2(b.vx), vy: r2(b.vy), T: r2(c.T), status: c.status, pilot: c.pilot, tugs: c.tugs, dead: c.dead, moor: c.moor ? { lines: c.moor.lines, load: r2(c.moor.load), surge: r2(c.moor.surge), vb: r2(c.moor.vb), parted: c.moor.parted } : null, load: r2(c.done / c.work), under: q }; }),
     boats: s.boats.map((b) => ({ id: b.id, type: b.type, x: r2(b.body.x), y: r2(b.body.y), psi: r4(b.body.psi), u: r2(b.body.u), job: b.job.kind, call: 'call' in b.job ? b.job.call : null, push: r2(b.push), out: b.out })),
-    calls: s.calls.map((c) => ({ id: c.id, ship: c.ship, kind: c.kind, berth: c.berth, x: r1(c.x), status: c.status, due: c.due, eta: Math.round(c.eta), start: Math.round(c.times.berth.a ?? c.start), end: Math.round(ends(c, ctx.time)), dur: c.dur, pin: c.pin, wait: c.wait, waited: c.waited, hold: c.hold, jit: c.jit, saved: r1(c.saved), extra: c.extra, progress: r2(c.done / c.work), work: c.work, tin: c.tin, tout: c.tout, T: r2(c.T), times: { ...c.times, pbp: { ...c.times.pbp, p: Math.round(c.times.pbp.a ?? c.start - TRANSIT) }, berth: { ...c.times.berth, r: c.due + TRANSIT, p: Math.round(c.start) }, start: { e: c.due + TRANSIT + 3600, p: Math.round(c.start + 3600), ...c.times.start }, end: { e: c.due + TRANSIT + c.dur - 3000, p: Math.round(c.start + c.dur - 3000), ...c.times.end }, depart: { e: Math.round(ends(c, ctx.time)), p: Math.round(c.start + c.dur), ...c.times.depart } }, event: c.event, planned: planned(c), fuel: r1(c.fuel), anchorH: r1(c.hours.anchor) })),
+    calls: s.calls.map((c) => ({ id: c.id, ship: c.ship, kind: c.kind, berth: c.berth, x: r1(c.x), status: c.status, due: c.due, eta: Math.round(c.eta), start: Math.round(c.times.berth.a ?? c.start), end: Math.round(ends(c, ctx.time)), dur: c.dur, pin: c.pin, wait: c.wait, waited: c.waited, hold: c.hold, jit: c.jit, saved: r1(c.saved), extra: c.extra, progress: r2(c.done / c.work), work: c.work, tin: c.tin, tout: c.tout, T: r2(c.T), times: { ...c.times, pbp: { ...c.times.pbp, p: Math.round(c.times.pbp.a ?? c.start - TRANSIT) }, berth: { ...c.times.berth, r: c.due + TRANSIT, p: Math.round(c.start) }, start: { e: c.due + TRANSIT + 3600, p: Math.round(c.start + 3600), ...c.times.start }, end: { e: c.due + TRANSIT + c.dur - 3000, p: Math.round(c.start + c.dur - 3000), ...c.times.end }, depart: { e: Math.round(ends(c, ctx.time)), p: Math.round(c.start + c.dur), ...c.times.depart } }, event: c.event, planned: planned(c), fuel: r1(c.fuel), cranes: c.cranes, anchorH: r1(c.hours.anchor) })),
     pilots: s.pilots.map((p) => ({ id: p.id, call: p.call, rest: p.free > ctx.time })), closed: s.closed, region: s.region, silt: s.silt.map(r2), surveyed: s.surveyed.map(r2), surveyAt: s.surveyAt, log: s.log, stuck: s.stuck,
   };
 }

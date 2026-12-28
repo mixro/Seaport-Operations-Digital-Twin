@@ -30,7 +30,7 @@ export function Section({ id, title, children, span = 6, tools, hint }: { id: st
   page.add(key);
   const closed = usePrefs((s) => !!s.closed[key]), toggle = usePrefs((s) => s.toggle);
   return (
-    <section id={id} className={`min-w-0 rounded-lg border border-line bg-panel ${SPANS[span]}`}>
+    <section id={id} className={`relative min-w-0 rounded-lg border border-line bg-panel ${SPANS[span]}`}>
       <div className="flex min-h-11 items-center gap-2 pr-2 pl-1">
         <h2 className="min-w-0 flex-1">
           <button className="flex w-full cursor-pointer items-center gap-1.5 rounded px-2 py-2 text-left font-semibold" aria-expanded={!closed} onClick={() => toggle(key)}>

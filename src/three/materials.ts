@@ -23,10 +23,10 @@ export function bakeLamps(level: (i: number) => number) {
 }
 bakeLamps(() => 1);
 
-type Opt = MeshStandardMaterialParameters & { noXray?: boolean; ground?: boolean; pre?: string; colorCode?: string; vert?: string; vertHead?: string; uniforms?: Record<string, { value: unknown }>; key?: string };
+type Opt = MeshStandardMaterialParameters & { noXray?: boolean; /** never under water: no wet line and no growth */ dry?: boolean; ground?: boolean; pre?: string; colorCode?: string; vert?: string; vertHead?: string; uniforms?: Record<string, { value: unknown }>; key?: string };
 /** Standard material plus port lamps, wet surfaces and the X-ray dither. */
 export function portMaterial(o: Opt): MeshStandardMaterial {
-  const { noXray, ground, pre = '', colorCode = '', vert = '', vertHead = '', uniforms = {}, key = '', ...rest } = o;
+  const { noXray, dry, ground, pre = '', colorCode = '', vert = '', vertHead = '', uniforms = {}, key = '', ...rest } = o;
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, ...rest });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uNight: shared.uNight, uWet: shared.uWet, uXray: shared.uXray, uLamps: shared.uLamps, uTide: shared.uTide, uTime: shared.uTime, uRoomA: shared.uRoomA, uRoomB: shared.uRoomB }, uniforms);
@@ -34,8 +34,8 @@ export function portMaterial(o: Opt): MeshStandardMaterial {
       .replace('#include <project_vertex>', `${vert}\nvec4 wPos = vec4(transformed,1.0); vec3 wN = objectNormal;\n#ifdef USE_INSTANCING\n wPos = instanceMatrix*wPos; wN = mat3(instanceMatrix)*wN;\n#endif\n vW = (modelMatrix*wPos).xyz; vWN = normalize(mat3(modelMatrix)*wN);\n#include <project_vertex>`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uNight,uWet,uXray,uTide,uTime; uniform vec3 uRoomA,uRoomB; uniform sampler2D uLamps;\n${pre}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${noXray ? '' : 'if(uXray>0.0){ vec2 q=mod(floor(gl_FragCoord.xy),4.0); float b=mod(q.x*7.0+q.y*11.0,16.0)/16.0; if(b<uXray) discard; }'}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\nfloat inRoom = step(uRoomA.x,vW.x)*step(vW.x,uRoomB.x)*step(uRoomA.y,vW.y)*step(vW.y,uRoomB.y)*step(uRoomA.z,vW.z)*step(vW.z,uRoomB.z);\n${colorCode}\nfloat wetLine = smoothstep(uTide+0.9,uTide+0.1,vW.y)*step(-30.0,vW.y); diffuseColor.rgb *= mix(1.0,0.55,wetLine);
- if(vW.y<uTide+0.4&&vW.y>-25.0&&vW.z>-1.2){ float gw=sin(vW.x*1.7+sin(vW.y*2.3)*1.4)*sin(vW.y*1.9+sin(vW.x*0.9)*1.7); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.10,0.15,0.08),clamp(0.45+0.45*gw,0.0,0.8)*step(abs(vWN.y),0.6)); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\nfloat inRoom = step(uRoomA.x,vW.x)*step(vW.x,uRoomB.x)*step(uRoomA.y,vW.y)*step(vW.y,uRoomB.y)*step(uRoomA.z,vW.z)*step(vW.z,uRoomB.z);\n${colorCode}\n${dry ? '' : `float wetLine = smoothstep(uTide+0.9,uTide+0.1,vW.y)*step(-30.0,vW.y); diffuseColor.rgb *= mix(1.0,0.55,wetLine);
+ if(vW.y<uTide+0.4&&vW.y>-25.0&&vW.z>-1.2){ float gw=sin(vW.x*1.7+sin(vW.y*2.3)*1.4)*sin(vW.y*1.9+sin(vW.x*0.9)*1.7); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.10,0.15,0.08),clamp(0.45+0.45*gw,0.0,0.8)*step(abs(vWN.y),0.6)); }`}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n float up = clamp(vWN.y,0.0,1.0); roughnessFactor = mix(roughnessFactor, ${ground ? '0.18' : '0.35'}, uWet*up); diffuseColor.rgb *= 1.0-0.3*uWet*up;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb*inRoom*(0.42+0.30*vWN.y+0.12*vWN.x+0.16*abs(vWN.z));
  vec2 luv = vec2((vW.x-(${X0}.0))/${SX}.0, (-vW.z-(${Y0}.0))/${SY}.0);\n if(uNight>0.01 && luv.x>0.0&&luv.x<1.0&&luv.y>0.0&&luv.y<1.0){ vec3 L = texture2D(uLamps,luv).rgb; float f = mix(0.45,1.0,clamp(vWN.y,0.0,1.0))*smoothstep(75.0,28.0,vW.y); totalEmissiveRadiance += diffuseColor.rgb*L*f*uNight*1.9; }`);

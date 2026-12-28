@@ -16,7 +16,7 @@ export function lampList(): Lamp[] {
     ...Array.from({ length: STS.count }, (_, i) => i).flatMap((i): Lamp[] => [{ at: [STS.x(i), 1, QUAY + 77], color: '#ff2a1a', size: 4, nav: true }, { at: [STS.x(i) - 6, 0, QUAY + 46], color: '#fff0d0', size: 5 }, { at: [STS.x(i) + 6, 34, QUAY + 46], color: '#fff0d0', size: 5 }]),
   ];
 }
-export function createLights(list = lampList(), extra = 200) {
+export function createLights(list = lampList(), extra = 520) {
   const n = list.length + extra, p = new Float32Array(n * 3), c = new Float32Array(n * 3), a = new Float32Array(n * 4), z = new Float32Array(n); const k = new Color();
   list.forEach((l, i) => { p.set([l.at[0], l.at[2], -l.at[1]], i * 3); k.set(l.color).toArray(c, i * 3); a.set([l.nav ? 1 : 0, l.period ?? 0, (l.flashes ?? 0) + (l.long ? 0.5 : 0), l.offset ?? 0], i * 4); z[i] = l.size; });
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('tint', new BufferAttribute(c, 3)); g.setAttribute('beat', new BufferAttribute(a, 4)); g.setAttribute('size', new BufferAttribute(z, 1)); g.setDrawRange(0, list.length);

@@ -4,6 +4,7 @@ import type { TrendData } from '@/source/TwinSource';
 import { trend, useTwin } from '@/store/twin';
 import { fmt, hhmm, pointDefs, pointName } from '../format';
 
+const unitOf = (id: string) => { const d = pointDefs.get(id); return d?.unit || (d && !d.kind.startsWith('D') ? '' : 'on/off'); };
 export function useTrend(ids: string[], hours: number): TrendData | null {
   const key = ids.join(',');
   const slot = useTwin((s) => (s.snap ? Math.floor(s.snap.time / 60) : 0));
@@ -19,7 +20,7 @@ export function TrendChart({ ids, hours = 6, height = 150, limits }: { ids: stri
   const groups = useMemo(() => {
     const g: { unit: string; size: number; ids: string[] }[] = [];
     // The same unit can still mean very different sizes, such as tide and visibility in metres.
-    for (const id of ids) { const unit = pointDefs.get(id)?.unit || 'on/off', size = Math.max(1, ...(data?.v[id] ?? []).filter((x) => !Number.isNaN(x)).map(Math.abs)); const f = g.find((x) => x.unit === unit && x.size / size < 25 && size / x.size < 25); if (f) f.ids.push(id); else g.push({ unit, size, ids: [id] }); }
+    for (const id of ids) { const unit = unitOf(id), size = Math.max(1, ...(data?.v[id] ?? []).filter((x) => !Number.isNaN(x)).map(Math.abs)); const f = g.find((x) => x.unit === unit && x.size / size < 25 && size / x.size < 25); if (f) f.ids.push(id); else g.push({ unit, size, ids: [id] }); }
     return g;
   }, [ids, data]);
   if (!data || data.t.length < 2) return <p className="py-6 text-center text-sm text-mute">{t('trends.wait')}</p>;

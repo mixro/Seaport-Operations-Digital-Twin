@@ -9,6 +9,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 | 1. Foundation | 2026-12-28 | Engine core in a worker, seeded streams, event log with causes, commands with roles, PI loops, alarms, faults, recorder with rewind and replay, trends, tide and weather, drinking water station as the first full system, app shell for desktop and phone |
 | 2. The port in 3D | 2026-12-28 | Whole site at true scale, seabed, water with tide and waves, sky, day and night, fog, rain, about 10,000 numbered containers from the engine, cranes, tank farm, silos, jetty, buoys with light rhythms, first-person modes, rooms, X-ray, networks, find list, map, saved views and links |
 | 3. One complete port call | 2026-12-28 | Eight ship types and a fictional fleet, routes from sea to every berth, one-way channel, pilots, pilot boats and tugs, squat and keel clearance, tide windows, silt and surveys, mooring lines and fender energy, 14-day berth plan with drag and checks, four times for each step, just-in-time arrival, buoys with batteries, positions and both IALA regions, ships in 3D with follow and bridge cameras; pages for port calls, vessel traffic, pilots and tugs, channel |
+| 4. Container terminal | 2026-12-28 | Every container has one place at every second: ship, crane, vehicle, yard, train or inspection bay. Six quay cranes, 18 yard cranes and two rail cranes with real motion limits, 36 tractors and all trucks on a road network with junctions and queues, loading plans, hatch covers, stability, refrigerated and dangerous goods, truck gate with a park and lanes, four trains a day, level crossing, customs and verified weight. In 3D everything moves from the same state, with open cargo holds and the crane cabin view. Pages for ship and crane work, container yard, gate and rail |
 
 ## Decisions
 
@@ -21,7 +22,14 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Pages whose engine is not built yet say so and show no invented values (`PHASE` in `src/ui/nav.ts`).
 - 3D uses site axes (x east, y north, z up from chart datum); three.js gets X = x, Y = z, Z = -y. `World` (`src/three/world.ts`) reads snapshots and decides nothing about the port.
 - Static things are merged into a few meshes; containers and cranes are instanced. Draw calls are 34 to 72 with a full yard (limit 300).
-- The 3D page reads all containers once (`allBoxes`), not in each snapshot. Phase 4 must add the changes.
+- The 3D page reads all containers once (`allBoxes`). After that each snapshot brings only the containers that have a new place (`cargo`). After a rewind or a new run it reads them all again.
+- The place of a container (`Box.at`) is always written as a new list, never changed in place, because the worker finds moved containers by comparing the lists.
+- Traffic: vehicles take a junction only when they can leave it. Vehicles for a yard lane need one of its tickets first, so nobody waits on the main roads. After ten minutes of waiting a vehicle is waved through; this happens 95 to 135 times in a simulated week (`log.waved`).
+- Yard rules that keep it from jamming: a block takes no new containers above 84 % so there is room to dig, a crane gives up a job when it has no free stack in reach and tries again two minutes later, and cranes in one row reserve enough distance for every crane between them.
+- Trucks for which the yard has no place wait in the truck park, and the rest wait outside the port.
+- Yard cranes work in fixed rows and do not change blocks between rows.
+- A run starts one hour before the student sees it, so that cranes and roads are already busy.
+- Full state copies for rewind take 2 to 3 MB each: every 15 minutes for six hours, every 3 hours for two days, then every 12 hours.
 - Waves and light rhythms run in real time and stop when the simulation is paused, because waves at x300 cannot be read.
 - The channel is one-way: the harbour master gives it to one ship at a time (`entry` and `exit` in `calls.ts`). Ships that leave go first.
 - Moving ships are kept apart by hull distance, not by the distance between their middles. The seven-day test checks it.
@@ -40,9 +48,15 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 ## Known limits
 
 - Speed on a real graphics card and a real phone is not tested. The build machine has neither.
-- Cranes stand still with the boom up, and floating tank roofs sit at one fixed height, until their engines exist (phases 4 and 6).
-- The grain silo and ship hold interiors come with phases 6 and 4. The bridge camera has no instruments until phase 9.
-- Cargo work runs at a fixed rate until the terminals exist (phases 4 and 6), and the containers on deck do not change. The berth planner reads the real yard from phase 4 on.
+- Floating tank roofs sit at one fixed height until phase 6.
+- The grain silo interior comes with phase 6. The bridge camera has no instruments until phase 9.
+- Cargo work at the bulk, liquid, general and cruise berths runs at a fixed rate until phase 6.
+- Far out at sea a container ship shows a usual deck load. Its real cargo appears when it enters the channel.
+- Lashing of containers, twin lifts of 40 ft containers and lifts for oversize cargo are left out. Yard vehicles do not overtake.
+- Quay cranes are drawn almost 22 m wide. Real ones are 26 to 27 m, but then two cranes could not work two bays apart when both handle 20 ft containers.
+- Stability uses a teaching formula with values that are normal for each ship size. It is not a loading computer.
+- The rules that keep dangerous goods apart are simplified. The IMDG Code has many more.
+- At very high speed the 3D view shows vehicles in straight lines between two snapshots, so they cut corners.
 - Ships follow planned routes by autopilot with a simple turning and drift model. A person can steer from phase 9 on. Ship-to-ship and bank effects are left out.
 - Squat uses a rule of thumb for teaching. Real ports use measured data and approved software.
 - Mooring load is one figure for each ship, not one for each line.

@@ -28,7 +28,7 @@ export const YARD = {
   block: (i: number) => ({ x: 18 + (i % 3) * 262, y: 75 + Math.floor(i / 3) * 39, id: `${'ABCDEFGH'[Math.floor(i / 3)]}${(i % 3) + 1}` }),
   length: 34 * 6.5, span: 23.5,
 };
-export const STS = { count: 6, seaRail: 4, landRail: 34, base: 26, liftAbove: 45, outreach: 60, backreach: 16, x: (i: number) => [70, 165, 260, 480, 575, 720][i]! };
+export const STS = { count: 6, seaRail: 4, landRail: 34, base: 22, liftAbove: 45, outreach: 60, backreach: 16, x: (i: number) => [70, 165, 260, 480, 575, 720][i]! };
 export const TANKS = Array.from({ length: 12 }, (_, i) => ({ id: `TK-${i + 1}`, x: -1340 + (i % 6) * 94, y: 395 - Math.floor(i / 6) * 100, r: 15, h: 14.5, floating: i < 8 }));
 export const SILOS = Array.from({ length: 12 }, (_, i) => ({ id: `SILO-${i + 1}`, x: -405 + (i % 6) * 21, y: 150 + Math.floor(i / 6) * 21, r: 9.5, h: 38 }));
 
@@ -39,7 +39,7 @@ export const BUILDINGS: Building[] = [
   { id: 'SS-M', x: -315, y: 580, w: 120, d: 46, h: 9, color: '#d8d3c4', style: 'plant', inside: 'substation' },
   { id: 'GEN', x: -190, y: 580, w: 52, d: 30, h: 9, color: '#c9cdbf', style: 'plant' },
   { id: 'CUSTOMS', x: 20, y: 590, w: 120, d: 46, h: 9, color: '#dcd6ca', style: 'shed' },
-  { id: 'GATEHOUSE', x: 590, y: 640, w: 60, d: 16, h: 8, color: '#e9ecec', style: 'office' },
+  { id: 'GATEHOUSE', x: 542, y: 640, w: 60, d: 16, h: 8, color: '#e9ecec', style: 'office' },
   { id: 'WORKSHOP', x: 700, y: 445 + 80, w: 90, d: 36, h: 12, color: '#b9c4c9', style: 'shed', inside: 'workshop' },
   { id: 'BULKSTORE', x: -290, y: 270, w: 190, d: 60, h: 20, color: '#c7bb97', style: 'shed', roof: '#a89a72' },
   { id: 'WAREHOUSE', x: 1100, y: 105, w: 220, d: 48, h: 12, color: '#c3ccc4', style: 'shed', roof: '#8c988f' },
@@ -55,9 +55,11 @@ export const BUILDINGS: Building[] = [
 export const RAIL = { y: [432, 445, 458, 471], x0: -300, x1: 860, lead: [[-300, 451], [-560, 500], [-900, 640], [-3000, 700]] as P2[] };
 export const ROADS: { line: P2[]; w: number }[] = [
   { line: [[-3200, 750], [4200, 750]], w: 16 }, { line: [[4200, 750], [5200, 1500]], w: 16 }, // access road to the city
-  { line: [[625, 750], [625, 660]], w: 34 }, // gate approach
+  { line: [[621, 742], [621, 648]], w: 72 }, // gate plaza
   { line: [[625, 660], [625, 500], [820, 500]], w: 18 }, { line: [[820, 500], [820, 62]], w: 14 }, // into the yard
-  { line: [[-60, 402], [820, 402]], w: 14 }, { line: [[-60, 402], [-60, 62]], w: 14 }, { line: [[-480, 48], [1330, 48]], w: 14 },
+  { line: [[-60, 402], [820, 402]], w: 14 }, { line: [[-60, 418], [-60, 5]], w: 14 }, { line: [[820, 62], [820, 5]], w: 14 }, { line: [[-60, 418], [820, 418]], w: 13 }, // the last one is the lane of the rail cranes
+  { line: [[-88, 402], [-88, 98]], w: 30 }, { line: [[-103, 402], [-60, 402]], w: 14 }, { line: [[-103, 101], [-60, 101]], w: 9 }, // tractor park
+  { line: [[440, 713], [584, 713]], w: 30 }, { line: [[270, 520], [625, 520]], w: 10 }, { line: [[-62, 553], [104, 553]], w: 16 }, { line: [[-55, 520], [-55, 553]], w: 8 }, { line: [[98, 520], [98, 553]], w: 8 }, // waiting park and customs { line: [[-480, 48], [-110, 48], [-60, 58], [830, 58], [880, 48], [1330, 48]], w: 14 },
   { line: [[270, 402], [270, 62]], w: 12 }, { line: [[532, 402], [532, 62]], w: 12 }, // between yard columns
   { line: [[-1450, 520], [270, 520]], w: 10 }, { line: [[-560, 520], [-560, 30], [-430, 30]], w: 10 }, { line: [[-950, 520], [-950, 20]], w: 9 },
   { line: [[880, 750], [880, 60]], w: 10 }, { line: [[1375, 750], [1375, 40]], w: 12 }, { line: [[1375, 160], [1860, 160], [1860, 30], [2240, 30]], w: 10 },

@@ -30,6 +30,6 @@ test('3D: find a crane by keyboard, read its panel, open its page and share the 
   await ready(page, '/port3d?mode=inside&place=SS-M&select=STS-2'); await expect(page.getByRole('button', { name: 'Inside', exact: true })).toHaveAttribute('aria-pressed', 'true'); await expect(page.locator('aside').getByRole('heading', { name: 'STS crane 2' })).toBeVisible();
 });
 test('3D: a click on a crane selects it', async ({ page }) => {
-  await ready(page, '/port3d?cam=480,-190,40,480,20,38'); await frames(page, 3); const b = (await page.locator('canvas').boundingBox())!;
+  await ready(page, '/port3d?cam=322,-190,40,322,20,38'); await frames(page, 3); const b = (await page.locator('canvas').boundingBox())!;
   await page.locator('canvas').click({ position: { x: b.width / 2, y: b.height / 2 } }); await expect(page.locator('aside').getByRole('heading', { name: 'STS crane 4' })).toBeVisible();
 });

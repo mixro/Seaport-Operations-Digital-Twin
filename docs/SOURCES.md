@@ -13,7 +13,11 @@
 | Berthing speed | Usually about 4 cm/s, alarm for hard contact by energy | [Measurements in Rotterdam, TU Delft](https://pure.tudelft.nl/ws/files/9992640/Authors_version.pdf): container ships 4.0 cm/s on average, 10 at most | 2026-12-28 |
 | Mooring winch | Slips at 60% of breaking load; working load is 50% for synthetic lines | [INTERTANKO guidance on mooring plans](https://www.irclass.org/media/3984/intertanko-guidance-on-mooring-system-management-plans-msmp-mooring_.pdf) | 2026-12-28 |
 | Channel width | 260 m, about 5 × the widest ship, one-way | [Kubla Ports manual, PIANC method](https://www.kublasoftware.com/support/documentation/kubla-ports/2018/5.1/technical-manual/channel-widths/overview.html) | 2026-12-28 |
+| Quay crane speeds | Hoist 90 m/min loaded and 180 empty, trolley 240, gantry 45 | [Liebherr quay crane data](https://www-assets.liebherr.com/media/bu-media/lhbu-mcc/downloads-and-brochures/brochures/lcc/liebherr-sts-cranes-technical-description.pdf) | 2026-12-28 |
+| Yard crane speeds | Hoist 28 m/min loaded and 56 empty, trolley 70, gantry 130 empty and 70 loaded | [Liebherr yard crane data](https://www-assets.liebherr.com/media/bu-media/lhbu-mcc/downloads-and-brochures/brochures/lcc/liebherr-rtg-cranes-technical-description.pdf) | 2026-12-28 |
+| Yard crane cycle, container stay | 2.5 to 3 minutes; 3 to 7 days | [Journal of Marine Science and Technology](https://jmstt.ntou.edu.tw/cgi/viewcontent.cgi?article=2234&context=journal) | 2026-12-28 |
+| Truck visit | 19 to 22 minutes in Canadian ports in 2009, without the time at the gate. The model gives 20 to 40 minutes with the gate | [Tioga Group report](http://www.tiogagroup.com/docs/Tioga_CHCP_Productivity_Report.pdf) | 2026-12-28 |
 
-Teaching estimates without a source: wind area, acceleration and braking of each ship type, fender capacity (1,900 kJ), silt growth, buoy battery use, fuel use.
+Teaching estimates without a source: wind area, acceleration and braking of each ship type, fender capacity (1,900 kJ), silt growth, buoy battery use, fuel use, accelerations of cranes and vehicles, time to raise a crane boom (5 minutes), rail crane speeds, customs shares, stability coefficients, warming of refrigerated containers.
 
-Still to check before use: container stay, truck visit time, RTG rate. The specification lists its own sources in section 12.
+The specification lists its own sources in section 12.

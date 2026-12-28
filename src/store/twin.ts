@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Command, CommandResult, EngineOptions, Json, Reading, SimEvent, Snapshot } from '@/engine/core/types';
 import type { SavedSession } from '@/engine/core/recorder';
-import type { RunControl, TwinSource } from '@/source/TwinSource';
+import type { BoxFilter, RunControl, TwinSource } from '@/source/TwinSource';
 import { createSimulatedSource } from '@/source/SimulatedSource';
 import { usePrefs } from './prefs';
 
@@ -31,6 +31,8 @@ export const trend = (ids: string[], from: number, to: number) => src().trend(id
 export const eventsBetween = (from: number, to: number) => src().events(from, to);
 export const startRun = (o: EngineOptions) => src().start(o);
 export const allBoxes = () => src().boxes();
+export const findBoxes = (f: BoxFilter) => src().find(f);
+export const shipCells = (call: string) => src().cells(call);
 /** Simulated time at this exact moment, between two snapshots. */
 export function simNow(): number {
   const s = useTwin.getState().snap; if (!s) return 0;
