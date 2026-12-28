@@ -1,4 +1,5 @@
 import type { Command, CommandResult, EngineOptions, SimEvent, Snapshot } from '@/engine/core/types';
+import type { Box } from '@/engine/modules/yard';
 import type { SavedSession } from '@/engine/core/recorder';
 
 export interface RunControl { running?: boolean; speed?: number; step?: number; skipTo?: { at?: number; kind?: string }; rewind?: { to: number; keep: boolean } }
@@ -12,6 +13,8 @@ export interface TwinSource {
   trend(ids: string[], from: number, to: number): Promise<TrendData>;
   events(from: number, to: number): Promise<SimEvent[]>;
   start(o: EngineOptions): Promise<void>;
+  /** All containers on site. The 3D scene reads it once, then follows the changes. */
+  boxes(): Promise<Box[]>;
   save(): Promise<SavedSession>;
   load(s: SavedSession): Promise<void>;
   dispose(): void;

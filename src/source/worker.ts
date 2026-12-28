@@ -3,6 +3,7 @@ import { createSession } from '@/engine';
 import { PARAMS } from '@/seed/params';
 import type { Session, SavedSession } from '@/engine/core/recorder';
 import type { Snapshot } from '@/engine/core/types';
+import type { YardState } from '@/engine/modules/yard';
 import type { Call, Reply, RunControl } from './TwinSource';
 
 const post = (m: Reply) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(m);
@@ -51,6 +52,7 @@ function call(m: Call): unknown {
     case 'control': return control(m.args[0]);
     case 'trend': return session.trends.query(...m.args);
     case 'events': return session.engine.events.filter((e) => e.at >= m.args[0] && e.at <= m.args[1]).slice(-5000);
+    case 'boxes': return Object.values((session.engine.state.mod.yard as unknown as YardState).boxes);
     case 'start': begin(createSession(m.args[0])); session.engine.runTo(PARAMS.start); running = true; snap(); return;
     case 'save': return session.save();
     case 'load': { const s = m.args[0] as SavedSession; if (s.format !== 'meridian-session' || s.version !== 1) throw new Error('format'); begin(createSession(s.options, s)); running = false; snap(); }

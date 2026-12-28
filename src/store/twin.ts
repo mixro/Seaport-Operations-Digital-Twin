@@ -30,6 +30,14 @@ export const control = (c: RunControl) => src().control(c);
 export const trend = (ids: string[], from: number, to: number) => src().trend(ids, from, to);
 export const eventsBetween = (from: number, to: number) => src().events(from, to);
 export const startRun = (o: EngineOptions) => src().start(o);
+export const allBoxes = () => src().boxes();
+/** Simulated time at this exact moment, between two snapshots. */
+export function simNow(): number {
+  const s = useTwin.getState().snap; if (!s) return 0;
+  if (!s.running || s.seeking !== null) return s.time;
+  const rate = s.achieved > 0 ? Math.min(s.speed, Math.max(1, s.achieved)) : s.speed;
+  return s.time + Math.min(0.6, Math.max(0, (performance.timeOrigin + performance.now() - s.wall) / 1000)) * rate;
+}
 export const saveRun = () => src().save();
 export const loadRun = (s: SavedSession) => src().load(s);
 

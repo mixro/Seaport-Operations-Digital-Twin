@@ -1,0 +1,89 @@
+import { useMemo, useState } from 'react';
+import { NavLink } from 'react-router';
+import type { Box } from '@/engine/modules/yard';
+import { PRESETS } from '@/engine/modules/environment';
+import { assetName, t } from '@/i18n';
+import { ASSETS } from '@/seed/assets';
+import { CATALOGUE } from '@/seed/catalogue';
+import { boxNumber, SHIPPING_LINES } from '@/seed/lines';
+import { PARAMS } from '@/seed/params';
+import { BERTHS, BUILDINGS, SILOS, TANKS, YARD } from '@/seed/site';
+import { camNow, useScene, useScenePrefs, type LayerId, type QualityChoice } from '@/store/scene';
+import { command, control, useTwin, useView } from '@/store/twin';
+import { INSIDE } from '@/three/rig';
+import { AlarmList } from '../components/Alarms';
+import { Seg } from '../components/basic';
+import { Reading } from '../components/Points';
+import { fmt, pointName, span } from '../format';
+import { Icon } from '../icons';
+import { PHASE, pathOf } from '../nav';
+import { world } from './Scene';
+
+export type Tab = 'info' | 'find' | 'layers' | 'views';
+const kindOf = (id: string) => (id.startsWith('BOX-') ? 'box' : (ASSETS.get(id)?.kind ?? 'building'));
+const nameOf = (id: string) => { if (!id.startsWith('BOX-')) return assetName(id); const b = world?.containers.boxes.get(Number(id.slice(4))); return b ? boxNumber(b.id, b.line) : id; };
+const Row = ({ k, v }: { k: string; v: string }) => <div className="flex justify-between gap-3 border-b border-line py-1 last:border-0"><dt className="text-mute">{k}</dt><dd className="num text-right font-medium">{v}</dd></div>;
+
+export function Info() {
+  const id = useScene((s) => s.selected), fly = useScene((s) => s.fly), set = useScene((s) => s.set), opened = useScene((s) => s.opened);
+  if (!id) return <p className="text-mute">{t('scene.pick')}</p>;
+  const a = ASSETS.get(id), kind = kindOf(id), b = BUILDINGS.find((x) => x.id === id), box = kind === 'box' ? world?.containers.boxes.get(Number(id.slice(4))) : undefined;
+  const pts = CATALOGUE.points.filter((p) => p.asset === id || (id === 'WTR-B' && p.asset.startsWith('WTR')) || (kind === 'block' && p.asset === 'YARD')).map((p) => p.id), text = ['kind.' + id, 'kind.' + kind].map((k) => 'scene.' + k).find((k) => t(k) !== k);
+  return <div className="space-y-3">
+    <div><h2 className="text-lg font-semibold">{nameOf(id)}</h2>{!id.startsWith('BOX-') && <p className="font-mono text-xs text-mute">{id}</p>}</div>
+    {text && <p>{t(text)}</p>}
+    <dl className="text-sm">{box ? <BoxRows b={box} /> : <Facts id={id} />}</dl>
+    <div className="flex flex-wrap gap-1.5">
+      <button className="btn" onClick={() => fly({ asset: id })}>{t('scene.flyTo')}</button>
+      {b?.inside && <><button className="btn" onClick={() => set({ mode: 'inside', place: id })}>{t('scene.goIn')}</button><button className="btn" aria-pressed={!!opened[id]} onClick={() => set({ opened: { ...opened, [id]: !opened[id] } })}>{t(opened[id] ? 'scene.closeRoof' : 'scene.openRoof')}</button></>}
+      {kind === 'sts' && <button className="btn" onClick={() => set({ mode: 'cabin', place: id })}>{t('scene.mode.cabin')}</button>}
+      {a && <NavLink className="btn" to={pathOf(a.page)}>{t('page.' + a.page)}</NavLink>}
+    </div>
+    {pts.length > 0 && <div><h3 className="mb-1 font-semibold">{t('scene.live')}</h3><dl className="text-sm">{pts.map((p) => <div key={p} className="flex justify-between gap-3 border-b border-line py-1 last:border-0"><dt className="text-mute">{pointName(p)}</dt><dd><Reading id={p} /></dd></div>)}</dl></div>}
+    {a && ['WTR', 'SEA'].includes(id.split('-')[0]!) && <div><h3 className="font-semibold">{t('overview.alarms')}</h3><AlarmList short system={id === 'SEA' ? 'sea' : 'water'} /></div>}
+    {(a?.fedBy || a?.feeds) && <div className="space-y-1 text-sm">{([['fedBy', a.fedBy], ['feeds', a.feeds]] as const).map(([k, l]) => l && <p key={k}><span className="text-mute">{t('scene.' + k)}: </span>{l.map((x, i) => <span key={x}>{i > 0 && ', '}{ASSETS.has(x) ? <button className="cursor-pointer rounded font-medium text-accent underline underline-offset-2" onClick={() => { set({ selected: x }); fly({ asset: x }); }}>{assetName(x)}</button> : assetName(x)}</span>)}</p>)}</div>}
+    {a && PHASE[a.page] && <p className="rounded-md bg-sunk p-2 text-sm text-mute">{t('scene.later', { n: PHASE[a.page] })}</p>}
+  </div>;
+}
+function BoxRows({ b }: { b: Box }) {
+  const now = useTwin((s) => s.snap?.time ?? 0); const [, k, bay, row, tier] = b.at;
+  return <><Row k={t('scene.box.size')} v={t('scene.box.feet', { n: b.size })} /><Row k={t('scene.box.type')} v={t('scene.box.' + b.type)} /><Row k={t('scene.box.flow')} v={t('scene.box.flows.' + b.flow)} /><Row k={t('scene.box.weight')} v={`${fmt(b.weight, 1)} t`} /><Row k={t('scene.box.line')} v={SHIPPING_LINES[b.line]!.name} /><Row k={t('scene.box.place')} v={t('scene.box.at', { block: YARD.block(k).id, bay: bay + 1, row: row + 1, tier: tier + 1 })} /><Row k={t('scene.box.stay')} v={span(now - b.arrived)} /></>;
+}
+function Facts({ id }: { id: string }) {
+  const b = BERTHS.find((x) => x.id === id), tk = TANKS.find((x) => x.id === id), si = SILOS.find((x) => x.id === id), bl = BUILDINGS.find((x) => x.id === id), m = (n: number) => `${fmt(n, n % 1 ? 1 : 0)} m`;
+  if (b) return <><Row k={t('scene.fact.length')} v={m(b.x1 - b.x0)} /><Row k={t('scene.fact.depth')} v={t('scene.fact.belowDatum', { n: fmt(b.depth, 1) })} /></>;
+  if (tk || si) { const q = (tk ?? si)!; return <><Row k={t('scene.fact.diameter')} v={m(q.r * 2)} /><Row k={t('scene.fact.height')} v={m(q.h)} /><Row k={t('scene.fact.volume')} v={`${fmt(Math.round((Math.PI * q.r * q.r * q.h) / 100) * 100)} m³`} />{tk && <Row k={t('scene.fact.roof')} v={t(tk.floating ? 'scene.fact.floating' : 'scene.fact.fixed')} />}</>; }
+  if (bl) return <><Row k={t('scene.fact.size')} v={`${fmt(bl.w)} × ${fmt(bl.d)} m`} /><Row k={t('scene.fact.height')} v={m(bl.h)} /></>;
+  if (id.startsWith('STS')) return <><Row k={t('scene.fact.outreach')} v="60 m" /><Row k={t('scene.fact.lift')} v="45 m" /><Row k={t('scene.fact.gauge')} v="30 m" /></>;
+  if (id.startsWith('BLK')) return <><Row k={t('scene.fact.ground')} v={t('scene.fact.slots', { bays: YARD.bays, rows: YARD.wide, tiers: YARD.tiers })} /></>;
+  return null;
+}
+export function Find() {
+  const [q, setQ] = useState(''), fly = useScene((s) => s.fly), set = useScene((s) => s.set), ready = useScene((s) => s.ready);
+  const all = useMemo(() => [...ASSETS.values()].map((a) => ({ id: a.id, name: assetName(a.id), kind: a.kind })), []);
+  const f = q.trim().toLowerCase(); const list = all.filter((a) => !f || a.name.toLowerCase().includes(f) || a.id.toLowerCase().includes(f));
+  const boxes = useMemo(() => { const d = f.replace(/\s/g, ''); if (!ready || !/\d{3,}/.test(d) || !world) return []; const out: { id: string; name: string; kind: string }[] = []; for (const b of world.containers.boxes.values()) { const n = boxNumber(b.id, b.line); if (n.replace(' ', '').toLowerCase().includes(d)) { out.push({ id: 'BOX-' + b.id, name: n, kind: 'box' }); if (out.length > 20) break; } } return out; }, [f, ready]);
+  return <div className="space-y-2"><input className="field w-full" type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('common.search')} placeholder={t('scene.findHint')} />
+    <ul className="divide-y divide-line">{[...boxes, ...list].slice(0, 60).map((a) => <li key={a.id}><button className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded px-1 text-left hover:bg-sunk" onClick={() => { fly({ asset: a.id }); set({ selected: a.id }); }}><span>{a.name}</span><span className="font-mono text-xs text-mute">{a.id.startsWith('BOX') ? '' : a.id}</span></button></li>)}</ul>{!boxes.length && !list.length && <p className="text-mute">{t('scene.noMatch')}</p>}{list.length > 60 && <p className="text-sm text-mute">{t('scene.more', { n: list.length - 60 })}</p>}</div>;
+}
+const LAYERS: LayerId[] = ['labels', 'depth', 'arrows', 'xray', 'power', 'water', 'drain', 'product'];
+const DEPTHS = [['#d95933', '< 5'], ['#f2b84d', '5–10'], ['#80bf8c', '10–14'], ['#338cbf', '14–16.2'], ['#1a4d99', '> 16.2']] as const;
+export function Layers() {
+  const layers = useScene((s) => s.layers), layer = useScene((s) => s.layer), auto = useScene((s) => s.auto), quality = useScenePrefs((s) => s.quality), setP = useScenePrefs((s) => s.set);
+  const w = useView<{ preset: string }>('weather'), time = useTwin((s) => s.snap?.time ?? 0);
+  const skip = (h: number) => { const l = (time + PARAMS.localOffset) % 86400, d = (h * 3600 - l + 86400) % 86400 || 86400; void control({ skipTo: { at: Math.round(time + d) } }); };
+  return <div className="space-y-4">
+    <fieldset><legend className="mb-1 font-semibold">{t('scene.layers')}</legend>{LAYERS.map((l) => <label key={l} className="flex min-h-9 cursor-pointer items-start gap-2 py-1.5 max-lg:min-h-11"><input type="checkbox" className="mt-1 size-4 accent-(--accent)" checked={layers[l]} onChange={() => layer(l)} /><span>{t('scene.layer.' + l)}{['power', 'drain', 'product'].includes(l) && layers[l] && <span className="block text-sm text-mute">{t('scene.netLater')}</span>}</span></label>)}</fieldset>
+    {layers.depth && <div><h3 className="mb-1 text-sm font-semibold">{t('scene.depthKey')}</h3><ul className="num flex flex-wrap gap-x-3 gap-y-1 text-sm">{DEPTHS.map(([c, k]) => <li key={k} className="flex items-center gap-1.5"><span className="size-3 rounded-sm" style={{ background: c }} />{k} m</li>)}</ul></div>}
+    <div><h3 className="mb-1.5 font-semibold">{t('scene.hour')}</h3><div className="flex flex-wrap gap-1.5">{[6, 12, 18, 22].map((h) => <button key={h} className="btn num" onClick={() => skip(h)}>{String(h).padStart(2, '0')}:00</button>)}</div><p className="mt-1 text-sm text-mute">{t('scene.hourHint')}</p></div>
+    <div><h3 className="mb-1.5 font-semibold">{t('weather.choose')}</h3><select className="field w-full" aria-label={t('weather.choose')} value={w?.preset} onChange={(e) => void command('SEA', 'weather.preset', e.target.value)}>{PRESETS.map((p) => <option key={p} value={p}>{t('weather.' + p)}</option>)}</select><p className="mt-1 text-sm text-mute">{t('weather.chooseHint')}</p></div>
+    <div><h3 className="mb-1.5 font-semibold">{t('scene.quality')}</h3><Seg<QualityChoice> label={t('scene.quality')} value={quality} onChange={(q) => setP({ quality: q })} options={(['auto', 'low', 'medium', 'high'] as const).map((v) => ({ v, text: v === 'auto' && quality === 'auto' ? `${t('scene.q.auto')} (${t('scene.q.' + auto).toLowerCase()})` : t('scene.q.' + v) }))} /><p className="mt-1 text-sm text-mute">{t('scene.qualityHint')}</p></div>
+  </div>;
+}
+export function Views({ link }: { link: () => string }) {
+  const views = useScenePrefs((s) => s.views), setP = useScenePrefs((s) => s.set), fly = useScene((s) => s.fly); const [name, setName] = useState(''), [done, setDone] = useState(false);
+  return <div className="space-y-3"><form className="flex gap-1.5" onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; setP({ views: [...views.filter((v) => v.name !== name.trim()), { name: name.trim(), cam: camNow.cam.map((n) => Math.round(n * 10) / 10) as typeof camNow.cam }].slice(-20) }); setName(''); }}><input className="field min-w-0 flex-1" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder={t('scene.viewName')} aria-label={t('scene.viewName')} /><button className="btn" disabled={!name.trim()}>{t('common.save')}</button></form>
+    {views.length ? <ul className="divide-y divide-line">{views.map((v) => <li key={v.name} className="flex items-center gap-1.5 py-1"><button className="min-h-9 flex-1 cursor-pointer rounded text-left hover:bg-sunk" onClick={() => fly({ cam: v.cam })}>{v.name}</button><button className="btn" aria-label={`${t('scene.remove')} ${v.name}`} onClick={() => setP({ views: views.filter((x) => x !== v) })}><Icon name="close" size={16} /></button></li>)}</ul> : <p className="text-mute">{t('scene.noViews')}</p>}
+    <button className="btn w-full" onClick={() => { void navigator.clipboard?.writeText(link()).then(() => { setDone(true); setTimeout(() => setDone(false), 2500); }); }}><Icon name={done ? 'check' : 'trace'} size={16} />{t(done ? 'scene.copied' : 'scene.copy')}</button><p className="text-sm text-mute">{t('scene.copyHint')}</p></div>;
+}
+export { INSIDE };

@@ -1,0 +1,26 @@
+import { BERTHS, BREAKWATERS, BUILDINGS, BUOYS, LIGHTHOUSE, MASTS, QUAY, SILOS, STS, TANKS, YARD } from './site';
+import type { PageId } from '@/ui/nav';
+
+/** One entry for each thing a student can select. The ID is the same in 3D, diagrams, alarms and lessons. */
+export interface Asset { id: string; kind: string; page: PageId; at: [number, number, number]; size: [number, number, number]; feeds?: string[]; fedBy?: string[]; building?: string }
+const box = (id: string, kind: string, page: PageId, at: Asset['at'], size: Asset['size'], extra: Partial<Asset> = {}): Asset => ({ id, kind, page, at, size, ...extra });
+const PAGE_OF: Record<string, PageId> = { POC: 'overview', VTS: 'vts', 'SS-M': 'power', GEN: 'power', CUSTOMS: 'gate', GATEHOUSE: 'gate', WORKSHOP: 'assets', BULKSTORE: 'bulk', WAREHOUSE: 'bulk', CRUISET: 'cruise', 'WTR-B': 'water', STP: 'water', FIRESTN: 'fire', TUGBASE: 'pilotage', MARSHOP: 'assets', LIQCTRL: 'liquid', BULKCTRL: 'bulk' };
+
+export const RTG_COUNT = 18;
+export const STATIC_ASSETS: Asset[] = [
+  ...BUILDINGS.map((b) => box(b.id, 'building', PAGE_OF[b.id]!, [b.x, b.y, QUAY], [b.w, b.d, b.h], { building: b.id })),
+  ...Array.from({ length: STS.count }, (_, i) => box(`STS-${i + 1}`, 'sts', 'cranes', [STS.x(i), 5, QUAY], [28, 110, 78], { fedBy: ['SS-M'], feeds: ['CT'] })),
+  ...Array.from({ length: 24 }, (_, i) => { const b = YARD.block(i); return box(`BLK-${b.id}`, 'block', 'yard', [b.x + YARD.length / 2, b.y + 9, QUAY], [YARD.length, 18, 14], { feeds: ['GATEHOUSE'], fedBy: ['CT'] }); }),
+  ...TANKS.map((t) => box(t.id, 'tank', 'liquid', [t.x, t.y, QUAY], [t.r * 2, t.r * 2, t.h], { fedBy: ['JETTY'] })),
+  ...SILOS.map((t) => box(t.id, 'silo', 'bulk', [t.x, t.y, QUAY], [t.r * 2, t.r * 2, t.h], { fedBy: ['BULK'] })),
+  ...BERTHS.map((b) => box(b.id, 'berth', b.kind === 'container' ? 'cranes' : b.kind === 'bulk' || b.kind === 'multi' ? 'bulk' : b.kind === 'tanker' ? 'liquid' : 'cruise', [(b.x0 + b.x1) / 2, b.y, QUAY - 1], [b.x1 - b.x0, 6, 2])),
+  ...BUOYS.map((b) => box(`BUOY-${b.id}`, 'buoy-' + b.type, 'weather', [b.x, b.y, 0], [6, 6, 9])),
+  ...BREAKWATERS.map((b) => { const h = b.line.at(-1)!; return box(b.id, 'breakwater', 'channel', [h[0], h[1], 4], [16, 16, 16]); }),
+  box('LIGHTHOUSE', 'lighthouse', 'weather', [LIGHTHOUSE.x, LIGHTHOUSE.y, QUAY], [12, 12, LIGHTHOUSE.h + 6]),
+  box('WTR', 'waterTank', 'water', [1165, 545, QUAY], [28, 28, 11], { feeds: ['WTR-P1', 'WTR-P2'], fedBy: ['WTR-IN'] }),
+  box('WTR-P1', 'pump', 'water', [1075, 540, QUAY], [5, 3, 3], { fedBy: ['WTR'], feeds: ['WTR-NET'], building: 'WTR-B' }), box('WTR-P2', 'pump', 'water', [1100, 540, QUAY], [5, 3, 3], { fedBy: ['WTR'], feeds: ['WTR-NET'], building: 'WTR-B' }),
+  box('SEA', 'weatherStation', 'weather', [838, 40, QUAY], [3, 3, 14]),
+  box('SOLAR', 'solar', 'power', [1860, 465, QUAY], [740, 260, 4], { feeds: ['SS-M'] }),
+  ...MASTS.map((m, i) => box(`MAST-${i + 1}`, 'mast', 'energy', [m[0], m[1], QUAY], [3, 3, 34], { fedBy: ['SS-M'] })),
+];
+export const ASSETS = new Map(STATIC_ASSETS.map((a) => [a.id, a]));

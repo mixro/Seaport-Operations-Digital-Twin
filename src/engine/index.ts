@@ -3,7 +3,8 @@ import type { EngineOptions } from './core/types';
 import { Session, type SavedSession } from './core/recorder';
 import { environment } from './modules/environment';
 import { water } from './modules/water';
+import { yard } from './modules/yard';
 import type { Module } from './core/module';
 
-export const MODULES = [environment, water] as unknown as Module[];
+export const MODULES = [environment, water, yard] as unknown as Module[];
 export const createSession = (options: EngineOptions, saved?: SavedSession) => new Session(CATALOGUE, MODULES, options, saved);

@@ -7,6 +7,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 | Phase | Finished | Notes |
 | --- | --- | --- |
 | 1. Foundation | 2026-12-28 | Engine core in a worker, seeded streams, event log with causes, commands with roles, PI loops, alarms, faults, recorder with rewind and replay, trends, tide and weather, drinking water station as the first full system, app shell for desktop and phone |
+| 2. The port in 3D | 2026-12-28 | Whole site at true scale, seabed, water with tide and waves, sky, day and night, fog, rain, about 10,000 numbered containers from the engine, cranes, tank farm, silos, jetty, buoys with light rhythms, first-person modes, rooms, X-ray, networks, find list, map, saved views and links |
 
 ## Decisions
 
@@ -17,6 +18,11 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - TypeScript stays on 6.0 until typescript-eslint supports 7.
 - Seed files are typed TypeScript in `src/seed`, separate from the engine. All shown text is in `src/i18n/en`.
 - Pages whose engine is not built yet say so and show no invented values (`PHASE` in `src/ui/nav.ts`).
+- 3D uses site axes (x east, y north, z up from chart datum); three.js gets X = x, Y = z, Z = -y. `World` (`src/three/world.ts`) reads snapshots and decides nothing about the port.
+- Static things are merged into a few meshes; containers and cranes are instanced. Draw calls are 34 to 72 with a full yard (limit 300).
+- The 3D page reads all containers once (`allBoxes`), not in each snapshot. Phase 4 must add the changes.
+- Waves and light rhythms run in real time and stop when the simulation is paused, because waves at x300 cannot be read.
+- Under water the view is clearer than in a real harbour, so that the wall and seabed can be studied.
 
 ## How to add a system
 
@@ -29,4 +35,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 ## Known limits
 
 - Speed on a real graphics card and a real phone is not tested. The build machine has neither.
+- Cranes stand still with the boom up, and floating tank roofs sit at one fixed height, until their engines exist (phases 4 and 6).
+- The grain silo and ship hold interiors come with phases 6 and 4. The ship bridge camera comes with phase 3.
+- Power, drain and product networks show only the route, in grey, until their phase.
 - The trend history starts empty after a session file is opened.

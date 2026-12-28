@@ -2,13 +2,14 @@ import core from './en/core.json';
 import points from './en/points.json';
 import alarms from './en/alarms.json';
 import events from './en/events.json';
+import scene from './en/scene.json';
 import help from './en/help.json';
 
 export type Vars = Record<string, string | number | undefined>;
 type Tree = { [k: string]: string | Tree };
 const table = new Map<string, string>();
 const flat = (t: Tree, p: string) => { for (const [k, v] of Object.entries(t)) if (typeof v === 'string') table.set(p + k, v); else flat(v, p + k + '.'); };
-for (const f of [core, points, alarms, events, help]) flat(f as Tree, '');
+for (const f of [core, points, alarms, events, help, scene]) flat(f as Tree, '');
 
 export const has = (key: string) => table.has(key);
 export function t(key: string, vars?: Vars): string {
@@ -21,5 +22,7 @@ export function assetName(id: string): string {
   if (has('asset.' + id)) return t('asset.' + id);
   const m = /^(.*?)-?(\d+)$/.exec(id);
   if (m && has('asset.' + m[1])) return t('asset.' + m[1], { n: m[2] });
+  const k = /^([A-Z]+)-(.+)$/.exec(id);
+  if (k && has('asset.' + k[1])) return t('asset.' + k[1], { n: k[2] });
   return id;
 }
