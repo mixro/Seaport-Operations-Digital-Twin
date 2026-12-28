@@ -17,16 +17,20 @@ import { Reading } from '../components/Points';
 import { fmt, pointName, span } from '../format';
 import { Icon } from '../icons';
 import { PHASE, pathOf } from '../nav';
-import { world } from './Scene';
+import { Facts as Rows, kindName, KN, ShipFacts, statusOf } from '../components/Ships';
+import { isShip, world } from './Scene';
+import type { CallsView } from '@/engine/modules/calls';
+import { CRAFT, FLEET, PILOT_BOATS, TUGS } from '@/seed/ships';
 
 export type Tab = 'info' | 'find' | 'layers' | 'views';
-const kindOf = (id: string) => (id.startsWith('BOX-') ? 'box' : (ASSETS.get(id)?.kind ?? 'building'));
+const kindOf = (id: string) => (isShip(id) ? 'ship' : id.startsWith('BOX-') ? 'box' : (ASSETS.get(id)?.kind ?? 'building'));
 const nameOf = (id: string) => { if (!id.startsWith('BOX-')) return assetName(id); const b = world?.containers.boxes.get(Number(id.slice(4))); return b ? boxNumber(b.id, b.line) : id; };
 const Row = ({ k, v }: { k: string; v: string }) => <div className="flex justify-between gap-3 border-b border-line py-1 last:border-0"><dt className="text-mute">{k}</dt><dd className="num text-right font-medium">{v}</dd></div>;
 
 export function Info() {
   const id = useScene((s) => s.selected), fly = useScene((s) => s.fly), set = useScene((s) => s.set), opened = useScene((s) => s.opened);
   if (!id) return <p className="text-mute">{t('scene.pick')}</p>;
+  if (isShip(id)) return <ShipInfo id={id} />;
   const a = ASSETS.get(id), kind = kindOf(id), b = BUILDINGS.find((x) => x.id === id), box = kind === 'box' ? world?.containers.boxes.get(Number(id.slice(4))) : undefined;
   const pts = CATALOGUE.points.filter((p) => p.asset === id || (id === 'WTR-B' && p.asset.startsWith('WTR')) || (kind === 'block' && p.asset === 'YARD')).map((p) => p.id), text = ['kind.' + id, 'kind.' + kind].map((k) => 'scene.' + k).find((k) => t(k) !== k);
   return <div className="space-y-3">
@@ -45,6 +49,14 @@ export function Info() {
     {a && PHASE[a.page] && <p className="rounded-md bg-sunk p-2 text-sm text-mute">{t('scene.later', { n: PHASE[a.page] })}</p>}
   </div>;
 }
+function ShipInfo({ id }: { id: string }) {
+  const v = useView<CallsView>('calls'), set = useScene((s) => s.set), fly = useScene((s) => s.fly), s = v?.ships.find((x) => x.id === id), b = v?.boats.find((x) => x.id === id), c = v?.calls.find((x) => x.ship === id && x.status !== 'departed');
+  const craft = b && CRAFT[b.type], with_ = b?.call && v?.calls.find((x) => x.id === b.call);
+  return <div className="space-y-3"><div><h2 className="text-lg font-semibold">{assetName(id)}</h2><p className="font-mono text-xs text-mute">{id}</p></div>
+    {s && <ShipFacts s={s} c={c} />}{b && <Rows rows={[[t('ship.job'), t('ship.jobs.' + (b.out ? 'out' : b.job), { ship: with_ ? assetName(with_.ship) : '' })], [t('ship.speed'), `${fmt(b.u * KN, 1)} kn`], [t('ship.length'), `${craft!.L} m`], [t('ship.maxSpeed'), `${fmt(craft!.speed * KN)} kn`], [t('ship.pull'), b.type === 'tug' ? `${CRAFT.tug.pull} t` : null]]} />}
+    {!s && !b && c && <p>{kindName(c.kind)}. {statusOf(c)}.</p>}
+    <div className="flex flex-wrap gap-1.5">{(s || b) && <><button className="btn" onClick={() => fly({ asset: id })}>{t('scene.flyTo')}</button><button className="btn" onClick={() => set({ mode: 'follow', place: id })}>{t('ship.follow')}</button></>}{s && <button className="btn" onClick={() => set({ mode: 'bridge', place: id })}>{t('ship.bridge')}</button>}<NavLink className="btn" to={s ? '/calls' : '/pilotage'}>{t(s ? 'page.calls' : 'page.pilotage')}</NavLink></div></div>;
+}
 function BoxRows({ b }: { b: Box }) {
   const now = useTwin((s) => s.snap?.time ?? 0); const [, k, bay, row, tier] = b.at;
   return <><Row k={t('scene.box.size')} v={t('scene.box.feet', { n: b.size })} /><Row k={t('scene.box.type')} v={t('scene.box.' + b.type)} /><Row k={t('scene.box.flow')} v={t('scene.box.flows.' + b.flow)} /><Row k={t('scene.box.weight')} v={`${fmt(b.weight, 1)} t`} /><Row k={t('scene.box.line')} v={SHIPPING_LINES[b.line]!.name} /><Row k={t('scene.box.place')} v={t('scene.box.at', { block: YARD.block(k).id, bay: bay + 1, row: row + 1, tier: tier + 1 })} /><Row k={t('scene.box.stay')} v={span(now - b.arrived)} /></>;
@@ -60,7 +72,7 @@ function Facts({ id }: { id: string }) {
 }
 export function Find() {
   const [q, setQ] = useState(''), fly = useScene((s) => s.fly), set = useScene((s) => s.set), ready = useScene((s) => s.ready);
-  const all = useMemo(() => [...ASSETS.values()].map((a) => ({ id: a.id, name: assetName(a.id), kind: a.kind })), []);
+  const v = useView<CallsView>('calls'), here = v ? v.ships.map((s) => s.id).join() : ''; const all = useMemo(() => [...FLEET.filter((s) => here.includes(s.id)).map((s) => ({ id: s.id, name: s.name, kind: 'ship' })), ...[...TUGS, ...PILOT_BOATS].map((id) => ({ id: id as string, name: assetName(id), kind: 'ship' })), ...[...ASSETS.values()].map((a) => ({ id: a.id, name: assetName(a.id), kind: a.kind }))], [here]);
   const f = q.trim().toLowerCase(); const list = all.filter((a) => !f || a.name.toLowerCase().includes(f) || a.id.toLowerCase().includes(f));
   const boxes = useMemo(() => { const d = f.replace(/\s/g, ''); if (!ready || !/\d{3,}/.test(d) || !world) return []; const out: { id: string; name: string; kind: string }[] = []; for (const b of world.containers.boxes.values()) { const n = boxNumber(b.id, b.line); if (n.replace(' ', '').toLowerCase().includes(d)) { out.push({ id: 'BOX-' + b.id, name: n, kind: 'box' }); if (out.length > 20) break; } } return out; }, [f, ready]);
   return <div className="space-y-2"><input className="field w-full" type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('common.search')} placeholder={t('scene.findHint')} />

@@ -7,7 +7,7 @@ export type Flow = 'import' | 'export' | 'tranship' | 'empty';
 /** Exactly one place for each container. Yard: block 0-23, bay 0-33, row 0-5, tier 0-4. */
 export type Place = ['yard', number, number, number, number];
 export interface Box { id: number; size: 20 | 40; type: BoxType; line: number; weight: number; flow: Flow; arrived: number; at: Place }
-export interface YardState { boxes: Record<string, Box>; next: number }
+export interface YardState { boxes: Record<string, Box>; next: number; teu: number; plugs: number }
 
 export const AREA = (block: number): { type: BoxType; flow: Flow; fill: number } => {
   const row = Math.floor(block / 3);
@@ -20,6 +20,9 @@ export const AREA = (block: number): { type: BoxType; flow: Flow; fill: number }
   return { type: 'dry', flow: 'import', fill: 0.66 };
 };
 const maxTier = (t: BoxType) => (t === 'reefer' ? 4 : t === 'dg' ? 2 : t === 'oog' ? 1 : YARD.tiers);
+
+/** Totals are kept while boxes come and go, so nothing has to walk through the whole yard. */
+export function count(s: YardState, b: Box, by: 1 | -1) { s.teu += (by * b.size) / 20; if (b.type === 'reefer') s.plugs += by; }
 
 export const yard: Module<YardState> = {
   id: 'yard', period: 5,
@@ -37,11 +40,11 @@ export const yard: Module<YardState> = {
         }
       }
     }
-    return { boxes, next: id + 1 };
+    const s: YardState = { boxes, next: id + 1, teu: 0, plugs: 0 }; for (const b of Object.values(boxes)) count(s, b, 1);
+    return s;
   },
   step(ctx, s) {
     if (ctx.time % 60 && ctx.reading('YRD.TEU') !== undefined) return;
-    let teu = 0, plugs = 0; for (const k in s.boxes) { const b = s.boxes[k]!; teu += b.size / 20; if (b.type === 'reefer') plugs++; }
-    ctx.point('YRD.TEU', teu); ctx.point('YRD.DENS', (teu / (YARD.cols * YARD.rows * YARD.bays * YARD.wide * YARD.tiers)) * 100); ctx.point('YRD.PLUGS', plugs);
+    ctx.point('YRD.TEU', s.teu); ctx.point('YRD.DENS', (s.teu / (YARD.cols * YARD.rows * YARD.bays * YARD.wide * YARD.tiers)) * 100); ctx.point('YRD.PLUGS', s.plugs);
   },
 };

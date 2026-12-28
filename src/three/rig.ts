@@ -2,6 +2,7 @@ import { Vector3, type PerspectiveCamera } from 'three';
 import { BUILDINGS, QUAY, STS, YARD, type Building } from '@/seed/site';
 import { groundLevel } from '@/seed/seabed';
 import type { Mode } from '@/store/scene';
+import { DIM } from './models/ships';
 import type { World } from './world';
 
 /** Movement asked for by keys or the touch pad. -1 to 1. */
@@ -19,6 +20,7 @@ export function startOf(mode: Mode, place: string, now: Look, sts: (i: number) =
   if (mode === 'cabin') { const i = Math.max(0, (Number(/STS-(\d+)/.exec(place)?.[1]) || 3) - 1), p = sts(i); return { x: p.x + 5.2, y: STS.seaRail - p.trolley - 5.9, z: QUAY + 44.4, yaw: Math.PI, pitch: -0.62 }; }
   if (mode === 'inside') { const b = INSIDE.find((x) => x.id === place) ?? INSIDE[0]!, [dx, dy, yaw] = DOOR[b.inside!]; return { x: b.x + dx, y: b.y + dy, z: floorOf(b) + EYE, yaw, pitch: -0.05 }; }
   if (mode === 'under') return { x: 238, y: -34, z: -3.2, yaw: 0.42, pitch: -0.1 };
+  if (mode === 'bridge') return { x: 0, y: 0, z: 0, yaw: 0, pitch: -0.07 }; // relative to the ship
   // Walk: start near where the camera looks, if a person can stand there.
   const spots: [number, number, number][] = [[now.x, now.y, now.yaw], [215, 24, -0.9]]; for (const [x, y, yaw] of spots) if (canStand(null, x, y)) return { x, y, z: QUAY + EYE, yaw, pitch: 0.05 };
   return { x: 215, y: 24, z: QUAY + EYE, yaw: -0.9, pitch: 0.05 };
@@ -38,6 +40,8 @@ export function moveLook(l: Look, mode: Mode, place: string, dt: number, w: Worl
   if (mode === 'under') { const nz = l.z + (Math.sin(l.pitch) * pad.y + pad.z) * v; if (ny < -1.5 && Math.abs(nx) < 3000 && groundLevel(nx, ny) < l.z - 0.8) { l.x = nx; l.y = ny; } l.z = Math.min(0.2, Math.max(groundLevel(l.x, l.y) + 0.9, nz)); return; }
   if (canStand(w, nx, l.y)) l.x = nx; if (canStand(w, l.x, ny)) l.y = ny; l.z = Math.max(QUAY, groundLevel(l.x, l.y)) + EYE;
 }
+/** The eye on a ship's bridge. `l` holds where the person looks, relative to the bow. */
+export function onBridge(w: World, id: string, l: Look): Look | null { const it = w.fleet.items.get(id); if (!it) return null; const e = DIM[it.kind].eye; it.node.updateMatrixWorld(); F.set(e[0], e[1], 0).applyMatrix4(it.node.matrixWorld); return { x: F.x, y: -F.z, z: F.y, yaw: l.yaw - it.now.psi, pitch: l.pitch }; }
 const F = new Vector3();
 export function aim(cam: PerspectiveCamera, l: Look) { cam.position.set(l.x, l.z, -l.y); cam.rotation.set(l.pitch, l.yaw, 0, 'YXZ'); }
 export function readLook(cam: PerspectiveCamera): Look { cam.getWorldDirection(F); return { x: cam.position.x, y: -cam.position.z, z: cam.position.y, yaw: Math.atan2(-F.x, -F.z), pitch: Math.asin(Math.max(-1, Math.min(1, F.y))) }; }

@@ -3,8 +3,10 @@ import { PRESETS } from '@/engine/modules/environment';
 import { portStatus } from '@/store/status';
 import { command, useNum, useTwin, useView } from '@/store/twin';
 import { Bar, Grid, Page, Section, Seg } from '../components/basic';
+import { Aids } from '../components/Aids';
+import { AlarmList } from '../components/Alarms';
 import { Diagram } from '../components/Diagram';
-import { PointTable, Reading } from '../components/Points';
+import { FaultPanel, PointTable, Reading } from '../components/Points';
 import { fmt, hhmm } from '../format';
 
 interface V { preset: (typeof PRESETS)[number]; cloud: number; rising: boolean; hw: { at: number; level: number }; lw: { at: number; level: number }; forecast: { t: number; wind: number; rain: number; tide: number }[] }
@@ -16,7 +18,10 @@ export default function WeatherPage() {
       <Section id="set" title={t('weather.choose')} span={5} hint={t('weather.chooseHint')}><Seg label={t('weather.choose')} value={v.preset} onChange={(p) => void command('SEA', 'weather.preset', p)} options={PRESETS.map((p) => ({ v: p, text: t('weather.' + p) }))} /></Section>
       <Section id="limits" title={t('weather.limits')} span={5} hint={t('weather.limitsHint')}><ul className="space-y-3">{portStatus(snap).limits.map((l) => <li key={l.key}><div className="num mb-1 flex gap-2 text-sm"><span className="flex-1">{t('limit.' + l.key)}</span><b>{fmt(l.now, l.limit > 100 ? 0 : 1)}</b><span className="text-mute">/ {fmt(l.limit, l.limit > 100 ? 0 : 1)} {l.unit}</span></div><Bar f={l.used} /></li>)}</ul></Section>
       <Section id="forecast" title={t('weather.forecast')} span={7} hint={t('weather.forecastHint')}><Forecast v={v} /></Section>
-      <Section id="points" title={t('weather.points')} span={12}><PointTable ids={['ENV.TIDE', 'ENV.WIND', 'ENV.GUST', 'ENV.WDIR', 'ENV.VIS', 'ENV.RAIN', 'ENV.HS', 'ENV.HSIN', 'ENV.TEMP', 'ENV.CURRENT']} /><p className="mt-3 text-sm text-mute">{t('weather.aids')}</p></Section>
+      <Section id="points" title={t('weather.points')} span={12}><PointTable ids={['ENV.TIDE', 'ENV.WIND', 'ENV.GUST', 'ENV.WDIR', 'ENV.VIS', 'ENV.RAIN', 'ENV.HS', 'ENV.HSIN', 'ENV.TEMP', 'ENV.CURRENT', 'AID.DARK', 'AID.OFF', 'AID.BATT']} /></Section>
+      <Section id="aids" title={t('aids.title')} span={7} hint={t('aids.hint')}><Aids /></Section>
+      <Section id="alarms" title={t('overview.alarms')} span={5}><AlarmList system="sea" /></Section>
+      <Section id="faults" title={t('aids.faults')} span={5}><FaultPanel system="sea" /></Section>
     </Grid>
   </Page>;
 }
@@ -45,6 +50,6 @@ function Forecast({ v }: { v: V }) {
     <path d={f.map((p, i) => `${i ? 'L' : 'M'}${x(i)} ${yw(p.wind)}`).join('')} fill="none" stroke="var(--c1)" strokeWidth="2.2" />
     {[0, 2, 4].map((z) => <g key={z}><path d={`M40 ${yt(z)}H630`} stroke="var(--line)" /><text x="34" y={yt(z) + 4} textAnchor="end" fontSize="12" fill="var(--mute)">{z}</text></g>)}
     <path d={f.map((p, i) => `${i ? 'L' : 'M'}${x(i)} ${yt(p.tide)}`).join('')} fill="none" stroke="var(--c2)" strokeWidth="2.2" strokeDasharray="7 4" />
-    {f.map((p, i) => i % 4 === 0 && <text key={i} x={x(i)} y="226" textAnchor="middle" fontSize="12" fill="var(--mute)">{hhmm(p.t)}</text>)}
+    {f.map((p, i) => i % 4 === 0 && <text key={i} x={x(i)} y="226" textAnchor={i === 24 ? 'end' : 'middle'} fontSize="12" fill="var(--mute)">{hhmm(p.t)}</text>)}
   </svg>;
 }

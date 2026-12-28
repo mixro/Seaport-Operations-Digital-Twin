@@ -30,3 +30,6 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); 
 .flow { stroke-dasharray: 10 14; animation: flow var(--t, 1s) linear infinite; }
 @media (prefers-reduced-motion: reduce) { *, .flow { animation: none !important; transition: none !important; } }
 @media (pointer: coarse) { .btn, .field { min-height: 44px; } }
+.radar-sweep { animation: sweep 6s linear infinite; }
+@keyframes sweep { from { transform: rotate(18deg); } to { transform: rotate(-18deg); } }
+@media (prefers-reduced-motion: reduce) { .radar-sweep { animation: none; } }

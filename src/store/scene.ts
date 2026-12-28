@@ -9,7 +9,7 @@ export type Quality3 = 'low' | 'medium' | 'high';
 export type Cam = [number, number, number, number, number, number];
 export interface SavedView { name: string; cam: Cam }
 interface SceneStore {
-  mode: Mode; selected: string | null; place: string; /** the crane or building that the mode uses */ layers: Record<LayerId, boolean>; opened: Record<string, boolean>;
+  mode: Mode; selected: string | null; place: string; /** the crane, building or ship that the mode uses */ layers: Record<LayerId, boolean>; opened: Record<string, boolean>;
   goto: { cam?: Cam; asset?: string; n: number } | null; auto: Quality3; ready: boolean;
   set(p: Partial<SceneStore>): void; layer(id: LayerId): void; fly(to: { cam?: Cam; asset?: string }): void;
 }

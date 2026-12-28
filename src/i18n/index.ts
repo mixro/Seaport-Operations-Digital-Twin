@@ -3,13 +3,16 @@ import points from './en/points.json';
 import alarms from './en/alarms.json';
 import events from './en/events.json';
 import scene from './en/scene.json';
+import marine from './en/marine.json';
+import { SHIPS } from '@/seed/ships';
 import help from './en/help.json';
 
 export type Vars = Record<string, string | number | undefined>;
 type Tree = { [k: string]: string | Tree };
 const table = new Map<string, string>();
 const flat = (t: Tree, p: string) => { for (const [k, v] of Object.entries(t)) if (typeof v === 'string') table.set(p + k, v); else flat(v, p + k + '.'); };
-for (const f of [core, points, alarms, events, help, scene]) flat(f as Tree, '');
+for (const f of [core, points, alarms, events, help, scene, marine]) flat(f as Tree, '');
+for (const b of ['CT', 'BULK', 'MP', 'CRUISE', 'JETTY']) for (const k of ['name', 'meaning', 'check']) table.set(`alarms.MOOR-${b}-H.${k}`, table.get(`alarms.MOOR.${k}`)!);
 
 export const has = (key: string) => table.has(key);
 export function t(key: string, vars?: Vars): string {
@@ -19,6 +22,7 @@ export function t(key: string, vars?: Vars): string {
 }
 /** "STS-3" becomes "STS crane 3" through the text asset.STS. */
 export function assetName(id: string): string {
+  const ship = SHIPS.get(id); if (ship) return ship.name;
   if (has('asset.' + id)) return t('asset.' + id);
   const m = /^(.*?)-?(\d+)$/.exec(id);
   if (m && has('asset.' + m[1])) return t('asset.' + m[1], { n: m[2] });

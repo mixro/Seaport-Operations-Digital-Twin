@@ -13,6 +13,7 @@ import { connect } from './store/twin';
 const BUILT: Partial<Record<PageId, ComponentType>> = {
   overview: Overview, port3d: lazy(() => import('./ui/pages/Port3D')),
   alarms: lazy(() => import('./ui/pages/AlarmsPage')), trends: lazy(() => import('./ui/pages/TrendsPage')), weather: lazy(() => import('./ui/pages/WeatherPage')),
+  calls: lazy(() => import('./ui/pages/CallsPage')), vts: lazy(() => import('./ui/pages/VtsPage')), pilotage: lazy(() => import('./ui/pages/PilotagePage')), channel: lazy(() => import('./ui/pages/ChannelPage')),
   water: lazy(() => import('./ui/pages/WaterPage')), simulation: lazy(() => import('./ui/pages/SimulationPage')), admin: lazy(() => import('./ui/pages/AdminPage')),
 };
 connect();

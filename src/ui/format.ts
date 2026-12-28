@@ -28,7 +28,7 @@ export function eventText(e: SimEvent, hide = true): string {
   if (d.code) vars.alarm = t(`alarms.${d.code}.name`);
   if (d.fault) vars.fault = t('fault.' + d.fault);
   if (d.by) vars.by = t('role.' + d.by);
-  if (d.ship) vars.ship = assetName(String(d.ship));
+  vars.ship = assetName(String(d.ship ?? e.asset)); if (d.reason) vars.reason = t('ship.reason.' + d.reason).toLowerCase();
   if (d.action) { vars.action = t('action.' + d.action); const v = d.value as unknown; vars.value = v === null || v === undefined || v === true ? '' : typeof v === 'object' ? '' : typeof v === 'number' ? fmt(v, v % 1 ? 1 : 0) : String(v); }
   return t(key, vars).replace(/ +\./, '.');
 }

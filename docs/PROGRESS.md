@@ -8,6 +8,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 | --- | --- | --- |
 | 1. Foundation | 2026-12-28 | Engine core in a worker, seeded streams, event log with causes, commands with roles, PI loops, alarms, faults, recorder with rewind and replay, trends, tide and weather, drinking water station as the first full system, app shell for desktop and phone |
 | 2. The port in 3D | 2026-12-28 | Whole site at true scale, seabed, water with tide and waves, sky, day and night, fog, rain, about 10,000 numbered containers from the engine, cranes, tank farm, silos, jetty, buoys with light rhythms, first-person modes, rooms, X-ray, networks, find list, map, saved views and links |
+| 3. One complete port call | 2026-12-28 | Eight ship types and a fictional fleet, routes from sea to every berth, one-way channel, pilots, pilot boats and tugs, squat and keel clearance, tide windows, silt and surveys, mooring lines and fender energy, 14-day berth plan with drag and checks, four times for each step, just-in-time arrival, buoys with batteries, positions and both IALA regions, ships in 3D with follow and bridge cameras; pages for port calls, vessel traffic, pilots and tugs, channel |
 
 ## Decisions
 
@@ -22,6 +23,10 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Static things are merged into a few meshes; containers and cranes are instanced. Draw calls are 34 to 72 with a full yard (limit 300).
 - The 3D page reads all containers once (`allBoxes`), not in each snapshot. Phase 4 must add the changes.
 - Waves and light rhythms run in real time and stop when the simulation is paused, because waves at x300 cannot be read.
+- The channel is one-way: the harbour master gives it to one ship at a time (`entry` and `exit` in `calls.ts`). Ships that leave go first.
+- Moving ships are kept apart by hull distance, not by the distance between their middles. The seven-day test checks it.
+- 3D ships glide between the last two snapshots, so they are drawn about a fifth of a second late.
+- At the start of a run ships already lie at the berths and at anchor, and one ship is in the channel when the plan allows it.
 - Under water the view is clearer than in a real harbour, so that the wall and seabed can be studied.
 
 ## How to add a system
@@ -36,6 +41,11 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 
 - Speed on a real graphics card and a real phone is not tested. The build machine has neither.
 - Cranes stand still with the boom up, and floating tank roofs sit at one fixed height, until their engines exist (phases 4 and 6).
-- The grain silo and ship hold interiors come with phases 6 and 4. The ship bridge camera comes with phase 3.
+- The grain silo and ship hold interiors come with phases 6 and 4. The bridge camera has no instruments until phase 9.
+- Cargo work runs at a fixed rate until the terminals exist (phases 4 and 6), and the containers on deck do not change. The berth planner reads the real yard from phase 4 on.
+- Ships follow planned routes by autopilot with a simple turning and drift model. A person can steer from phase 9 on. Ship-to-ship and bank effects are left out.
+- Squat uses a rule of thumb for teaching. Real ports use measured data and approved software.
+- Mooring load is one figure for each ship, not one for each line.
+- Silt grows and storms add to it, but dredging comes with phase 8.
 - Power, drain and product networks show only the route, in grey, until their phase.
 - The trend history starts empty after a session file is opened.

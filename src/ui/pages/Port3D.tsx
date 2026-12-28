@@ -4,14 +4,16 @@ import { assetName, t } from '@/i18n';
 import { ASSETS } from '@/seed/assets';
 import { VIEWPOINTS } from '@/seed/site';
 import { camNow, useScene, useScenePrefs, type Cam, type Mode } from '@/store/scene';
+import { useView } from '@/store/twin';
+import type { CallsView } from '@/engine/modules/calls';
 import { pad } from '@/three/rig';
 import { Icon } from '../icons';
 import { Labels } from '../port3d/Labels';
 import { MiniMap } from '../port3d/MiniMap';
 import { Find, Info, INSIDE, Layers, Views, type Tab } from '../port3d/Panel';
-import Scene, { defaultCam } from '../port3d/Scene';
+import Scene, { defaultCam, isShip } from '../port3d/Scene';
 
-const MODES: Mode[] = ['orbit', 'walk', 'tower', 'cabin', 'inside', 'under', 'bridge'];
+const MODES: Mode[] = ['orbit', 'follow', 'bridge', 'walk', 'tower', 'cabin', 'inside', 'under'];
 const TABS: [Tab, string][] = [['info', 'port3d'], ['find', 'trace'], ['layers', 'yard'], ['views', 'overview']];
 const wide = () => matchMedia('(min-width: 1024px)').matches;
 let glOk: boolean | undefined;
@@ -19,12 +21,13 @@ const hasGl = () => { if (glOk === undefined) { const g = document.createElement
 
 export default function Port3D() {
   const [params] = useSearchParams(); const mode = useScene((s) => s.mode), place = useScene((s) => s.place), ready = useScene((s) => s.ready), auto = useScene((s) => s.auto), labels = useScene((s) => s.layers.labels), selected = useScene((s) => s.selected), set = useScene((s) => s.set), fly = useScene((s) => s.fly);
+  const fleet = useView<CallsView>('calls'), moving = fleet?.ships.filter((s) => !s.moor) ?? [], ships = fleet?.ships ?? [];
   const choice = useScenePrefs((s) => s.quality), map = useScenePrefs((s) => s.map), setP = useScenePrefs((s) => s.set); const quality = choice === 'auto' ? auto : choice;
   const [tab, setTab] = useState<Tab | null>(() => (wide() ? 'info' : null)), [full, setFull] = useState(false); const [ok] = useState(hasGl), box = useRef<HTMLDivElement>(null);
   const start = useMemo<Cam>(() => { const c = params.get('cam')?.split(',').map(Number); return c?.length === 6 && c.every(Number.isFinite) ? (c as Cam) : defaultCam(params.get('view') ?? 'port'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     document.title = `${t('page.port3d')} · ${t('app.name')}`;
-    const m = params.get('mode') as Mode | null, s = params.get('select'); set({ mode: m && MODES.includes(m) && m !== 'bridge' ? m : 'orbit', place: params.get('place') ?? '', goto: null, selected: s && (ASSETS.has(s) || s.startsWith('BOX-')) ? s : null, auto: wide() ? 'medium' : 'low' });
+    const m = params.get('mode') as Mode | null, s = params.get('select'); set({ mode: m && MODES.includes(m) ? m : 'orbit', place: params.get('place') ?? '', goto: null, selected: s && (ASSETS.has(s) || isShip(s) || s.startsWith('BOX-')) ? s : null, auto: wide() ? 'medium' : 'low' });
     return () => set({ goto: null, mode: 'orbit' });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (selected) setTab((o) => (o === 'find' || o === null || o === 'layers' || o === 'views' ? 'info' : o)); }, [selected]);
@@ -34,7 +37,7 @@ export default function Port3D() {
     const d = f(1), u = f(0), stop = () => { pad.x = pad.y = pad.z = 0; pad.fast = false; }; addEventListener('keydown', d); addEventListener('keyup', u); addEventListener('blur', stop); return () => { stop(); removeEventListener('keydown', d); removeEventListener('keyup', u); removeEventListener('blur', stop); };
   }, [set]);
   const link = () => { const q = new URLSearchParams(); if (mode === 'orbit') q.set('cam', camNow.cam.map((n) => Math.round(n)).join(',')); else { q.set('mode', mode); if (place) q.set('place', place); } if (selected) q.set('select', selected); return `${location.origin}/port3d?${q}`; };
-  const go = (m: Mode) => { set({ mode: m, goto: null, place: m === 'inside' ? (INSIDE.some((b) => b.id === selected) ? selected! : INSIDE[0]!.id) : m === 'cabin' ? (selected?.startsWith('STS') ? selected : 'STS-3') : '' }); box.current?.focus({ preventScroll: true }); };
+  const go = (m: Mode) => { set({ mode: m, goto: null, place: m === 'inside' ? (INSIDE.some((b) => b.id === selected) ? selected! : INSIDE[0]!.id) : m === 'bridge' || m === 'follow' ? (selected && isShip(selected) && (m === 'follow' || selected.startsWith('SHIP')) ? selected : (moving[0] ?? ships[0])?.id ?? '') : m === 'cabin' ? (selected?.startsWith('STS') ? selected : 'STS-3') : '' }); box.current?.focus({ preventScroll: true }); };
   const moves = mode === 'walk' || mode === 'inside' || mode === 'under'; const dpr = Math.min(devicePixelRatio, quality === 'low' ? 1 : quality === 'medium' ? 1.5 : 2);
   const chip = 'rounded-lg border border-line bg-panel/95 shadow-sm';
   const content = { info: <Info />, find: <Find />, layers: <Layers />, views: <Views link={link} /> };
@@ -45,12 +48,13 @@ export default function Port3D() {
       <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-col items-start gap-2">
         <div className="pointer-events-auto flex max-w-full items-center gap-1.5">
           <h1 className="sr-only">{t('page.port3d')}</h1>
-          <div role="group" aria-label={t('scene.camera')} className={`noscroll flex min-w-0 gap-1 overflow-x-auto p-1 ${chip}`}>{MODES.map((m) => <button key={m} aria-pressed={mode === m} disabled={m === 'bridge'} title={m === 'bridge' ? t('scene.bridgeLater') : undefined} className={`btn shrink-0 border-transparent px-2.5 ${mode === m ? 'btn-on' : ''}`} onClick={() => go(m)}>{t('scene.mode.' + m)}</button>)}</div>
+          <div role="group" aria-label={t('scene.camera')} className={`noscroll flex min-w-0 gap-1 overflow-x-auto p-1 ${chip}`}>{MODES.map((m) => <button key={m} aria-pressed={mode === m} className={`btn shrink-0 border-transparent px-2.5 ${mode === m ? 'btn-on' : ''}`} onClick={() => go(m)}>{t('scene.mode.' + m)}</button>)}</div>
           <button className={`btn shrink-0 ${chip}`} onClick={() => setFull(!full)} aria-label={t(full ? 'common.close' : 'common.fullView')} title={t(full ? 'common.close' : 'common.fullView')}><Icon name={full ? 'close' : 'full'} size={18} /></button>
         </div>
         <div className="pointer-events-auto flex flex-wrap gap-1.5">
           {mode === 'orbit' && <select className={`field ${chip}`} aria-label={t('scene.goView')} value="" onChange={(e) => fly({ cam: defaultCam(e.target.value) })}><option value="">{t('scene.goView')}</option>{VIEWPOINTS.map((v) => <option key={v.id} value={v.id}>{t('scene.view.' + v.id)}</option>)}</select>}
           {mode === 'inside' && <select className={`field ${chip}`} aria-label={t('scene.mode.inside')} value={place} onChange={(e) => set({ place: e.target.value })}>{INSIDE.map((b) => <option key={b.id} value={b.id}>{assetName(b.id)}</option>)}</select>}
+          {(mode === 'bridge' || mode === 'follow') && <select className={`field ${chip}`} aria-label={t('scene.whichShip')} value={place} onChange={(e) => set({ place: e.target.value, selected: e.target.value })}>{ships.map((s) => <option key={s.id} value={s.id}>{`${assetName(s.id)}: ${t('ship.status.' + s.status).toLowerCase()}`}</option>)}{!ships.some((s) => s.id === place) && place && <option value={place}>{assetName(place)}</option>}</select>}
           {mode === 'cabin' && <select className={`field ${chip}`} aria-label={t('scene.mode.cabin')} value={place} onChange={(e) => set({ place: e.target.value })}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={`STS-${n}`}>{assetName(`STS-${n}`)}</option>)}</select>}
           {!ready && ok && <span className={`px-2.5 py-1.5 text-sm ${chip}`} role="status">{t('scene.loading')}</span>}
         </div>
@@ -58,7 +62,7 @@ export default function Port3D() {
       {moves && <Pad up={mode === 'under'} />}
       <div className="pointer-events-none absolute right-2 bottom-2 left-2 flex items-end justify-between gap-2">
         <div className={`pointer-events-auto p-1.5 max-sm:hidden ${chip} ${map ? 'w-56' : ''}`}>{map && <MiniMap />}<button className="flex w-full cursor-pointer items-center justify-between gap-2 rounded px-1 pt-1 text-xs text-mute" aria-expanded={map} onClick={() => setP({ map: !map })}>{t('scene.map')}<Icon name="down" size={14} className={map ? '' : 'rotate-180'} /></button></div>
-        <p className="rounded bg-[#0d1a23]/70 px-2 py-1 text-xs text-white max-sm:hidden">{t(mode === 'orbit' ? 'scene.helpOrbit' : moves ? 'scene.helpWalk' : 'scene.helpLook')}</p>
+        <p className="rounded bg-[#0d1a23]/70 px-2 py-1 text-xs text-white max-sm:hidden">{t(mode === 'orbit' || mode === 'follow' ? 'scene.helpOrbit' : moves ? 'scene.helpWalk' : 'scene.helpLook')}</p>
         <div className={`pointer-events-auto ml-auto flex gap-1 p-1 lg:hidden ${chip}`}><TabBar tab={tab} onTab={setTab} /></div>
       </div>
     </div>

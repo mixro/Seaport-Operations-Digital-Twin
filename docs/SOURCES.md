@@ -9,5 +9,11 @@
 | Crane wind limit | Stop at 18 m/s, no automatic shutdown | [PEMA and ICHCA BP03](https://ichca.com/wp-content/uploads/2019/11/PEMA-BP03-Recommended-Minimum-Safety-Features-For-Quay-Container-Cranes-Edition-2-2019-final.pdf) | 2026-12-28 |
 | Crane work | 25 to 30 moves an hour is good performance; the 2025 average is 23.5 | [World Bank](https://documents1.worldbank.org/curated/en/099103026152033883/pdf/P509479-2ec7a9c5-9ed5-4252-ab11-a2f60747db87.pdf) | 2026-12-28 |
 | Yard density | Clearly slower from about 80% | [Portwise](https://www.portwiseconsultancy.com/blog/when-should-you-invest-in-additional-yard-capacity/) | 2026-12-28 |
+| Tugs for a ship | 1 to 4 by length and wind | [Harwich Haven towage guidelines, 2023](https://portoffelixstowe.co.uk/wp-content/uploads/2024/02/HHA-Towage-Guidelines-v1.0-Aug-2023.pdf). The guide is advisory. For ships under 200 m the numbers are our estimate | 2026-12-28 |
+| Berthing speed | Usually about 4 cm/s, alarm for hard contact by energy | [Measurements in Rotterdam, TU Delft](https://pure.tudelft.nl/ws/files/9992640/Authors_version.pdf): container ships 4.0 cm/s on average, 10 at most | 2026-12-28 |
+| Mooring winch | Slips at 60% of breaking load; working load is 50% for synthetic lines | [INTERTANKO guidance on mooring plans](https://www.irclass.org/media/3984/intertanko-guidance-on-mooring-system-management-plans-msmp-mooring_.pdf) | 2026-12-28 |
+| Channel width | 260 m, about 5 × the widest ship, one-way | [Kubla Ports manual, PIANC method](https://www.kublasoftware.com/support/documentation/kubla-ports/2018/5.1/technical-manual/channel-widths/overview.html) | 2026-12-28 |
 
-Still to check before use: container stay, truck visit time, RTG rate, berthing speed, tug numbers, detailed channel width. The specification lists its own sources in section 12.
+Teaching estimates without a source: wind area, acceleration and braking of each ship type, fender capacity (1,900 kJ), silt growth, buoy battery use, fuel use.
+
+Still to check before use: container stay, truck visit time, RTG rate. The specification lists its own sources in section 12.
