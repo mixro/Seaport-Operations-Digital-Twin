@@ -1,0 +1,97 @@
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
+import { t } from '@/i18n';
+import { usePrefs } from '@/store/prefs';
+import { portStatus } from '@/store/status';
+import { control, useTwin } from '@/store/twin';
+import { dayName, fmt, hhmm, span, utcTime } from './format';
+import { Icon } from './icons';
+import { NAV, PAGES, pathOf } from './nav';
+import { Priority } from './components/Alarms';
+
+export function Shell() {
+  const [menu, setMenu] = useState(false);
+  const small = usePrefs((s) => s.menuSmall), theme = usePrefs((s) => s.theme);
+  const ready = useTwin((s) => !!s.snap); const loc = useLocation(); const main = useRef<HTMLElement>(null);
+  useEffect(() => { setMenu(false); main.current?.scrollTo(0, 0); }, [loc.pathname]);
+  useEffect(() => { const q = matchMedia('(prefers-color-scheme: dark)'); const f = () => document.documentElement.classList.toggle('dark', theme === 'auto' ? q.matches : theme === 'dark'); f(); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, [theme]);
+  useEffect(() => { if (!menu) return; const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [menu]);
+  return (
+    <div className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] lg:grid-cols-[auto_minmax(0,1fr)] lg:grid-rows-[auto_auto_minmax(0,1fr)]">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-panel focus:p-2">{t('app.skip')}</a>
+      <Header onMenu={() => setMenu(true)} />
+      <nav aria-label={t('bar.menu')} className={`noscroll hidden overflow-y-auto border-r border-line bg-panel lg:row-span-2 lg:block ${small ? 'w-14' : 'w-60'}`}><Menu small={small} /></nav>
+      <SpeedBar />
+      <main id="main" ref={main} tabIndex={-1} className="overflow-y-auto overflow-x-hidden p-3 outline-none lg:p-4">{ready ? <Outlet /> : <p className="grid h-full place-items-center text-mute">{t('app.loading')}</p>}</main>
+      <PhoneBar onMore={() => setMenu(true)} />
+      {menu && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setMenu(false)}><nav aria-label={t('bar.menu')} className="h-full w-72 max-w-[85vw] overflow-y-auto bg-panel" onClick={(e) => e.stopPropagation()}><div className="flex items-center justify-between p-2 pl-4"><b>{t('app.full')}</b><button autoFocus className="btn" aria-label={t('common.close')} onClick={() => setMenu(false)}><Icon name="close" /></button></div><Menu small={false} /></nav></div>}
+      <Toast />
+    </div>
+  );
+}
+function Menu({ small }: { small: boolean }) {
+  const set = usePrefs((s) => s.set);
+  return <div className="pb-4">
+    {NAV.map((g) => <div key={g.group}>{small ? <hr className="mx-3 my-1 border-line" /> : <div className="px-4 pt-3 pb-1 text-sm text-mute">{t('group.' + g.group)}</div>}
+      {g.pages.map((p) => <NavLink key={p} to={pathOf(p)} end title={small ? t('page.' + p) : undefined} className={({ isActive }) => `mx-2 flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm max-lg:min-h-11 ${isActive ? 'bg-accent-soft font-semibold text-ink' : 'text-ink hover:bg-sunk'}`}><Icon name={p} size={18} />{small ? <span className="sr-only">{t('page.' + p)}</span> : t('page.' + p)}</NavLink>)}</div>)}
+    <button className="mx-2 mt-2 hidden min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm text-mute hover:bg-sunk lg:flex" onClick={() => set({ menuSmall: !small })}><Icon name={small ? 'right' : 'left'} size={18} /><span className={small ? 'sr-only' : ''}>{t(small ? 'bar.big' : 'bar.small')}</span></button>
+  </div>;
+}
+function Header({ onMenu }: { onMenu: () => void }) {
+  const snap = useTwin((s) => s.snap);
+  const st = snap && portStatus(snap);
+  const view = snap?.views.weather as { rising: boolean; hw: { at: number } } | undefined;
+  const item = 'flex shrink-0 items-baseline gap-1.5 whitespace-nowrap';
+  const state = (v: 'open' | 'restricted' | 'closed') => <b className={v === 'open' ? '' : 'text-[#ffc46b]'}>{v !== 'open' && '▲ '}{t('bar.' + v)}</b>;
+  return (
+    <header className="flex min-h-12 items-center gap-3 bg-bar px-3 text-bar-ink lg:col-span-2">
+      <button className="-ml-1 grid size-11 place-items-center rounded lg:hidden" onClick={onMenu} aria-label={t('bar.menu')}><Icon name="menu" /></button>
+      <NavLink to="/" className="shrink-0 font-semibold max-sm:hidden">{t('app.name')}</NavLink>
+      {st && snap && <div className="noscroll num flex min-w-0 flex-1 items-center gap-x-5 overflow-x-auto text-sm" tabIndex={0} role="region" aria-label={t('page.overview')}>
+        <span className={item}><b className="text-base">{hhmm(snap.time)}</b><span className="text-bar-mute">{t('bar.local')} · {utcTime(snap.time)} {t('bar.utc')} · {dayName(snap.time)}</span></span>
+        <NavLink to="/alarms" className={item + ' rounded bg-white/10 px-2 py-1'} aria-label={t('bar.alarms')}>{st.counts.every((c) => !c) ? <>{t('bar.alarms')} <b>{t('bar.none')}</b></> : st.counts.map((c, i) => c > 0 && <span key={i} className="flex gap-1 [&_*]:!text-[#ffd28f]"><Priority p={i + 1} text={false} /><b>{c}</b></span>)}</NavLink>
+        <span className={item}><span className="text-bar-mute">{t('bar.port')}</span>{state(st.port)}</span>
+        <span className={item}><span className="text-bar-mute">{t('bar.channel')}</span>{state(st.channel)}</span>
+        <span className={item}><span className="text-bar-mute">{t('bar.tide')}</span><b>{fmt(st.tide, 1)} m</b>{view && <span className="text-bar-mute">{t(view.rising ? 'bar.rising' : 'bar.falling')}, {t('bar.hw').toLowerCase()} {hhmm(view.hw.at)}</span>}</span>
+        <span className={item}><span className="text-bar-mute">{t('bar.wind')}</span><b>{fmt(st.wind, 0)} m/s</b></span>
+        <span className={item}><span className="text-bar-mute">{t('bar.vis')}</span><b>{st.vis >= 1000 ? `${fmt(st.vis / 1000, 0)} km` : `${fmt(st.vis, 0)} m`}</b></span>
+      </div>}
+    </header>
+  );
+}
+const SPEEDS = [1, 2, 5, 10, 20, 50, 100, 300];
+export function SpeedBar() {
+  const running = useTwin((s) => s.snap?.running ?? false), speed = useTwin((s) => s.snap?.speed ?? 1), seeking = useTwin((s) => s.snap?.seeking ?? null), achieved = useTwin((s) => s.snap?.achieved ?? 0);
+  const up = useTwin((s) => s.snap?.upcoming); const time = useTwin((s) => s.snap?.time ?? 0);
+  const kinds = [...new Map((up ?? []).map((u) => [u.kind, u])).values()].filter((u) => u.at > time);
+  // Only a real shortfall is shown, not the first second after a speed change.
+  const [slow, setSlow] = useState(0);
+  useEffect(() => { const bad = running && seeking === null && achieved > 0 && achieved < speed * 0.7; if (!bad) { setSlow(0); return; } const h = setTimeout(() => setSlow(achieved), 2500); return () => clearTimeout(h); }, [running, seeking, achieved, speed]);
+  return (
+    <div className="noscroll flex min-w-0 items-center gap-1.5 overflow-x-auto border-b border-line bg-panel px-3 py-1.5" role="toolbar" aria-label={t('bar.speed')}>
+      <button className={`btn shrink-0 ${running ? '' : 'btn-on'}`} onClick={() => void control({ running: !running })}><Icon name={running ? 'pause' : 'play'} size={16} />{t(running ? 'bar.pause' : 'bar.play')}</button>
+      <button className="btn shrink-0" onClick={() => void control({ step: 1 })} aria-label={t('bar.step')} title={t('bar.step')}><Icon name="step" size={16} /></button>
+      <span className="mx-1 h-6 w-px shrink-0 bg-line" />
+      {SPEEDS.map((s) => <button key={s} aria-pressed={speed === s} className={`btn num min-w-11 shrink-0 px-2 ${speed === s ? 'btn-on' : ''}`} onClick={() => void control({ speed: s, running: true })}>×{s}</button>)}
+      <span className="mx-1 h-6 w-px shrink-0 bg-line" />
+      {seeking !== null ? <span className="num text-sm whitespace-nowrap text-mute" role="status">{t('bar.skipping', { time: hhmm(seeking) })}</span>
+        : <label className="flex shrink-0 items-center gap-1.5 text-sm whitespace-nowrap text-mute">{t('bar.skip')}<select className="field max-w-60" value="" onChange={(e) => { const at = Number(e.target.value); if (at) void control({ skipTo: { at } }); }}><option value="">…</option>{kinds.map((u) => <option key={u.kind} value={u.at}>{t('skip.' + u.kind)}{u.kind.endsWith('Water') ? '' : ` ${u.label}`}, {span(u.at - time)}</option>)}{[1, 6, 24].map((h) => <option key={h} value={time + h * 3600}>+{h} h</option>)}</select></label>}
+      {slow > 0 && <span className="num text-sm whitespace-nowrap text-warn">{t('bar.slow', { n: fmt(slow) })}</span>}
+    </div>
+  );
+}
+function PhoneBar({ onMore }: { onMore: () => void }) {
+  const loc = useLocation(); const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { box.current?.querySelector('[aria-current=page]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [loc.pathname]);
+  return (
+    <nav aria-label={t('short.more')} className="flex border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <div ref={box} className="noscroll flex min-w-0 flex-1 overflow-x-auto">{PAGES.map((p) => <NavLink key={p} to={pathOf(p)} end className={({ isActive }) => `flex h-14 w-[4.4rem] shrink-0 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'font-semibold text-accent' : 'text-mute'}`}><Icon name={p} />{t('short.' + p)}</NavLink>)}</div>
+      <button className="flex h-14 w-16 shrink-0 flex-col items-center justify-center gap-0.5 border-l border-line text-xs font-medium" onClick={onMore}><Icon name="more" />{t('short.more')}</button>
+    </nav>
+  );
+}
+function Toast() {
+  const toast = useTwin((s) => s.toast);
+  useEffect(() => { if (!toast) return; const h = setTimeout(() => useTwin.setState({ toast: null }), 7000); return () => clearTimeout(h); }, [toast]);
+  return <div className="pointer-events-none fixed top-28 right-3 left-3 z-50 flex justify-center" role="status" aria-live="polite">{toast && <div className={`pointer-events-auto flex max-w-lg items-center gap-3 rounded-lg border px-4 py-2 shadow-lg ${toast.bad ? 'border-warn bg-warn-soft' : 'border-line bg-panel'}`}>{t(toast.key, { ...toast.vars, role: toast.vars?.role ? t('role.' + toast.vars.role) : undefined })}<button className="btn" aria-label={t('common.close')} onClick={() => useTwin.setState({ toast: null })}><Icon name="close" size={16} /></button></div>}</div>;
+}

@@ -1,0 +1,8 @@
+{ "event": {
+  "sim": { "start": "The run started with seed {seed}." },
+  "command": "{by} gave an order to {asset}: {action} {value}.", "command_refused": "An order from {by} to {asset} was refused.",
+  "tide": { "high": "High water, {level} m.", "low": "Low water, {level} m." }, "weather": { "storm": "A storm with about {wind} m/s wind is coming." },
+  "alarm": { "on": "Alarm: {alarm}.", "off": "Alarm ended: {alarm}." },
+  "fault": { "start": "Fault at {asset}: {fault}.", "cleared": "Fault repaired at {asset}: {fault}.", "hidden": "A hidden fault started." },
+  "pump": { "tripped": "{asset} stopped on a motor trip." }
+}, "action": { "weather": { "preset": "change the weather to" }, "loop": { "mode": "set mode to", "setpoint": "set the setpoint to", "output": "set the output to", "tune": "change the tuning", "schedule": "use the schedule" }, "alarm": { "ack": "acknowledge", "shelve": "shelve for seconds", "comment": "add a comment" }, "fault": { "inject": "start a fault", "clear": "repair" }, "water": { "lead": "make this the lead pump:" } } }

@@ -1,0 +1,24 @@
+import { lazy, StrictMode, Suspense, type ComponentType } from 'react';
+import { createRoot } from 'react-dom/client';
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
+import '@fontsource-variable/ibm-plex-sans/index.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import './index.css';
+import { Shell } from './ui/Shell';
+import { PAGES, pathOf, type PageId } from './ui/nav';
+import Overview from './ui/pages/Overview';
+import Soon from './ui/pages/Soon';
+import { connect } from './store/twin';
+
+const BUILT: Partial<Record<PageId, ComponentType>> = {
+  overview: Overview,
+  alarms: lazy(() => import('./ui/pages/AlarmsPage')), trends: lazy(() => import('./ui/pages/TrendsPage')), weather: lazy(() => import('./ui/pages/WeatherPage')),
+  water: lazy(() => import('./ui/pages/WaterPage')), simulation: lazy(() => import('./ui/pages/SimulationPage')), admin: lazy(() => import('./ui/pages/AdminPage')),
+};
+connect();
+const router = createBrowserRouter([{ element: <Shell />, children: [
+  ...PAGES.map((id) => { const C = BUILT[id]; return { path: pathOf(id), element: C ? <Suspense fallback={null}><C /></Suspense> : <Soon id={id} /> }; }),
+  { path: '*', element: <Navigate to="/" replace /> },
+] }]);
+createRoot(document.getElementById('root')!).render(<StrictMode><RouterProvider router={router} /></StrictMode>);
+if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('/sw.js');
