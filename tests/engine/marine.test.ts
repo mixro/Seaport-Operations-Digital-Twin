@@ -45,3 +45,7 @@ test('the plan refuses what cannot work and accepts what can', () => {
 test('a late berth lets a ship slow down, which saves fuel', () => {
   const { e, st } = run(); const c = st().calls.filter((q) => q.status === 'announced' && q.start - 5400 - q.eta > 5400 && q.eta > e.state.time + 20 * 3600)[0]!; expect(c).toBeDefined(); const eta = c.eta; e.command({ by: 'planner', target: c.ship, action: 'calls.jit' }); e.runTo(e.state.time + 2 * 3600); const n = st().calls.find((q) => q.id === c.id)!; expect(n.eta).toBeGreaterThan(eta); expect(n.saved).toBeGreaterThan(0);
 });
+test('no ship is in two places at the start, and a tanker lies at the jetty in the run of the app', () => {
+  for (const seed of [2027, 1, 5]) { const at = run(seed).st().calls.filter((c) => c.body).map((c) => c.ship); expect(new Set(at).size).toBe(at.length); }
+  expect(run(2027).st().calls.some((c) => c.berth === 'JETTY' && c.moor)).toBe(true);
+});

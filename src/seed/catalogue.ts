@@ -3,6 +3,7 @@ import type { Catalogue } from '@/engine/core/engine';
 import { BERTHS, STS } from './site';
 import { LIMITS } from './terminal';
 import { PARAMS } from './params';
+import { BULK, CRUISE, LIQUID, RORO } from './terminals';
 import { POWER, SHORE, SS } from './power';
 
 /** Short form for one point: id, text key, unit, kind, digits. */
@@ -52,8 +53,28 @@ const POINTS: PointDef[] = [
   ...[1, 2].flatMap((n) => points('power', `TX-${n}`, [[`TX-${n}.LOAD`, 'txLoad', '%', 'AI', 0]], 'SCADA-E')), ...Array.from({ length: POWER.gen.n }, (_, i) => `GEN-${i + 1}`).flatMap((id) => points('power', id, [[`${id}.STATE`, 'genState', '', 'AV', 0, { trend: false }]], 'SCADA-E')),
   ...SS.flatMap((id) => points('power', id, [[`${id}.KV`, 'subVoltage', 'kV', 'AI', 2], [`${id}.MW`, 'subLoad', 'MW', 'AI', 2]], 'SCADA-E')),
   ...Object.keys(SHORE).flatMap((id) => points('power', id, [[`${id}.MW`, 'shoreLoad', 'MW', 'AI', 2], [`${id}.STATE`, 'shoreState', '', 'AV', 0, { trend: false }]], 'SCADA-E')),
+  ...points('bulk', 'BULK', [
+    ['BLK.STATE', 'lineState', '', 'AV', 0, { ...CALC, trend: false }], ['BLK.RATE', 'beltRate', 't/h', 'AI', 0], ['BLK.LEFT', 'cargoLeft', 't', 'AV', 0, CALC], ['BLK.STOCK', 'grainStock', 't', 'AV', 0, CALC], ['BLK.DUST', 'dust', 'g/m³', 'AI', 1], ['BLK.HOT', 'siloHot', '°C', 'AI', 1], ['BLK.HATCH', 'hatchState', '', 'AV', 0, { trend: false }], ['BLK.TRUCKS', 'grainTrucks', '', 'AV', 0, CALC], ['BLK.ERR', 'balance', 't', 'AV', 2, CALC],
+  ], 'PLC-BLK'),
+  ...[1, 2, 3].map((n) => `BELT-${n}`).flatMap((id) => points('bulk', id, [[`${id}.STATE`, 'beltState', '', 'AV', 0, { trend: false }], [`${id}.SPEED`, 'beltSpeed', '%', 'AI', 0], [`${id}.TEMP`, 'bearing', '°C', 'AI', 0], [`${id}.ALIGN`, 'align', 'mm', 'AI', 0]], 'PLC-BLK')),
+  ...[1, 2].flatMap((n) => [...points('bulk', `CHUTE-${n}`, [[`CHUTE-${n}.LEVEL`, 'chuteLevel', '%', 'AI', 0]], 'PLC-BLK'), ...points('bulk', `UNL-${n}`, [[`UNL-${n}.STATE`, 'unlState', '', 'AV', 0, { trend: false }], [`UNL-${n}.HOPPER`, 'hopper', '%', 'AI', 0]], 'PLC-BLK')]),
+  ...points('bulk', 'CARGO', [['GEN.STOCK', 'cargoStock', 't', 'AV', 0, CALC], ['GEN.LEFT', 'generalLeft', 't', 'AV', 0, CALC], ['GEN.RATE', 'cargoRate', 't/h', 'AV', 0, CALC], ['GEN.TRUCKS', 'cargoTrucks', '', 'AV', 0, CALC], ['GEN.ERR', 'balance', 't', 'AV', 2, CALC]], 'CARGO-SYS'),
+  ...[1, 2].flatMap((n) => points('bulk', `MHC-${n}`, [[`MHC-${n}.STATE`, 'mhcState', '', 'AV', 0, { trend: false }], [`MHC-${n}.LOAD`, 'mhcLoad', 't', 'AI', 1], [`MHC-${n}.USE`, 'mhcUse', '%', 'AI', 0]], 'CARGO-SYS')),
+  ...points('liquid', 'JETTY', [
+    ['LIQ.STEP', 'transferStep', '', 'AV', 0, { trend: false }], ['LIQ.RATE', 'liquidRate', 'm³/h', 'AI', 0], ['LIQ.BAR', 'linePressure', 'bar', 'AI', 1], ['LIQ.PEAK', 'peakPressure', 'bar', 'AI', 1], ['LIQ.DRIFT', 'shipMoved', 'm', 'AI', 2], ['LIQ.ESD', 'esdState', '', 'DI', 0, { trend: false }], ['LIQ.GAS', 'gas', '% LEL', 'AI', 0], ['LIQ.LIGHT', 'lightning', '', 'DI', 0, { labels: YES }], ['LIQ.LEFT', 'liquidLeft', 'm³', 'AV', 0, CALC], ['LIQ.STOCK', 'liquidStock', 'm³', 'AV', 0, CALC], ['LIQ.HIGH', 'highSwitch', '', 'DI', 0, { labels: YES }], ['LIQ.VRU', 'vapour', '', 'DI', 0, { labels: YES }], ['LIQ.SPILL', 'spilled', 'l', 'AV', 0, CALC], ['LIQ.ERR', 'balance', 'm³', 'AV', 2, CALC],
+  ], 'DCS-LIQ'),
+  ...Array.from({ length: 12 }, (_, i) => `TK-${i + 1}`).flatMap((id) => points('liquid', id, [[`${id}.LEVEL`, 'tankM', 'm', 'AI', 2]], 'DCS-LIQ')),
+  ...points('cruise', 'CARYARD', [['RO.CARS', 'cars', '', 'AV', 0, CALC], ['RO.RATE', 'carRate', '/h', 'AV', 0, CALC], ['RO.LEFT', 'carsLeft', '', 'AV', 0, CALC], ['RO.LASH', 'unlashed', '', 'AV', 0, CALC], ['RO.HOT', 'batteryTemp', '°C', 'AI', 0], ['RO.DAMAGE', 'damaged', '', 'AV', 0, CALC], ['RO.ERR', 'balanceCars', '', 'AV', 0, CALC]], 'RORO-SYS'),
+  ...points('cruise', 'RAMP-1', [['RO.SLOPE', 'rampSlope', '%', 'AI', 1], ['RO.RAMP', 'rampState', '', 'AV', 0, { trend: false }]], 'RORO-SYS'),
+  ...points('cruise', 'CRUISET', [['CRU.WAIT', 'paxWait', 'min', 'AV', 0, CALC], ['CRU.QOUT', 'queueOut', '', 'AV', 0, CALC], ['CRU.QIN', 'queueIn', '', 'AV', 0, CALC], ['CRU.KERB', 'kerb', '', 'AV', 0, CALC], ['CRU.BAGS', 'bags', '', 'AV', 0, CALC], ['CRU.OFF', 'paxLeft', '', 'AV', 0, CALC], ['CRU.ON', 'paxOn', '', 'AV', 0, CALC], ['CRU.ANGLE', 'gangwaySlope', '%', 'AI', 1], ['CRU.OPEN', 'gangwayState', '', 'AV', 0, { trend: false }], ['CRU.ERR', 'balancePax', '', 'AV', 0, CALC]], 'PAX-SYS'),
+  ...points('services', 'SERVICES', [['SVC.OPEN', 'orders', '', 'AV', 0, CALC], ['SVC.TANK', 'dirtyTank', 'm³', 'AI', 0]], 'SVC-SYS'), ...points('services', 'BARGE-1', [['SVC.BARGE', 'bargeState', '', 'AV', 0, { trend: false }], ['SVC.FLOW', 'bunkerFlow', 't/h', 'AI', 0], ['SVC.SPILL', 'fuelSpilled', 'l', 'AV', 0, CALC], ['SVC.STOP', 'bunkerStop', '', 'DI', 0, { labels: YES }]], 'SVC-SYS'),
 ];
 const ALARMS: AlarmDef[] = [
+  alarm('BLK-TRIP', 'bulk', 'BULK', 2, 'BLK.STATE', 'is', 'line.trip', 2), ...[1, 2, 3].flatMap((n) => [alarm(`BELT-${n}-TRIP`, 'bulk', `BELT-${n}`, 3, `BELT-${n}.STATE`, 'is', 'belt.trip', 2, 0, 'BLK-TRIP'), alarm(`BELT-${n}-HOT`, 'bulk', `BELT-${n}`, 2, `BELT-${n}.TEMP`, 'above', BULK.bearing.alarm, 10, 4)]),
+  alarm('BLK-DUST', 'bulk', 'BULK', 2, 'BLK.DUST', 'above', BULK.dust.alarm, 20, 1), alarm('BLK-DUST-HH', 'bulk', 'BULK', 1, 'BLK.DUST', 'above', BULK.dust.trip, 5, 2), alarm('BLK-HOT', 'bulk', 'BULK', 2, 'BLK.HOT', 'above', BULK.silo_.warn, 60, 1), ...[1, 2].flatMap((n) => [alarm(`UNL-${n}-OUT`, 'bulk', `UNL-${n}`, 2, `UNL-${n}.STATE`, 'is', 'unl.fault', 5), alarm(`MHC-${n}-OUT`, 'bulk', `MHC-${n}`, 2, `MHC-${n}.STATE`, 'is', 'mhc.fault', 5)]),
+  alarm('LIQ-DRIFT', 'liquid', 'JETTY', 1, 'LIQ.DRIFT', 'above', LIQUID.move.warn, 2, 0.3), alarm('LIQ-ESD1', 'liquid', 'JETTY', 1, 'LIQ.ESD', 'is', 'esd.1', 0), alarm('LIQ-ESD2', 'liquid', 'JETTY', 1, 'LIQ.ESD', 'is', 'esd.2', 0), alarm('LIQ-SURGE', 'liquid', 'JETTY', 1, 'LIQ.PEAK', 'above', LIQUID.pressure.max, 0, 1), alarm('LIQ-GAS', 'liquid', 'JETTY', 1, 'LIQ.GAS', 'above', 20, 3, 4), alarm('LIQ-LIGHT', 'liquid', 'JETTY', 2, 'LIQ.LIGHT', 'is', true, 5), alarm('LIQ-HIGH', 'liquid', 'JETTY', 1, 'LIQ.HIGH', 'is', true, 0), alarm('LIQ-VRU', 'liquid', 'JETTY', 3, 'LIQ.VRU', 'is', false, 10), alarm('LIQ-SPILL', 'liquid', 'JETTY', 1, 'LIQ.SPILL', 'above', 100, 5), ...Array.from({ length: 12 }, (_, i) => alarm(`TK-${i + 1}-H`, 'liquid', `TK-${i + 1}`, 2, `TK-${i + 1}.LEVEL`, 'above', LIQUID.high, 10, 0.1)),
+  alarm('RO-HOT', 'cruise', 'CARYARD', 1, 'RO.HOT', 'above', 45, 5, 5), alarm('RO-SLOPE', 'cruise', 'RAMP-1', 2, 'RO.SLOPE', 'above', RORO.ramp.warn, 60, 0.5), alarm('RO-RAMP', 'cruise', 'RAMP-1', 2, 'RO.RAMP', 'is', 'ramp.fault', 5), alarm('CRU-WAIT', 'cruise', 'CRUISET', 3, 'CRU.WAIT', 'above', 30, 120, 5), alarm('CRU-ANGLE', 'cruise', 'CRUISET', 2, 'CRU.ANGLE', 'above', CRUISE.slope.warn, 60, 1),
+  alarm('SVC-SPILL', 'services', 'BARGE-1', 1, 'SVC.STOP', 'is', true, 0),
   alarm('PWR-DEAD', 'power', 'SS-M', 1, 'PWR.SOURCE', 'is', 'src.dark', 2), alarm('PWR-GEN', 'power', 'SS-M', 1, 'PWR.SOURCE', 'is', 'src.gen', 2), alarm('PWR-ONE', 'power', 'SS-M', 2, 'PWR.SOURCE', 'is', 'src.one', 5), alarm('PWR-RING', 'power', 'SS-M', 2, 'PWR.RING', 'above', 0.5, 2),
   ...[1, 2].map((n) => alarm(`TX-${n}-OVER`, 'power', `TX-${n}`, 2, `TX-${n}.LOAD`, 'above', POWER.tx.warn, 30, 5)), alarm('PWR-UPS', 'power', 'UPS', 1, 'PWR.UPS', 'below', 40, 5, 5), alarm('PWR-FUEL', 'power', 'GEN', 2, 'PWR.FUEL', 'below', 25, 60, 3), alarm('PWR-THD', 'power', 'SS-M', 3, 'PWR.THD', 'above', 5, 60, 0.5), alarm('PWR-PF', 'power', 'SS-M', 4, 'PWR.PF', 'below', 0.9, 600, 0.01),
   ...SS.map((id) => alarm(`${id}-DEAD`, 'power', id, 2, `${id}.KV`, 'below', 9, 5, 0.5, 'PWR-DEAD')), ...Object.keys(SHORE).map((id) => alarm(`${id}-STOP`, 'power', id, 2, `${id}.STATE`, 'is', 'shore.stopped', 3)),
@@ -92,16 +113,22 @@ const FAULTS: FaultDef[] = [
   ...['RTG-5', 'RTG-8'].map((target) => ({ type: 'rtg.out', target, system: 'yard', severity: false })), ...['BLK-F1', 'BLK-F2'].map((target) => ({ type: 'reefer.power', target, system: 'yard', severity: false })), { type: 'dg.leak', target: 'BLK-H1', system: 'yard', severity: false },
   { type: 'gate.ocr', target: 'GATEHOUSE', system: 'gate', severity: false }, { type: 'customs.system', target: 'CUSTOMS', system: 'gate', severity: false }, { type: 'rail.late', target: 'RAIL', system: 'gate', severity: true }, { type: 'rmg.out', target: 'RMG-1', system: 'gate', severity: false },
 ];
+const phase6: [string, string, string[]][] = [
+  ['bulk', 'belt.slip', ['BELT-2']], ['bulk', 'belt.align', ['BELT-1']], ['bulk', 'bearing.hot', ['BELT-3']], ['bulk', 'chute.block', ['CHUTE-1']], ['bulk', 'unloader.out', ['UNL-1', 'UNL-2']], ['bulk', 'dust.filter', ['DUST-1']], ['bulk', 'silo.heat', ['SILO-2']], ['bulk', 'mhc.out', ['MHC-1', 'MHC-2']], ['bulk', 'sling.bad', ['MHC-2']],
+  ['liquid', 'ship.drift', ['JETTY']], ['liquid', 'gauge.stuck', ['TK-FILL']], ['liquid', 'gas.leak', ['JETTY']], ['liquid', 'valve.shut', ['JETTY']], ['liquid', 'lightning.near', ['JETTY']], ['liquid', 'vru.out', ['VRU']], ['liquid', 'quality.off', ['JETTY']],
+  ['cruise', 'ramp.fail', ['RAMP-1']], ['cruise', 'ev.hot', ['CARYARD']], ['cruise', 'gangway.out', ['GW-1', 'GW-2']], ['cruise', 'passport.down', ['CRUISET']], ['cruise', 'bag.belt', ['CRUISET']], ['services', 'hose.leak', ['BARGE-1']],
+];
+FAULTS.push(...phase6.flatMap(([system, type, l]) => l.map((target) => ({ type, target, system, severity: false }))));
 const powerFaults: [string, string[]][] = [['grid.fail', ['GRID']], ['grid.lost', ['HV-A', 'HV-B']], ['tx.trip', ['TX-1', 'TX-2']], ['cable.fault', ['CAB-2', 'CAB-3', 'CAB-6']], ['gen.fail', ['GEN-1', 'GEN-2']], ['sp.bond', ['SP-C', 'SP-P']], ['ups.fail', ['UPS']]];
 FAULTS.push(...powerFaults.flatMap(([type, l]) => l.map((target) => ({ type, target, system: 'power', severity: false }))));
-const see = ['alarm.comment'];
+const see = ['alarm.comment'], NEW = ['bulk.*', 'cargo.*', 'liquid.*', 'roro.*', 'cruise.*', 'services.*'];
 export const ROLES: Record<Role, string[]> = {
   administrator: ['*'],
-  duty: ['alarm.*', 'loop.*', 'weather.*', 'fault.*', 'water.*', 'calls.*', 'yard.*', 'power.*'],
+  duty: ['alarm.*', 'loop.*', 'weather.*', 'fault.*', 'water.*', 'calls.*', 'yard.*', 'power.*', ...NEW],
   vts: ['alarm.*', 'calls.*', 'yard.track'],
-  planner: ['alarm.ack', 'calls.move', 'calls.unpin', 'calls.jit', 'calls.hold', 'calls.work', 'yard.order', 'yard.move', 'yard.lanes', 'yard.quota', 'yard.hours', 'yard.train', 'yard.weigh', 'yard.release', 'yard.track', ...see],
-  engineer: ['alarm.*', 'loop.*', 'water.*', 'fault.*', 'power.*', 'yard.crane', 'yard.recover', 'yard.track'],
-  safety: ['alarm.*', 'fault.*', 'power.*', 'yard.crane', 'yard.recover', 'yard.leak', 'yard.track'],
+  planner: ['alarm.ack', 'calls.move', 'calls.unpin', 'calls.jit', 'calls.hold', 'calls.work', 'yard.order', 'yard.move', 'yard.lanes', 'yard.quota', 'yard.hours', 'yard.train', 'yard.weigh', 'yard.release', 'yard.track', 'cargo.*', 'roro.*', 'cruise.*', 'services.*', 'bulk.dest', 'bulk.from', 'liquid.tank', ...see],
+  engineer: ['alarm.*', 'loop.*', 'water.*', 'fault.*', 'power.*', 'yard.crane', 'yard.recover', 'yard.track', 'bulk.*', 'cargo.*', 'liquid.*'],
+  safety: ['alarm.*', 'fault.*', 'power.*', 'yard.crane', 'yard.recover', 'yard.leak', 'yard.track', 'bulk.cord', 'bulk.hatches', 'liquid.stop', 'liquid.hot', 'roro.isolate', 'cruise.apart', 'services.stop'],
   student: ['*'],
   viewer: [],
 };

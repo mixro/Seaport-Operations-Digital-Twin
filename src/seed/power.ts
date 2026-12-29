@@ -27,7 +27,7 @@ export const BASE: Record<SubId, Partial<Record<LoadClass, number>>> = {
   'SS-4': { short: 25, essential: 60, normal: 150 }, 'SS-5': { short: 40, essential: 140, normal: 900 }, 'SS-6': { short: 90, essential: 240, normal: 520 },
 };
 /** Load of a terminal while a ship works there, kW. */
-export const TERMINAL: Partial<Record<string, [SubId, number]>> = { JETTY: ['SS-1', 1500], BULK: ['SS-2', 2300], MP: ['SS-5', 420], CRUISE: ['SS-5', 1100] };
+export const TERMINAL: Record<string, SubId> = { JETTY: 'SS-1', BULK: 'SS-2', MP: 'SS-5', EV: 'SS-5', CRUISE: 'SS-5' };
 /** Where each substation stands and which part of the ring joins it to the next. CAB-1 starts at bus A, CAB-7 ends at bus B. */
 export const SUB_AT: Record<SubId, P2> = { 'SS-1': [-600, 300], 'SS-2': [-470, 72], 'SS-3': [-112, 122], 'SS-4': [905, 72], 'SS-5': [1398, 92], 'SS-6': [1010, 527] };
 export const CABLES = ['CAB-1', 'CAB-2', 'CAB-3', 'CAB-4', 'CAB-5', 'CAB-6', 'CAB-7'] as const;

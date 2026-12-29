@@ -3,7 +3,7 @@ import type { ShipKind } from '@/seed/ships';
 import type { Body, Leg } from './motion';
 
 export type Status = 'announced' | 'inbound' | 'anchor' | 'waitPilot' | 'channel' | 'turning' | 'berthing' | 'alongside' | 'working' | 'complete' | 'waitSail' | 'unberthing' | 'outbound' | 'departed' | 'emergency' | 'refused';
-export type Reason = 'berth' | 'tide' | 'fog' | 'wave' | 'wind' | 'channel' | 'pilot' | 'tug' | 'hold' | 'closed' | 'cranes' | 'power';
+export type Reason = 'berth' | 'tide' | 'fog' | 'wave' | 'wind' | 'channel' | 'pilot' | 'tug' | 'hold' | 'closed' | 'cranes' | 'power' | 'rain' | 'store' | 'line' | 'safety' | 'people' | 'service' | 'barge';
 export const STEPS = ['pbp', 'berth', 'start', 'end', 'depart'] as const;
 export type Step = (typeof STEPS)[number];
 /** The four times of the port call standard: estimated by the ship, requested by the terminal, planned by both, actual. */

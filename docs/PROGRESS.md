@@ -11,6 +11,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 | 3. One complete port call | 2026-12-28 | Eight ship types and a fictional fleet, routes from sea to every berth, one-way channel, pilots, pilot boats and tugs, squat and keel clearance, tide windows, silt and surveys, mooring lines and fender energy, 14-day berth plan with drag and checks, four times for each step, just-in-time arrival, buoys with batteries, positions and both IALA regions, ships in 3D with follow and bridge cameras; pages for port calls, vessel traffic, pilots and tugs, channel |
 | 4. Container terminal | 2026-12-28 | Every container has one place at every second: ship, crane, vehicle, yard, train or inspection bay. Six quay cranes, 18 yard cranes and two rail cranes with real motion limits, 36 tractors and all trucks on a road network with junctions and queues, loading plans, hatch covers, stability, refrigerated and dangerous goods, truck gate with a park and lanes, four trains a day, level crossing, customs and verified weight. In 3D everything moves from the same state, with open cargo holds and the crane cabin view. Pages for ship and crane work, container yard, gate and rail |
 | 5. Electrical power | 2026-12-28 | Two 33 kV feeders, two 40 MVA transformers, an 11 kV ring with six substations and seven cables, breakers with interlocks, fault indicators, three generators, automatic transfer, load shedding and staged return, UPS, solar field, battery, tap changers, compensation and filter. Crane power comes from the mass and speed of each lift, with power given back. Two shore connections with eight steps and eleven conditions. In 3D the lamps, windows, engine smoke, shore cables, substations and the power layer follow the same state. Page with the live one-line diagram, ring exercise, generators, shore power, crane peaks, energy and emissions |
+| 6. Other terminals and services | 2026-12-28 | Grain ships with hatches, grab unloaders, three belts with interlocks, dust, silos, trucks and trains. General cargo with two mobile harbour cranes, 22 stacks, fork-lifts and trucks. Tankers with eleven transfer steps, checklist, pressure waves, two-stage emergency stop, 12 tanks, pipeline and trucks. Vehicles with a tidal ramp, driver groups, 5,328 parking places and transporters. Cruise passengers counted one by one through gangways, border, security, luggage and buses. Seven ship services with a bunker barge. One ship of each type completes its full work, and everything that comes and goes is balanced for seven days |
 
 ## Decisions
 
@@ -44,6 +45,15 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Colours in the power layer: yellow for the grid, orange with short dashes for generators, grey dots for no voltage, red for a cable that carried a fault current.
 - Under water the view is clearer than in a real harbour, so that the wall and seabed can be studied.
 
+- Work at the smaller terminals drives the ship: `calls.ts` asks each terminal for the work done (`jobOf` in `src/engine/terminal/job.ts`), and the draught follows the cargo.
+- Belts are rows of cells, one for each second of travel, so grain arrives when it really would. Loss as dust and spillage is a stated part of the balance.
+- Trucks, buses and transporters of these terminals use their own one-way roads (`WAYS`), apart from the container trucks. A bridge carries the eastern roads over the main road.
+- At the start of a run a half-empty grain ship, and in most runs a tanker that has just arrived, lie at their berths, so that every terminal has something to show on the first day.
+- The barge may cross the basin only when no ship moves there, and no ship starts while it crosses. No bunkers are given at the tanker jetty.
+- The port gives very low sulphur fuel oil. LNG, methanol and ammonia are compared in a table, not simulated.
+- In 3D an invisible lid over each open hold keeps the sea from showing inside the ship (`DRY` in `ships.ts`).
+- `SEED=32 node scripts/shots3d.mjs …` takes pictures of another run, for example one with a car carrier at the start.
+
 ## How to add a system
 
 1. Parameters in `src/seed/params.ts`; points, alarms, loops and faults in `src/seed/catalogue.ts`.
@@ -55,9 +65,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 ## Known limits
 
 - Speed on a real graphics card and a real phone is not tested. The build machine has neither.
-- Floating tank roofs sit at one fixed height until phase 6.
-- The grain silo interior comes with phase 6. The bridge camera has no instruments until phase 9.
-- Cargo work at the bulk, liquid, general and cruise berths runs at a fixed rate until phase 6.
+- Silos are closed. A bar on the outside shows how full each one is. The bridge camera has no instruments until phase 9.
 - Far out at sea a container ship shows a usual deck load. Its real cargo appears when it enters the channel.
 - Lashing of containers, twin lifts of 40 ft containers and lifts for oversize cargo are left out. Yard vehicles do not overtake.
 - Quay cranes are drawn almost 22 m wide. Real ones are 26 to 27 m, but then two cranes could not work two bays apart when both handle 20 ft containers.
@@ -73,4 +81,10 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Yard cranes and tractors: yard cranes are electric. Tractors burn diesel and are counted with the emissions in phase 8.
 - The shore cable meets the ship at the side of the hull. A connection room is not drawn.
 - Drain and product networks show only the route, in grey, until their phase.
+- The warehouse is a building only: no cargo is counted inside it. A piece of general cargo in 3D stands for about 20 tonnes.
+- Water, stores, waste, sewage and crew are counted for each ship, but their trucks are not driven one by one. The bunker barge is.
+- Passengers are counted as groups in the engine. The 3D view draws up to about 200 in each queue, and those on the gangways walk in a loop as long as the engine says that people are on the way.
+- The lifting table of the harbour crane, the pressure wave formula, the limits of the loading arms and the heating of a battery are simplified for teaching. They are not for use at a real terminal.
+- Water rings, foam and fire crews at the tank farm and the vehicle yard come with phase 7.
+- Cars vanish through the stern door of the car carrier. Its decks are not drawn.
 - The trend history starts empty after a session file is opened.

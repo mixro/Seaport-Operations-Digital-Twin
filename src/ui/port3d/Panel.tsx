@@ -20,12 +20,14 @@ import { PHASE, pathOf } from '../nav';
 import { Facts as Rows, kindName, KN, ShipFacts, statusOf } from '../components/Ships';
 import { isShip, moving, world } from './Scene';
 import type { CallsView } from '@/engine/modules/calls';
+import type { LorryRow } from '@/engine/terminal/lorries';
 import type { YardView } from '@/engine/modules/yard';
 import { boxFacts } from '../components/Terminal';
 import { CRAFT, FLEET, PILOT_BOATS, TUGS } from '@/seed/ships';
 
 export type Tab = 'info' | 'find' | 'layers' | 'views';
-const KIND: Record<string, string> = { TT: 'tractor', TRK: 'truck', TRN: 'rail' };
+const KIND: Record<string, string> = { TT: 'tractor', TRK: 'truck', TRN: 'rail', GT: 'lorry', LT: 'lorry', FT: 'lorry', CC: 'lorry', BUS: 'lorry', GTR: 'grainTrain' };
+const UNIT: Record<string, string> = { GT: ' t', LT: ' t', FT: ' m³', CC: '', BUS: '' };
 const kindOf = (id: string) => (isShip(id) ? 'ship' : id.startsWith('BOX-') ? 'box' : (ASSETS.get(id)?.kind ?? KIND[id.split('-')[0]!] ?? 'building'));
 const nameOf = (id: string) => { if (!id.startsWith('BOX-')) return assetName(id); const b = world?.containers.boxes.get(Number(id.slice(4))); return b ? boxNumber(b.id, b.line) : id; };
 const Row = ({ k, v }: { k: string; v: string }) => <div className="flex justify-between gap-3 border-b border-line py-1 last:border-0"><dt className="text-mute">{k}</dt><dd className="num text-right font-medium">{v}</dd></div>;
@@ -65,10 +67,12 @@ function BoxRows({ b }: { b: Box }) {
   const now = useTwin((s) => s.snap?.time ?? 0), v = useView<YardView>('yard');
   return <>{boxFacts(b, v).map(([k, x]) => x !== null && <Row key={k} k={k} v={x} />)}{b.at[0] === 'yard' && <Row k={t('scene.box.stay')} v={span(now - b.arrived)} />}</>;
 }
+/** A truck, bus or taxi of the other terminals. */
+function useLorry(id: string): LorryRow | undefined { return useTwin((s) => { const v = s.snap?.views as Record<string, { lorries?: LorryRow[] }> | undefined; if (!v || !/^(GT|LT|FT|CC|BUS)-/.test(id)) return undefined; for (const k of ['bulk', 'cargo', 'liquid', 'roro', 'cruise']) { const l = v[k]?.lorries?.find((q) => q.id === id); if (l) return l; } return undefined; }); }
 /** A crane, vehicle or train of the container terminal: what it does now and what it carries. */
 function Mover({ id }: { id: string }) {
-  const v = useView<YardView>('yard'), set = useScene((s) => s.set), c = v?.cranes.find((x) => x.id === id), q = v?.veh.find((x) => x.id === id), tr = v?.trains.find((x) => x.id === id), load = [...new Set(c?.boxes ?? q?.load.filter(Boolean) ?? [])], name = (n: number) => { const b = world?.containers.boxes.get(n); return b ? boxNumber(b.id, b.line) : String(n); };
-  return <>{c && <><Row k={t('cranes.state')} v={t('crane.' + c.state)} /><Row k={t('cranes.rate')} v={fmt(c.mph)} /><Row k={t('cranes.height')} v={`${fmt(c.h, 1)} m`} /></>}{q && <Row k={t('ship.speed')} v={`${fmt(q.v * 3.6)} km/h`} />}{tr && <><Row k={t('cranes.state')} v={t('gate.phase.' + tr.phase)} /><Row k={t('gate.rail')} v={t('gate.track', { n: tr.track + 1 })} /><Row k={t('yard.goes')} v={t('gate.loaded', { n: tr.put, m: tr.take })} /></>}
+  const v = useView<YardView>('yard'), set = useScene((s) => s.set), c = v?.cranes.find((x) => x.id === id), q = v?.veh.find((x) => x.id === id), tr = v?.trains.find((x) => x.id === id), load = [...new Set(c?.boxes ?? q?.load.filter(Boolean) ?? [])], lo = useLorry(id), name = (n: number) => { const b = world?.containers.boxes.get(n); return b ? boxNumber(b.id, b.line) : String(n); };
+  return <>{lo && <><Row k={t('cranes.state')} v={t('scene.lorry.' + lo.state)} /><Row k={t('ship.speed')} v={`${fmt(lo.v * 3.6)} km/h`} /><Row k={t('scene.lorry.load')} v={`${fmt(lo.load, UNIT[id.split('-')[0]!] ? 1 : 0)}${UNIT[id.split('-')[0]!] ?? ''}`} /></>}{c && <><Row k={t('cranes.state')} v={t('crane.' + c.state)} /><Row k={t('cranes.rate')} v={fmt(c.mph)} /><Row k={t('cranes.height')} v={`${fmt(c.h, 1)} m`} /></>}{q && <Row k={t('ship.speed')} v={`${fmt(q.v * 3.6)} km/h`} />}{tr && <><Row k={t('cranes.state')} v={t('gate.phase.' + tr.phase)} /><Row k={t('gate.rail')} v={t('gate.track', { n: tr.track + 1 })} /><Row k={t('yard.goes')} v={t('gate.loaded', { n: tr.put, m: tr.take })} /></>}
     {load.map((n) => <div key={n} className="flex justify-between gap-3 border-b border-line py-1 last:border-0"><dt className="text-mute">{t('cranes.load')}</dt><dd><button className="num cursor-pointer rounded font-medium text-accent underline underline-offset-2" onClick={() => set({ selected: 'BOX-' + n })}>{name(n)}</button></dd></div>)}</>;
 }
 function Facts({ id }: { id: string }) {

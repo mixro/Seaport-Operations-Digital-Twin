@@ -2,6 +2,7 @@ import { Color, Group, Mesh, type MeshStandardMaterial } from 'three';
 import { BUILDINGS, LEADING, LIGHTHOUSE, LINES, MASTS, QUAY as Q, SILOS, TANKS, type Building } from '@/seed/site';
 import { GATE } from '@/seed/terminal';
 import { groundLevel } from '@/seed/seabed';
+import { SPOUT, WAYS } from '@/seed/terminals';
 import { Builder } from '../builder';
 import { MAT, portMaterial } from '../materials';
 
@@ -57,16 +58,21 @@ export function buildings() {
   }
   // City beyond the port
   let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 1100; i++) { const near = r() * r(), x = 1500 + (r() + r() + r() - 1.5) * 3400, y = 960 + near * 1500, core = Math.exp(-(((x - 1900) / 900) ** 2)), h = 6 + r() * r() * (14 + core * 95), w = 13 + r() * 24; if (Math.abs(x - 400) < 60) continue; (r() > 0.5 ? rest.matte : rest.glass).box(['#c9c4b8', '#b8b3a6', '#d6d1c6', '#a9aeb0', '#bfb09c'][Math.floor(r() * 5)]!, x, y, groundLevel(x, y) - 3, w, w * (0.6 + r() * 0.8), h + 3, false); }
+  for (let i = 0; i < 1100; i++) { const near = r() * r(), x = 1500 + (r() + r() + r() - 1.5) * 3400, y = 960 + near * 1500, core = Math.exp(-(((x - 1900) / 900) ** 2)), h = 6 + r() * r() * (14 + core * 95), w = 13 + r() * 24; if (Math.abs(x - 400) < 60 || (Math.abs(x - 1375) < 42 && y < 1190)) continue; (r() > 0.5 ? rest.matte : rest.glass).box(['#c9c4b8', '#b8b3a6', '#d6d1c6', '#a9aeb0', '#bfb09c'][Math.floor(r() * 5)]!, x, y, groundLevel(x, y) - 3, w, w * (0.6 + r() * 0.8), h + 3, false); }
   all.add(mount(rest, 'other-buildings')); all.name = 'buildings';
   return { group: all, lids };
 }
+type P3 = [number, number, number];
+/** The three belts, from the quay to the head house. */
+export const BELTS: [P3, P3][] = [[[-430, 40, 13], [-150, 40, 13]], [[-150, 40, 18], [-150, 160, 24]], [[-150, 160, 27], [-285, 160, 56]]];
+/** Where the passenger bridges stand. Each reaches 45 m to the east. */
+export const GANGWAYS = [1530, 1610];
 export function bulkAndLiquid() {
-  const s = set3(), roofs = set3();
+  const s = set3();
   for (const t of TANKS) {
     s.paint.cyl('#e4e6e1', t.x, t.y, Q, t.r, t.h, 36, t.r, false); if (!t.floating) s.paint.cyl('#d5d8d2', t.x, t.y, Q + t.h, t.r, 2, 36, 0);
     s.steel.cyl('#8c9496', t.x, t.y, Q + t.h - 0.7, t.r + 0.35, 0.25, 36); for (let k = 0; k < 18; k++) { const a = (k / 18) * 2.6; s.steel.box('#8c9496', t.x + Math.cos(a) * (t.r + 0.6), t.y + Math.sin(a) * (t.r + 0.6), Q + (k / 18) * t.h, 1, 1, 0.1); }
-    if (t.floating) roofs.paint.cyl('#b9beb9', t.x, t.y, 0, t.r - 0.25, 0.4, 36);
+    if (!t.floating) s.paint.box('#1d2529', t.x, t.y - t.r - 0.12, Q + 0.4, 1.5, 0.25, t.h - 0.8);
   }
   for (const [x0, y0, x1, y1] of [[-1390, 345, -820, 445], [-1390, 245, -820, 345]] as const) for (const [a, b, w, d] of [[(x0 + x1) / 2, y0, x1 - x0, 0.6], [(x0 + x1) / 2, y1, x1 - x0, 0.6], [x0, (y0 + y1) / 2, 0.6, y1 - y0], [x1, (y0 + y1) / 2, 0.6, y1 - y0], [(x0 + x1) / 2, (y0 + y1) / 2, 0.6, y1 - y0]] as const) s.matte.box('#b5b0a4', a, b, Q, w, d, 1.9);
   for (let x = -1330; x < -780; x += 30) { s.steel.box('#7c8588', x, 222, Q, 0.4, 0.4, 5).box('#7c8588', x, 230, Q, 0.4, 0.4, 5).box('#7c8588', x, 226, Q + 5, 0.5, 9, 0.4); } for (let k = 0; k < 6; k++) s.steel.beam(['#b9bdb8', '#a8744f', '#8fa3a8', '#b9bdb8', '#c9b98b', '#8fa3a8'][k]!, [-1340, 223 + k * 1.2, Q + 5.7], [-780, 223 + k * 1.2, Q + 5.7], 0.55);
@@ -75,16 +81,24 @@ export function bulkAndLiquid() {
   s.matte.box('#b0b1aa', -950, -228, 6, 60, 22, 1); for (const x of [-976, -960, -940, -924]) for (const y of [-222, -234]) s.steel.cyl('#6f6a5e', x, y, -16, 0.7, 22, 10); for (let k = 0; k < 4; k++) s.steel.beam(['#b9bdb8', '#a8744f', '#8fa3a8', '#c9b98b'][k]!, [-943.5 + k * 0.9, -220, 7.3], [-943.5 + k * 0.9, 220, 7.3], 0.6);
   for (const x of [-1010, -890]) { s.matte.cyl('#9b9c95', x, -238, -16, 3.4, 23.5, 16); s.matte.box('#1d2022', x, -242, 1.5, 4, 1.2, 4.5); } for (const x of [-1075, -1045, -855, -825]) { s.matte.cyl('#9b9c95', x, -205, -16, 2.8, 23.5, 14); s.steel.box('#c0392b', x, -206, 7.6, 2, 1.2, 0.7); }
   for (const [a, b] of [[-1075, -1045], [-1045, -1010], [-1010, -980], [-920, -890], [-890, -855], [-855, -825]] as const) { const ya = Math.abs(a + 950) > 90 ? -205 : -230, yb = Math.abs(b + 950) > 90 ? -205 : -230; s.steel.beam('#a9b0b2', [a, ya, 7.8], [b, yb, 7.8], 1.2, 0.2); }
-  for (let i = 0; i < 4; i++) { const x = -963 + i * 8; s.steel.cyl('#d9dcd6', x, -234, 7, 0.5, 9, 12); s.steel.beam('#d9dcd6', [x, -234, 16], [x, -230, 26], 0.55).beam('#d9dcd6', [x, -230, 26], [x, -234.5, 17], 0.45); s.steel.box('#c0392b', x, -230, 25.5, 1.2, 1.2, 1.2); }
+  for (let i = 0; i < 4; i++) { const x = -956 + i * 4; s.steel.cyl('#d9dcd6', x, -234, 7, 0.5, 9, 12); s.matte.box('#8f918c', x, -234, 7, 1.8, 1.8, 0.7); }
   s.matte.box('#dfe3e2', -930, -224, 7, 6, 5, 4); for (const x of [-978, -922]) { s.steel.cyl('#b3261e', x, -236, 7, 0.4, 12, 8); s.paint.box('#b3261e', x, -236, 19, 2, 1.2, 1); }
   // Silos, head house, covered conveyors and two grab unloaders
-  for (const t of SILOS) s.matte.cyl('#dcd6c4', t.x, t.y, Q, t.r, t.h, 26).cyl('#c9c2ad', t.x, t.y, Q + t.h, t.r, 2, 26, 3); s.matte.box('#cfc8b4', -285, 160, Q, 14, 22, 58); s.paint.box('#a89a72', -352, 160, Q + 42, 126, 5, 4);
+  for (const t of SILOS) s.matte.cyl('#dcd6c4', t.x, t.y, Q, t.r, t.h, 26).cyl('#c9c2ad', t.x, t.y, Q + t.h, t.r, 2, 26, 3).box('#1d2529', t.x, t.y - t.r - 0.1, Q + 1, 1.6, 0.4, t.h - 2); s.matte.box('#cfc8b4', -285, 160, Q, 14, 22, 58); s.paint.box('#a89a72', -352, 160, Q + 42, 126, 5, 4);
   const gallery = (a: [number, number, number], b: [number, number, number]) => { s.paint.beam('#b7a878', a, b, 3.6, 3); const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 24); for (let i = 0; i <= n; i++) { const f = i / n, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f, z = a[2] + (b[2] - a[2]) * f; s.steel.box('#8a8364', x, y, Q, 0.5, 0.5, z - Q - 1.5); } };
-  gallery([-430, 40, 13], [-150, 40, 13]); s.paint.box('#a89a72', -150, 40, Q, 9, 9, 16); gallery([-150, 40, 18], [-150, 160, 24]); s.paint.box('#a89a72', -150, 160, Q, 9, 9, 24); gallery([-150, 160, 27], [-285, 160, 56]); gallery([-200, 172, 34], [-200, 262, 32]);
-  for (const x of [-360, -230]) { const c = '#3f6a8c'; for (const o of [-7, 7]) { s.paint.box(c, x + o, 5, Q, 1.3, 1.3, 24).box(c, x + o, 27, Q, 1.3, 1.3, 24); } s.paint.box(c, x, 16, Q + 24, 16, 24, 2.4); s.paint.beam(c, [x, 36, Q + 28], [x, -34, Q + 28], 3, 2.4); s.paint.beam(c, [x, 14, Q + 26], [x, 10, Q + 46], 1.4).beam(c, [x, 10, Q + 46], [x, -30, Q + 29], 0.6).beam(c, [x, 10, Q + 46], [x, 34, Q + 29], 0.6); s.paint.box('#e7eaea', x + 3, -2, Q + 23, 3, 4, 3); s.paint.cyl('#8a9397', x, 20, Q + 10, 5, 8, 12, 1.5); }
+  // The belts to the store run under a roof with open sides, so that the grain can be seen.
+  for (const [a, b] of BELTS) { const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.ceil(L / 12), at = (f: number): [number, number, number] => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f], up = (p: [number, number, number], h: number): [number, number, number] => [p[0], p[1], p[2] + h], along = Math.abs(b[0] - a[0]) > 1, off = (p: [number, number, number], d: number): [number, number, number] => (along ? [p[0], p[1] + d, p[2]] : [p[0] + d, p[1], p[2]]);
+    s.paint.beam('#b7a878', up(a, 2.9), up(b, 2.9), 4.2, 0.25); s.steel.beam('#5c6165', up(a, -0.9), up(b, -0.9), 3.8, 0.3); s.matte.beam('#26292b', up(a, 0), up(b, 0), 1.9, 0.16); for (const d of [-1.9, 1.9]) s.steel.beam('#8a8364', off(up(a, 0.2), d), off(up(b, 0.2), d), 0.12); for (let i = 0; i <= n; i++) { const p = at(i / n); for (const d of [-1.9, 1.9]) s.steel.beam('#8a8364', off(up(p, -0.9), d), off(up(p, 2.8), d), 0.2); if (i % 2 === 0) s.steel.box('#8a8364', p[0], p[1], Q, 0.7, 0.7, p[2] - Q - 1); } }
+  s.paint.box('#a89a72', -150, 40, Q, 9, 9, 16); s.paint.box('#a89a72', -150, 160, Q, 9, 9, 28); gallery([-200, 172, 34], [-200, 262, 32]); s.paint.box('#8f9da0', -164, 176, Q, 8, 6, 7).cyl('#a9b3b5', -164, 176, Q + 7, 0.7, 9, 10);
+  // Loading of trucks and trains
+  gallery([-400, 181, 40], [-550, 178, 16]); gallery([-549, 184, 14], [-529.8, 416, 14]); for (const [x, y, w, d] of [[-556.8, 174, 7.4, 40], [-525, SPOUT, 7.4, 12]] as const) { for (const o of [-w / 2, w / 2]) for (const q of [-d / 2 + 0.5, d / 2 - 0.5]) s.steel.box('#8a8364', x + o, y + q, Q, 0.6, 0.6, 7); s.paint.box('#cfc8b4', x, y, Q + 7, w + 1, d, 5.5); } for (const y of WAYS.grain.bays.map((b) => b[1])) s.steel.cyl('#6f6a5e', -556.8, y, Q + 5.4, 0.4, 1.7, 10, 0.8); s.steel.cyl('#6f6a5e', -525, SPOUT, Q + 5, 0.4, 2, 10, 0.9);
+  for (const [, y] of WAYS.fuel.bays) { for (const o of [-5.4, 5.4]) for (const q of [-8, 8]) s.steel.box('#d9dcd6', -801.2 + o, y + q, Q, 0.4, 0.4, 6.4); s.paint.box('#c9d3d2', -801.2, y, Q + 6.4, 13, 19, 0.4); s.steel.box('#8c9496', -804.6, y, Q, 1.2, 12, 3.2); s.paint.box('#b3261e', -804.6, y - 7, Q, 0.7, 0.7, 1.3); }
+  s.paint.box('#dfe3e2', -768, 250, Q, 9, 5, 3.4); for (const x of [-771, -766]) s.steel.cyl('#c9d3d2', x, 255, Q, 1.3, 7, 14); s.steel.beam('#8fa3a8', [-796, 262, Q + 6], [-771, 255, Q + 6], 0.4);
+  // Passenger bridge: the fixed part, and vehicle ramps of the car quay
+  for (const x of GANGWAYS) { s.paint.box('#e9ecec', x, 32, Q + 1.1, 3.4, 40, 0.3).box('#7b9aa5', x, 32, Q + 4, 3.6, 40, 0.25); for (const o of [-1.6, 1.6]) { s.clear.box('#8fc0cf', x + o, 32, Q + 1.4, 0.08, 40, 2.6, false); for (let y = 13; y < 52; y += 5) s.steel.box('#b9bfc1', x + o, y, Q, 0.15, 0.15, 4); } s.paint.box('#d9dee0', x, 10, Q, 5, 5, 1.4).box('#7b9aa5', x, 10, Q + 4.4, 5.2, 5.2, 0.3); for (const a of [-2.3, 2.3]) for (const c of [-2.3, 2.3]) s.steel.box('#b9bfc1', x + a, 10 + c, Q + 1.4, 0.25, 0.25, 3); }
   // Weather mast, water tank, treatment basins, lighthouse, leading marks, masts and trees
   s.steel.beam('#b9bfc1', [838, 40, Q], [838, 40, Q + 13], 0.35).beam('#b9bfc1', [836.6, 40, Q + 12], [839.4, 40, Q + 12], 0.12); s.paint.cyl('#cfe0df', 1165, 545, Q, 14, 9, 36).cyl('#bdd0ce', 1165, 545, Q + 9, 14, 2, 36, 0); for (const x of [1075, 1100]) s.paint.box('#2f7f97', x, 540, Q + 0.2, 3.4, 1.2, 1.4);
-  for (const x of [1345, 1378]) { s.matte.cyl('#a8aca4', x, 545, Q, 12, 2.6, 30, 12, false).cyl('#4a6a5e', x, 545, Q, 11.4, 2, 30); }
+  for (const x of [1198, 1226]) { s.matte.cyl('#a8aca4', x, 545, Q, 12, 2.6, 30, 12, false).cyl('#4a6a5e', x, 545, Q, 11.4, 2, 30); }
   { const L = LIGHTHOUSE; for (let i = 0; i < 5; i++) s.matte.cyl(i % 2 ? '#c0392b' : '#f1f0ea', L.x, L.y, Q + i * (L.h / 5) - 2, 4.6 - i * 0.45, L.h / 5 + 0.02, 22, 4.6 - (i + 1) * 0.45); s.matte.cyl('#3a4448', L.x, L.y, Q + L.h - 2, 3.8, 0.6, 22); s.glass.cyl('#9cc3cf', L.x, L.y, Q + L.h - 1.4, 1.8, 3.2, 16); s.matte.cyl('#c0392b', L.x, L.y, Q + L.h + 1.8, 2.2, 2, 18, 0); }
   for (const l of LEADING) { const z = groundLevel(l.x, l.y); for (const [a, b] of [[-3, -3], [3, -3], [3, 3], [-3, 3]] as const) s.steel.beam('#c9cdcb', [l.x + a, l.y + b, z], [l.x + a * 0.4, l.y + b * 0.4, z + l.h], 0.4); s.paint.box('#f2efe6', l.x, l.y - 2, z + l.h - 14, 7, 0.3, 13).box('#c0392b', l.x, l.y - 2.2, z + l.h - 14, 1.8, 0.3, 13); }
   for (const [x, y] of MASTS) { s.steel.cyl('#aab1b3', x, y, Q, 0.45, 32, 8, 0.22); s.steel.cyl('#6f787b', x, y, Q + 32, 1.6, 0.7, 10); }
@@ -93,7 +107,7 @@ export function bulkAndLiquid() {
   s.paint.box('#d9dddc', GATE.x, GATE.booth, Q + 6.6, 70, 16, 1); for (const lane of [GATE.entry, GATE.exit]) for (let i = 0; i <= lane.n; i++) { const x = lane.x0 + (i - 0.5) * GATE.w; s.matte.box('#c9b037', x, GATE.booth, Q, 0.7, 15, 0.25); s.steel.box('#8a9397', x, GATE.booth, Q, 0.3, 0.3, 6.6); if (i < lane.n) s.glass.box('#5f8896', x, GATE.booth - 4, Q + 0.3, 0.7, 2, 2.3); }
   let q = 5; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 900; i++) { const strip = r() < 0.4; const x = strip ? -1500 + r() * 3800 : -3500 + r() * 9000, y = strip ? 765 + r() * 60 : 900 + r() * 2200; const z = groundLevel(x, y), h = 5 + r() * 6; s.matte.cyl('#5b4a38', x, y, z, 0.25, h * 0.4, 5, 0.2, false).cyl(['#4f6b3c', '#5d7a45', '#46603a'][i % 3]!, x, y, z + h * 0.3, h * 0.33, h * 0.35, 7, h * 0.42, false).cyl(['#4f6b3c', '#5d7a45', '#46603a'][i % 3]!, x, y, z + h * 0.65, h * 0.42, h * 0.35, 7, 0.3, false); }
-  const roof = mount(roofs, 'tank-roofs'); return { group: mount(s, 'plant'), roof };
+  return mount(s, 'plant');
 }
 /** Buried and overhead lines as tubes, one group for each system. The pulse runs with the real flow; grey means the system is not connected yet. */
 export interface Net { group: Group; live: { value: number }; flow: { value: number }; /** The power net: each line has its own state. */ lines?: Map<string, Wire> }

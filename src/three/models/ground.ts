@@ -1,9 +1,13 @@
 import { Group, Mesh } from 'three';
 import { BERTHS, QUAY as Q, RAIL, ROADS, STS, YARD } from '@/seed/site';
 import { CUSTOMS_BAYS, CUSTOMS_STRIP, GATE, PARK, RMG, STRIPS } from '@/seed/terminal';
+import { CARGO, SIDING, WAYS } from '@/seed/terminals';
+import { groundLevel } from '@/seed/seabed';
 import { Builder } from '../builder';
 import { MAT } from '../materials';
 
+/** Height of the terminal roads. They pass over the main road to the city on a bridge. */
+export function roadLevel(x: number, y: number) { const f = x < 1355 || x > 1395 ? 0 : Math.min(1, Math.max(0, (y - 610) / 105)) * Math.min(1, Math.max(0, (890 - y) / 105)); return Math.max(Q, groundLevel(x, y) + 0.12) + 7 * f * f * (3 - 2 * f); }
 /** Quay walls, pavement, roads, rails and painted marks. */
 export function ground(): Group {
   const g = new Group(), pave = new Builder(), paint = new Builder(), solid = new Builder(), steel = new Builder();
@@ -11,6 +15,17 @@ export function ground(): Group {
   pave.rect('#8b8d8c', -470, 0, 1345, 62, z(0)); pave.rect('#8b8d8c', 1345, 0, 1880, 160, z(0)); pave.rect('#85878a', -70, 62, 830, 410, z(0)); pave.rect('#9b9b95', -560, 62, -70, 420, z(0)); pave.rect('#7d8082', 830, 62, 1370, 440, z(0)); pave.rect('#8f918f', -560, 500, 830, 660, z(0)); pave.rect('#8a867b', -1425, 60, -720, 480, z(0)); pave.rect('#8b8d8c', 1880, 0, 2260, 170, z(0)); pave.rect('#93959a', 830, 0, 890, 160, z(0.5));
   pave.rect('#76746b', RAIL.x0 - 40, 424, RAIL.x1 + 20, 480, z(1));
   for (const r of ROADS) { pave.strip('#5d6164', r.line, r.w, z(2)); for (let i = 1; i < r.line.length; i++) paint.dashes('#e6e3d6', r.line[i - 1]!, r.line[i]!, 0.18, z(3), 3, 6); }
+  // Roads of the bulk, tank, cargo, vehicle and cruise terminals
+  for (const [id, w] of Object.entries(WAYS)) for (let i = 1; i < w.line.length; i++) { const a = w.line[i - 1]!, b = w.line[i]!, city = id !== 'grain' && id !== 'fuel' && Math.max(a[1], b[1]) > 600; if (!city) { pave.strip('#5d6164', [a, b], 7.6, z(1.9)); continue; } const x = a[0], y0 = Math.min(a[1], b[1]); pave.strip('#5d6164', [[x, y0], [x, 610]], 7.6, z(1.9)); }
+  for (let y = 610; y < 1150; y += 5) { const h0 = roadLevel(1375, y), h1 = roadLevel(1375, y + 5), l = 1362, r = 1388, deck = y > 735 && y < 765; pave.quad([l, y, h0], [r, y, h0], [r, y + 5, h1], [l, y + 5, h1], '#5d6164'); if (y > 890) continue; if (!deck) for (const [x, d] of [[l, 1], [r, -1]] as const) { if (d > 0) solid.quad([x, y + 5, Q - 0.2], [x, y, Q - 0.2], [x, y, h0], [x, y + 5, h1], '#a5a69f'); else solid.quad([x, y, Q - 0.2], [x, y + 5, Q - 0.2], [x, y + 5, h1], [x, y, h0], '#a5a69f'); } for (const x of [l + 0.2, r - 0.2]) solid.quad([x - 0.2, y, h0 + 0.9], [x + 0.2, y, h0 + 0.9], [x + 0.2, y + 5, h1 + 0.9], [x - 0.2, y + 5, h1 + 0.9], '#c4c5be').quad([x - 0.2, y + 5, h1], [x - 0.2, y, h0], [x - 0.2, y, h0 + 0.9], [x - 0.2, y + 5, h1 + 0.9], '#b0b1aa').quad([x + 0.2, y, h0], [x + 0.2, y + 5, h1], [x + 0.2, y + 5, h1 + 0.9], [x + 0.2, y, h0 + 0.9], '#b0b1aa'); }
+  solid.box('#9b9c95', 1375, 750, Q + 5.9, 26, 31, 1, true); for (const y of [735, 765]) solid.box('#a5a69f', 1375, y, Q, 26, 1, 6.6);
+  // Siding for grain trains, and rails of the grab unloaders
+  for (let i = 1; i < SIDING.length; i++) { const a = SIDING[i - 1]!, b = SIDING[i]!, L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L; pave.strip('#76746b', [a, b], 4.4, z(1.8)); for (const o of [-0.72, 0.72]) steel.beam('#6b5b50', [a[0] + nx * o, a[1] + ny * o, Q + 0.12], [b[0] + nx * o, b[1] + ny * o, Q + 0.12], 0.1, 0.16); if (a[0] > -1000) for (let d = 0; d < L; d += 1.6) paint.strip('#5a5148', [[a[0] + ((b[0] - a[0]) * d) / L + nx * 1.25, a[1] + ((b[1] - a[1]) * d) / L + ny * 1.25], [a[0] + ((b[0] - a[0]) * d) / L - nx * 1.25, a[1] + ((b[1] - a[1]) * d) / L - ny * 1.25]], 0.28, z(2.1)); }
+  for (const y of [5, 47]) { steel.box('#4b4f52', -295, y, Q, 270, 0.16, 0.12); for (const o of [-1.2, 1.2]) paint.rect('#d9b93a', -430, y + o - 0.1, -160, y + o + 0.1, z(1)); }
+  // Stacks of general cargo, bays for trucks and buses, footpath between the cruise terminal and the kerb
+  for (let i = 0; i < CARGO.stacks; i++) { const x = CARGO.stackX(i), y = CARGO.stackY(i); for (const [a, b, c, d] of [[-9.6, -5.4, 9.6, -5.2], [-9.6, 5.2, 9.6, 5.4], [-9.6, -5.4, -9.4, 5.4], [9.4, -5.4, 9.6, 5.4]] as const) paint.rect('#d9b93a', x + a, y + b, x + c, y + d, z(2)); }
+  for (const id of ['grain', 'fuel', 'cargo', 'cars', 'bus'] as const) for (const [x, y] of WAYS[id].bays) { const v = id === 'grain' || id === 'fuel', a = id === 'bus' ? 9 : 10; for (const o of [-3.3, 3.3]) paint.rect('#eceadf', v ? x + o - 0.08 : x - a, v ? y - a : y + o - 0.08, v ? x + o + 0.08 : x + a, v ? y + a : y + o + 0.08, z(3)); }
+  paint.rect('#b9c9b4', 1500, 109, 1705, 131.5, z(1.5)); for (let i = 0; i < 9; i++) for (const x of [1530, 1650]) paint.rect('#eceadf', x + i * 1.1, 132, x + 0.6 + i * 1.1, 140, z(3.2));
   // Quay wall with cope, fenders, ladders, bollards and numbers of the depth at the berth
   for (const b of BERTHS) {
     if (b.kind === 'tanker') continue;

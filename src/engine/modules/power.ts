@@ -18,7 +18,9 @@ export interface PowerState {
   meter: { grid: number; solar: number; gen: number; batIn: number; batOut: number; back: number; load: number; loss: number; stored: number }; air: { co2: number; saved: number; nox: number; money: number; shore: number };
   now: { load: number; back: number; loss: number; grid: number; solar: number; gen: number; tx: [number, number]; cab: number[]; kv: Record<string, number>; mw: Record<string, number>; pf: number; thd: number; lamps: boolean; mvar: number };
 }
-const key = (sub: SubId, cls: LoadClass) => `${sub}.${cls}`;
+const KEYS = Object.fromEntries(SS.map((q) => [q, Object.fromEntries((['short', 'essential', 'normal', 'shore'] as LoadClass[]).map((c) => [c, `${q}.${c}`]))])) as Record<SubId, Record<LoadClass, string>>;
+const key = (sub: SubId, cls: LoadClass) => KEYS[sub][cls];
+const FLAGS = Object.fromEntries(SS.flatMap((q) => Object.values(KEYS[q]).map((k) => [k, 'pwr.' + k])));
 const GROUPS = CLASSES.filter((c) => c !== 'shore').flatMap((c) => SS.map((s) => [s, c] as const));
 const SPS = Object.keys(SHORE) as ShoreId[];
 const freshShore = (): Shore => ({ auto: true, call: null, done: {}, doing: null, at: 0, share: 0, stop: false, again: 0, told: false, kw: 0 });
@@ -124,10 +126,10 @@ export function cranePower(c: Pick<Crane, 'kind' | 'vx' | 'vy' | 'vh' | 'state' 
 }
 interface Want { kw: Record<string, number>; back: Record<string, number>; drives: number }
 function demand(ctx: Ctx, s: PowerState): Want {
-  const kw: Record<string, number> = {}, back: Record<string, number> = {}, day = ctx.num('env.sun') > 0.03 && ctx.num('env.vis', 9999) > 1500, work = clamp(ctx.num('env.temp', 28) - 18, 0, 20) / 10; let drives = 0; const add = (id: SubId, c: LoadClass, v: number) => { kw[key(id, c)] = (kw[key(id, c)] ?? 0) + v; };
+  const kw: Record<string, number> = {}, back: Record<string, number> = {}, day = ctx.num('env.sun') > 0.03 && ctx.num('env.vis', 9999) > 1500, work = clamp(ctx.num('env.temp', 28) - 18, 0, 20) / 10; let drives = 0; const add = (id: SubId, c: LoadClass, v: number) => { const k = KEYS[id][c]; kw[k] = (kw[k] ?? 0) + v; };
   for (const id of SS) for (const c of CLASSES) { const v = BASE[id][c]; if (v) add(id, c, c === 'normal' ? v * (day ? 0.75 + 0.25 * work : 0.55) : v); }
   s.now.lamps = !day; if (!day) for (const m of MAST_FEED) add(m.sub, m.cls, MAST_KW);
-  const y = ctx.peek<TerminalState>('yard'), list = ctx.peek<CallsState>('calls')?.calls ?? [];
+  const y = ctx.peek<TerminalState>('yard');
   if (y) {
     let six = 0, first = 0; for (const c of y.cranes) {
       const id = subOfCrane(c.kind, c.kind === 'sts' ? c.row + 1 : 0, c.row), load = c.boxes.reduce((a, b) => a + (y.boxes[b]?.weight ?? 0), 0), v = cranePower(c, c.lift && (c.lift.kind === 'open' || c.lift.kind === 'close') ? 24 : load, s.was[c.id] ?? [0, 0, 0]); s.was[c.id] = [c.vx, c.vy, c.vh];
@@ -137,7 +139,7 @@ function demand(ctx: Ctx, s: PowerState): Want {
     if (ctx.time % 300 === 0 || s.reefers['SS-3'] === undefined) { const n: Partial<Record<SubId, number>> = { 'SS-3': 0, 'SS-4': 0 }; for (const k in y.boxes) { const b = y.boxes[k]!; if (b.type === 'reefer' && b.at[0] === 'yard') { const id = subOfReefer(b.at[1]); n[id]!++; } } s.reefers = n; }
     const warm = 1 + (ctx.num('env.temp', 28) - 28) * 0.025; for (const id of ['SS-3', 'SS-4'] as const) { const off = !s.on[key(id, 'essential')], c = (s.cold[id] = clamp((s.cold[id] ?? 0) + (off ? 1 / 3600 : -1 / 5400), 0, 1)); add(id, 'essential', s.reefers[id]! * 4.2 * warm * (1 + 0.7 * c)); }
   }
-  for (const b in TERMINAL) { const [id, v] = TERMINAL[b]!; if (list.some((c) => c.berth === b && c.status === 'working' && !c.wait)) add(id, 'normal', v); }
+  for (const b in TERMINAL) add(TERMINAL[b]!, 'normal', ctx.num('load.' + b));
   add('SS-6', 'essential', ctx.num('load.WTR')); add('SS-6', 'short', P.ups.kw + (s.ups < 100 ? P.ups.charge : 0));
   return { kw, back, drives };
 }
@@ -223,7 +225,7 @@ function solve(ctx: Ctx, s: PowerState, w: Want) {
 }
 
 function publish(ctx: Ctx, s: PowerState) {
-  const n = s.now, c = s.cause.main; for (const [id, k] of GROUPS) ctx.set(`pwr.${id}.${k}`, s.on[key(id, k)]!, s.cause[id]); ctx.set('pwr.rescue', s.rescue); ctx.set('pwr.ups', s.upsOn, s.cause['SS-6']); ctx.set('power.WTR', s.on['SS-6.essential']!, s.cause['SS-6']);
+  const n = s.now, c = s.cause.main; for (const [id, k] of GROUPS) ctx.set(FLAGS[key(id, k)]!, s.on[key(id, k)]!, s.cause[id]); ctx.set('pwr.rescue', s.rescue); ctx.set('pwr.ups', s.upsOn, s.cause['SS-6']); ctx.set('power.WTR', s.on['SS-6.essential']!, s.cause['SS-6']);
   const src = !s.volt[0] && !s.volt[1] ? 'dark' : s.sw['Q-GEN'] && s.gens.some((g) => g.state === 'on') ? 'gen' : s.dead[0] || s.dead[1] || !s.sw['Q-IN1'] || !s.sw['Q-IN2'] ? 'one' : 'grid'; ctx.set('pwr.source', src, c);
   const pt = (id: string, v: number | boolean | string, cause?: number) => ctx.point(id, v, 'good', cause); pt('PWR.SOURCE', 'src.' + src, c); pt('PWR.LOAD', n.load / 1000, c); pt('PWR.GRID', n.grid / 1000, c); pt('PWR.HZ', s.hz, c); pt('PWR.PF', n.pf); pt('PWR.THD', n.thd); pt('PWR.LOSS', n.loss); pt('PWR.BACK', n.back); pt('PWR.CRANES', s.six.at(-1) ?? 0, c);
   for (const i of [0, 1] as const) { pt(`TX-${i + 1}.LOAD`, (n.tx[i] / P.tx.mva) * 100, c); pt(`PWR.V${i ? 'B' : 'A'}`, s.volt[i] * P.bus, c); } pt('PWR.SOLAR', n.solar / 1000); pt('PWR.BATT', s.battery.mw); pt('PWR.SOC', s.soc); pt('PWR.UPS', s.ups, s.cause['SS-6']); pt('PWR.GEN', n.gen, c); pt('PWR.FUEL', (s.fuel / P.gen.tank) * 100, c);

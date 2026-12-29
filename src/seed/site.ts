@@ -32,7 +32,7 @@ export const STS = { count: 6, seaRail: 4, landRail: 34, base: 22, liftAbove: 45
 export const TANKS = Array.from({ length: 12 }, (_, i) => ({ id: `TK-${i + 1}`, x: -1340 + (i % 6) * 94, y: 395 - Math.floor(i / 6) * 100, r: 15, h: 14.5, floating: i < 8 }));
 export const SILOS = Array.from({ length: 12 }, (_, i) => ({ id: `SILO-${i + 1}`, x: -405 + (i % 6) * 21, y: 150 + Math.floor(i / 6) * 21, r: 9.5, h: 38 }));
 
-export interface Building { id: string; x: number; y: number; w: number; d: number; h: number; color: string; style: 'office' | 'shed' | 'plant' | 'hall' | 'tower'; roof?: string; inside?: 'control' | 'vts' | 'substation' | 'cruise' | 'workshop' }
+export interface Building { id: string; x: number; y: number; w: number; d: number; h: number; color: string; style: 'office' | 'shed' | 'plant' | 'hall' | 'tower'; roof?: string; inside?: 'control' | 'vts' | 'substation' | 'cruise' | 'workshop' | 'store' }
 export const BUILDINGS: Building[] = [
   { id: 'POC', x: 852, y: 118, w: 46, d: 26, h: 13, color: '#e9ecec', style: 'office', inside: 'control' },
   { id: 'VTS', x: 852, y: 78, w: 11, d: 11, h: 52, color: '#e4e7e7', style: 'tower', inside: 'vts' },
@@ -41,7 +41,7 @@ export const BUILDINGS: Building[] = [
   { id: 'CUSTOMS', x: 20, y: 590, w: 120, d: 46, h: 9, color: '#dcd6ca', style: 'shed' },
   { id: 'GATEHOUSE', x: 542, y: 640, w: 60, d: 16, h: 8, color: '#e9ecec', style: 'office' },
   { id: 'WORKSHOP', x: 700, y: 445 + 80, w: 90, d: 36, h: 12, color: '#b9c4c9', style: 'shed', inside: 'workshop' },
-  { id: 'BULKSTORE', x: -290, y: 270, w: 190, d: 60, h: 20, color: '#c7bb97', style: 'shed', roof: '#a89a72' },
+  { id: 'BULKSTORE', x: -290, y: 270, w: 190, d: 60, h: 20, color: '#c7bb97', style: 'shed', roof: '#a89a72', inside: 'store' },
   { id: 'WAREHOUSE', x: 1100, y: 105, w: 220, d: 48, h: 12, color: '#c3ccc4', style: 'shed', roof: '#8c988f' },
   { id: 'CRUISET', x: 1595, y: 80, w: 300, d: 56, h: 15, color: '#eef0ee', style: 'hall', inside: 'cruise' },
   { id: 'WTR-B', x: 1090, y: 545, w: 50, d: 26, h: 8, color: '#cfdcda', style: 'plant' },
@@ -62,7 +62,7 @@ export const ROADS: { line: P2[]; w: number }[] = [
   { line: [[440, 713], [584, 713]], w: 30 }, { line: [[270, 520], [625, 520]], w: 10 }, { line: [[-62, 553], [104, 553]], w: 16 }, { line: [[-55, 520], [-55, 553]], w: 8 }, { line: [[98, 520], [98, 553]], w: 8 }, // waiting park and customs { line: [[-480, 48], [-110, 48], [-60, 58], [830, 58], [880, 48], [1330, 48]], w: 14 },
   { line: [[270, 402], [270, 62]], w: 12 }, { line: [[532, 402], [532, 62]], w: 12 }, // between yard columns
   { line: [[-1450, 520], [270, 520]], w: 10 }, { line: [[-560, 520], [-560, 30], [-430, 30]], w: 10 }, { line: [[-950, 520], [-950, 20]], w: 9 },
-  { line: [[880, 750], [880, 60]], w: 10 }, { line: [[1375, 750], [1375, 40]], w: 12 }, { line: [[1375, 160], [1860, 160], [1860, 30], [2240, 30]], w: 10 },
+  { line: [[880, 750], [880, 60]], w: 10 }, { line: [[1375, 610], [1375, 40]], w: 12 }, { line: [[1375, 160], [1860, 160], [1860, 30], [2240, 30]], w: 10 },
 ];
 /** Lateral marks every 1300 m, in pairs. Region A: red to port, green to starboard when entering from sea. */
 export interface Buoy { id: string; x: number; y: number; type: 'port' | 'starboard' | 'safe' | 'isolated' | 'special' | 'cardinal'; light: { color: 'red' | 'green' | 'white' | 'yellow'; period: number; flashes: number; long?: boolean; offset: number } }

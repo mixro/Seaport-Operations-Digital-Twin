@@ -51,7 +51,8 @@ export const MAT = {
   clear: portMaterial({ roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.16, depthWrite: false, key: 'cg' }),
   /** Screens in control rooms. */
   screen: portMaterial({ roughness: 0.3, key: 'sc', colorCode: 'float ln = step(0.86,fract(vW.y*9.0))+step(0.93,fract((vW.x+vW.z)*2.7)); totalGlowS = diffuseColor.rgb*(1.1+0.9*ln);', pre: 'vec3 totalGlowS = vec3(0.0);' }),
-  matte: portMaterial({ roughness: 0.9 }), paint: portMaterial({ roughness: 0.5, metalness: 0.15 }), steel: portMaterial({ roughness: 0.38, metalness: 0.7 }),
+  /** Cargo and holds, which can be below sea level but never get wet by it. */
+  dry: portMaterial({ roughness: 0.92, dry: true, key: 'dry' }), matte: portMaterial({ roughness: 0.9 }), paint: portMaterial({ roughness: 0.5, metalness: 0.15 }), steel: portMaterial({ roughness: 0.38, metalness: 0.7 }),
   ground: portMaterial({ roughness: 0.95, ground: true, key: 'gr', pre: 'float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);} float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}', colorCode: 'float g = n2(vW.xz*0.07)*0.5+n2(vW.xz*0.6)*0.3+n2(vW.xz*4.0)*0.2; diffuseColor.rgb *= 0.86+0.28*g;' }),
   /** Windows that light up at night. */
   glass: portMaterial({ uniforms: { uPower: shared.uPower, uCity: shared.uCity }, roughness: 0.12, metalness: 0.4, key: 'gl', pre: 'uniform float uPower,uCity; float h3(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}', colorCode: 'float on = step(1.0-0.58*(vW.z>0.0?1.0:vW.z<-860.0?uCity:uPower), h3(floor(vW*vec3(0.28,0.3,0.28)))); totalGlow = mix(vec3(1.0,0.82,0.55)*on*uNight*0.9, vec3(0.42,0.55,0.62)*(1.0-uNight), inRoom);' }),

@@ -76,7 +76,7 @@ export class Engine {
       get: (k) => self.state.bus[k],
       num: (k, d = 0) => { const v = self.state.bus[k]; return typeof v === 'number' ? v : d; },
       flag: (k, d = false) => { const v = self.state.bus[k]; return typeof v === 'boolean' ? v : d; },
-      set: (k, v, cause) => { self.pending.set(k, v); if (cause !== undefined) self.state.causes[k] = cause; },
+      set: (k, v, cause) => { if (self.state.bus[k] !== v || self.pending.has(k)) self.pending.set(k, v); if (cause !== undefined) self.state.causes[k] = cause; },
       point(id, value, quality = 'good', cause) {
         const st = self.state;
         if (cause !== undefined) st.causes[id] = cause;
@@ -102,8 +102,8 @@ export class Engine {
         while (lo < hi) { const mid = (lo + hi) >> 1; if (q[mid]!.at <= it.at) lo = mid + 1; else hi = mid; }
         q.splice(lo, 0, it);
       },
-      fault: (t, a) => self.faultIndex.get(t + '|' + a)?.severity ?? 0,
-      faultEvent: (t, a) => self.faultIndex.get(t + '|' + a)?.event,
+      fault: (t, a) => (self.faultIndex.size ? self.faultIndex.get(t + '|' + a)?.severity ?? 0 : 0),
+      faultEvent: (t, a) => (self.faultIndex.size ? self.faultIndex.get(t + '|' + a)?.event : undefined),
       loop(id, pv, dt, enabled = true) {
         const def = self.loops.get(id)!, st = self.state.loops[id]!;
         if (st.scheduled && def.schedule) {

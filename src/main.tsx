@@ -15,6 +15,7 @@ const BUILT: Partial<Record<PageId, ComponentType>> = {
   alarms: lazy(() => import('./ui/pages/AlarmsPage')), trends: lazy(() => import('./ui/pages/TrendsPage')), weather: lazy(() => import('./ui/pages/WeatherPage')),
   calls: lazy(() => import('./ui/pages/CallsPage')), vts: lazy(() => import('./ui/pages/VtsPage')), pilotage: lazy(() => import('./ui/pages/PilotagePage')), channel: lazy(() => import('./ui/pages/ChannelPage')),
   cranes: lazy(() => import('./ui/pages/CranesPage')), yard: lazy(() => import('./ui/pages/YardPage')), gate: lazy(() => import('./ui/pages/GatePage')),
+  bulk: lazy(() => import('./ui/pages/BulkPage')), liquid: lazy(() => import('./ui/pages/LiquidPage')), cruise: lazy(() => import('./ui/pages/CruisePage')), services: lazy(() => import('./ui/pages/ServicesPage')),
   power: lazy(() => import('./ui/pages/PowerPage')), water: lazy(() => import('./ui/pages/WaterPage')), simulation: lazy(() => import('./ui/pages/SimulationPage')), admin: lazy(() => import('./ui/pages/AdminPage')),
 };
 connect();

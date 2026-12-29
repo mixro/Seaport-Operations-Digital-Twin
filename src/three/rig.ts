@@ -11,7 +11,7 @@ export interface Look { x: number; y: number; z: number; yaw: number; pitch: num
 const EYE = 1.7;
 export const INSIDE = BUILDINGS.filter((b) => b.inside);
 /** Where a visitor stands first, from the middle of the building, and the direction they face. */
-const DOOR: Record<NonNullable<Building['inside']>, [number, number, number]> = { control: [-18, -10.5, -0.75], vts: [-4.2, 2.4, 3.7], substation: [-6, -8, -1.0], cruise: [-70, -4, -0.9], workshop: [-38, -12, -1.15] };
+const DOOR: Record<NonNullable<Building['inside']>, [number, number, number]> = { control: [-18, -10.5, -0.75], vts: [-4.2, 2.4, 3.7], substation: [-6, -8, -1.0], cruise: [-70, -4, -0.9], workshop: [-38, -12, -1.15], store: [-88, -22, -1.0] };
 const floorOf = (b: Building) => (b.style === 'tower' ? QUAY + b.h - 8.2 : QUAY + 0.13);
 
 /** Where a first-person mode starts. */
