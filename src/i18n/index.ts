@@ -9,6 +9,8 @@ import power from './en/power.json';
 import bulk from './en/bulk.json';
 import liquid from './en/liquid.json';
 import cruise from './en/cruise.json';
+import safety from './en/safety.json';
+import estate from './en/estate.json';
 import services from './en/services.json';
 import { SHIPS } from '@/seed/ships';
 import help from './en/help.json';
@@ -17,7 +19,7 @@ export type Vars = Record<string, string | number | undefined>;
 type Tree = { [k: string]: string | Tree };
 const table = new Map<string, string>();
 const flat = (t: Tree, p: string) => { for (const [k, v] of Object.entries(t)) if (typeof v === 'string') table.set(p + k, v); else flat(v, p + k + '.'); };
-for (const f of [core, points, alarms, events, help, scene, marine, terminal, power, bulk, liquid, cruise, services]) flat(f as Tree, '');
+for (const f of [core, points, alarms, events, help, scene, marine, terminal, power, bulk, liquid, cruise, services, safety, estate]) flat(f as Tree, '');
 for (const b of ['CT', 'BULK', 'MP', 'CRUISE', 'JETTY']) for (const k of ['name', 'meaning', 'check']) table.set(`alarms.MOOR-${b}-H.${k}`, table.get(`alarms.MOOR.${k}`)!);
 
 for (let n = 1; n <= 6; n++) for (const a of ['TRIP', 'STUCK']) for (const k of ['name', 'meaning', 'check']) table.set(`alarms.STS-${n}-${a}.${k}`, table.get(`alarms.STS-${a}.${k}`)!.replace('{n}', String(n)));
@@ -28,6 +30,8 @@ for (let n = 1; n <= 6; n++) copy('SS-DEAD', `SS-${n}-DEAD`, String(n));
 for (const n of ['1', '2', '3']) { copy('BELT-TRIP', `BELT-${n}-TRIP`, n); copy('BELT-HOT', `BELT-${n}-HOT`, n); }
 for (const n of ['1', '2']) { copy('UNL-OUT', `UNL-${n}-OUT`, n); copy('MHC-OUT', `MHC-${n}-OUT`, n); }
 for (let n = 1; n <= 12; n++) copy('TK-H', `TK-${n}-H`, String(n));
+for (const z of ['TANK', 'JETTY', 'STORE', 'SHIP', 'DG', 'WARE', 'CARS', 'CRUISE', 'POC', 'SSM']) { copy('Z-ALM', `Z-${z}-ALM`, table.get(`asset.Z-${z}`)!); copy('Z-BAD', `Z-${z}-BAD`, table.get(`asset.Z-${z}`)!); }
+for (let n = 1; n <= 6; n++) copy('DR-FLOOD', `DR-${n}-FLOOD`, table.get(`asset.DR-${n}`)!);
 copy('SP-STOP', 'SP-C-STOP', 'container berth'); copy('SP-STOP', 'SP-P-STOP', 'cruise berth');
 
 export const has = (key: string) => table.has(key);

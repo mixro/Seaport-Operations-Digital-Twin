@@ -1,0 +1,46 @@
+import { expect, test } from 'vitest';
+import { ACTS, FIRE, SPILL, ZONES } from '@/seed/safety';
+import { LIQUID } from '@/seed/terminals';
+import { act, alarms, fault, go, L, root, start, v } from './cargo-kinds';
+import { berth } from './berth';
+import { D, did, F, O, P, steady, until, wet, X } from './safety-kinds';
+
+const T = { timeout: 120000 }, live = (e: ReturnType<typeof start>) => F(e).list.at(-1)!;
+test('EMERGENCY SHUTDOWN from start to finish: gas at the jetty, valves, team, restart', T, () => {
+  const e = start(); berth(e, 'tanker', 0.3); go(e, 1800); expect(L(e).rate).toBeGreaterThan(1000); fault(e, 'gas.leak', 'JETTY'); go(e, 120);
+  expect(L(e).esd).toBeGreaterThan(0); expect(L(e).rate).toBeLessThan(1); expect(L(e).peak.bar).toBeLessThan(LIQUID.pressure.max); const stop = did(e, 'esd.one')!; expect(root(e, stop.id)?.type).toBe('fault.start');
+  const q = live(e); expect(q.kind).toBe('gas'); for (const a of ['siren', 'stopLiquid', 'pumps'] as const) expect(q.acts[a]?.ok, a).toBeGreaterThan(0); expect(act(e, 'JETTY', 'liquid.reset').ok).toBe(false);
+  until(e, () => !!q.end, 60, 'gas is over'); expect(did(e, 'unit.there', 'HAZ-1')).toBeTruthy(); act(e, '*', 'fault.clear'); go(e, 300); expect(act(e, 'JETTY', 'liquid.reset').ok).toBe(true); until(e, () => L(e).rate > 1000, 120, 'the flow is back'); until(e, () => F(e).units.every((u) => u.state === 'home'), 40, 'teams are home'); wet(e);
+});
+test('tank fire: detected, proved, fought with foam, neighbours stay cool', T, () => {
+  const e = start(); fault(e, 'tank.fire', 'TK-3'); steady(e, 8); const q = live(e); expect(q.known - q.at).toBeLessThan(90); for (const a of ZONES[0].acts) expect(q.acts[a]?.ok, a).toBeGreaterThan(0); expect(v(e, 'FIR.FLOW') as number).toBeGreaterThan(3000); expect(v(e, 'FIR.BAR') as number).toBeGreaterThan(FIRE.main.low); expect(F(e).foam).toBeLessThan(FIRE.foam.stock); expect(e.state.bus['safe.liquid']).toBe(true);
+  until(e, () => !!q.end, 60, 'the fire is out'); expect(q.spread).toBe(false); expect(q.near).toBeLessThan(1); expect(alarms(e)).not.toContain('Z-TANK-ALM'); wet(e);
+});
+test('without foam the tank burns longer and heats the next tank more', T, () => { const run = (blocked: boolean) => { const e = start(); if (blocked) fault(e, 'foam.out', 'TK-3'); fault(e, 'tank.fire', 'TK-3'); const q = (go(e, 60), live(e)); return { m: until(e, () => !!q.held, 90, 'held'), most: q.most }; }; const a = run(false), b = run(true); expect(b.m).toBeGreaterThan(a.m + 3); expect(b.most).toBeGreaterThan(a.most); });
+test('without cooling water the next tank gets hot', T, () => { const e = start(); act(e, 'FP', 'safety.auto', false); fault(e, 'tank.fire', 'TK-3'); go(e, 60); const q = live(e); act(e, 'Z-TANK', 'safety.act', 'siren'); const m = until(e, () => q.near > 0.3, 90, 'hot'); act(e, 'Z-TANK', 'safety.act', 'pumps'); act(e, 'Z-TANK', 'safety.act', 'cooling'); go(e, 900); expect(m).toBeGreaterThan(5); expect(q.near).toBeLessThan(0.3); expect(q.spread).toBe(false); });
+test('a dead detector costs time, because a person must see the fire', T, () => { const run = (bad: boolean) => { const e = start(); if (bad) fault(e, 'detector.out', 'Z-WARE'); fault(e, 'shed.fire', 'WAREHOUSE'); until(e, () => !!F(e).list.length && !!live(e).known, 30, 'known'); return live(e).known - live(e).at; }; expect(run(true)).toBeGreaterThan(run(false) + 120); });
+test('sprinklers hold a warehouse fire small', T, () => { const run = (shut: boolean) => { const e = start(); if (shut) fault(e, 'sprinkler.shut', 'WAREHOUSE'); fault(e, 'shed.fire', 'WAREHOUSE'); go(e, 1500); return live(e).most; }; expect(run(true)).toBeGreaterThan(run(false) * 1.3); });
+test('the diesel pump takes over when the electric one fails, and one tank keeps water for fire', T, () => {
+  const e = start(); fault(e, 'firepump.out', 'FP-E'); fault(e, 'tank.fire', 'TK-3'); go(e, 300); expect(F(e).pumps['FP-E'].run).toBe(false); expect(F(e).pumps['FP-D'].run).toBe(true); expect(v(e, 'FIR.FLOW') as number).toBeGreaterThan(2000);
+  const w = start(); fault(w, 'supply.lost', 'WTR-IN'); until(w, () => (w.state.bus['water.volume'] as number) < FIRE.reserve + 15, 40 * 60, 'the tank runs down'); go(w, 6 * 3600); expect(w.state.bus['water.volume'] as number).toBeGreaterThan(FIRE.reserve - 1);
+});
+test('manual mode does nothing by itself and refuses what makes no sense', T, () => {
+  const e = start(); expect(act(e, 'Z-TANK', 'safety.act', 'foam').ok).toBe(false); act(e, 'FP', 'safety.auto', false); fault(e, 'tank.fire', 'TK-3'); go(e, 300); const q = live(e); expect(Object.keys(q.acts)).toEqual([]); expect(F(e).units.every((u) => u.state === 'home')).toBe(true); const big = q.size;
+  for (const a of ZONES[0].acts) expect(act(e, 'Z-TANK', 'safety.act', a).ok, a).toBe(true); expect(act(e, 'Z-TANK', 'safety.act', 'foam').ok).toBe(false); expect(act(e, 'Z-TANK', 'safety.act', ACTS.find((a) => !(ZONES[0].acts as readonly string[]).includes(a))!).ok).toBe(false); for (const u of ['FOAM-1', 'FIRE-1', 'FIRE-2', 'MED-1']) expect(act(e, u, 'safety.send', q.id).ok, u).toBe(true); expect(act(e, 'FIRE-1', 'safety.send', q.id).ok).toBe(false); expect(big).toBeGreaterThan(0.1); until(e, () => !!q.end, 120, 'out by hand');
+});
+test('SPILL from start to finish: report, booms, skimmers, and every litre is counted', T, () => {
+  const e = start(); berth(e, 'tanker', 0.3); go(e, 600); fault(e, 'hull.leak', 'JETTY'); for (let i = 0; i < 40; i++) { go(e, 60); wet(e, `minute ${i}`); } expect(did(e, 'oil.seen')!.at - did(e, 'oil.start')!.at).toBeLessThanOrEqual(SPILL.report + 60); expect(root(e, did(e, 'oil.seen')!.id)?.type).toBe('fault.start'); expect(alarms(e).some((a) => a.startsWith('OIL'))).toBe(true); expect(did(e, 'boom.up', 'BOOM-J')).toBeTruthy(); act(e, '*', 'fault.clear');
+  until(e, () => O(e).ended, 60 * 60, 'the spill is over'); const s = O(e).sum; expect(s.spilled).toBeGreaterThan(30); expect(s.got).toBeGreaterThan(s.spilled * 0.2); expect(s.air).toBeGreaterThan(0.5); until(e, () => O(e).boats.every((b) => b.state === 'home') && O(e).booms.every((b) => b.state === 'store'), 24 * 60, 'the gear is back'); wet(e);
+});
+test('a boom keeps oil away from the reed bed', T, () => { const run = (auto: boolean) => { const e = start(); act(e, 'OIL', 'spill.auto', auto); act(e, 'SEA', 'weather.preset', 'clear'); berth(e, 'tanker', 0.3); fault(e, 'hull.leak', 'JETTY'); go(e, 10 * 3600); wet(e); return O(e).sum.got; }; expect(run(false)).toBe(0); expect(run(true)).toBeGreaterThan(5); });
+test('a leak of dangerous goods: blocks close, cranes leave, the team enters, work returns', T, () => {
+  const e = start(); go(e, 1200); fault(e, 'dg.leak', 'BLK-H1'); go(e, 240); expect(e.state.bus['safe.dg']).toBeTruthy(); const shut = did(e, 'yard.shut')!; expect(root(e, shut.id)?.type).toBe('fault.start'); const q = live(e), hz = F(e).units.find((u) => u.id === 'HAZ-1')!; until(e, () => hz.state === 'work', 20, 'the leak team arrives');
+  const from = ((e.state.bus['env.wdir'] as number) * Math.PI) / 180, side = (hz.x - q.x) * Math.sin(from) + (hz.y - q.y) * Math.cos(from); expect(side, 'on the side the wind comes from').toBeGreaterThan(-15); until(e, () => !!q.end, 90, 'over'); go(e, 120); expect(did(e, 'yard.open')).toBeTruthy();
+});
+test('man over board: a life ring keeps the person alive longer, and the boat brings them in', T, () => { const e = start(); fault(e, 'man.over', 'CT'); go(e, 60); expect(act(e, 'CT', 'safety.ring').ok).toBe(true); expect(act(e, 'CT', 'safety.ring').ok).toBe(false); const q = live(e); until(e, () => q.aboard, 15, 'out of the water'); expect(q.fit).toBeGreaterThan(0.3); until(e, () => !!q.end, 30, 'at the hospital'); expect(q.saved).toBe(1); });
+test('a fire on a ship: quay work stops, a tug pumps, the ship cannot sail', T, () => { const e = start(); berth(e, 'large', 0.4); go(e, 600); fault(e, 'ship.fire', 'CT'); go(e, 420); expect(e.state.bus['safe.ship']).toBeTruthy(); expect(did(e, 'inc.act', 'Z-SHIP')).toBeTruthy(); const q = live(e); until(e, () => !!q.end, 90, 'out'); go(e, 120); expect(e.state.bus['safe.ship']).toBeFalsy(); });
+test('security: the right order of steps, and six kinds of events that all close', T, () => {
+  const e = start(); act(e, 'PORT', 'security.auto', false); fault(e, 'door.forced', 'DOOR-3'); go(e, 10); const q = X(e).list.at(-1)!; expect(act(e, q.id, 'security.step', 'record').ok).toBe(false); for (const s of ['look', 'send', 'check', 'close', 'record']) { until(e, () => act(e, q.id, 'security.step', s).ok, 20, s); } until(e, () => !!q.end, 20, 'closed'); expect(root(e, q.event)?.type).toBe('fault.start');
+  act(e, 'PORT', 'security.auto', true); for (const [f, t] of [['fence.alarm', 'FENCE-2'], ['craft.unknown', 'BASIN'], ['seal.missing', 'GATEHOUSE'], ['item.left', 'CRUISET'], ['camera.out', 'CAM-4']] as const) fault(e, f, t); steady(e, 3); until(e, () => X(e).list.length >= 6 && X(e).list.every((x) => x.end), 120, 'all closed');
+});
+test('a higher security level costs time at the gate', T, () => { const e = start(); go(e, 600); const n = v(e, 'SEC.STAFF') as number; act(e, 'PORT', 'security.level', 3); go(e, 3 * 3600); expect(v(e, 'SEC.STAFF') as number).toBeGreaterThan(n); expect(e.state.bus['sec.lane']).toBeGreaterThan(2); expect(act(e, 'PORT', 'security.level', 4).ok).toBe(false); void D; void P; });

@@ -5,6 +5,7 @@ import type { Call, CallsState } from '../marine/types';
 import { ends } from '../marine/plan';
 import { PARAMS } from '@/seed/params';
 import { subOfCrane, subOfReefer } from '@/seed/power';
+import { RAIN } from '@/seed/safety';
 import { GATE, LIMITS, PARK, TRADE_MIX as MIX, VEHICLE } from '@/seed/terminal';
 import { makeCranes, matchCranes, onLane, onRoad, stepGantry, stepSts, workAt } from '../terminal/cranes';
 import { books, calls, gate, hourOf, importPlan, leave, makeBox, openHour, parkY, planTrains, planTrucks, rebook, tractorNext, tractorWork, train, tranship, truckNext, vehicle } from '../terminal/land';
@@ -86,9 +87,9 @@ function shipsStep(ctx: Ctx, s: TerminalState) {
 }
 /** Temperature of refrigerated containers. A good one warms very slowly without power. */
 function reefers(ctx: Ctx, s: TerminalState, dt: number) {
-  const air = ctx.num('env.temp', 28), power = [0, 1, 2].map((k) => ctx.flag(`pwr.${subOfReefer(k)}.essential`, true)); let hot = 0, off = 0;
-  for (const id in s.boxes) { const b = s.boxes[id]!; if (b.type !== 'reefer') continue; const on = b.at[0] === 'ship' || (b.at[0] === 'yard' && power[b.at[1] % 3] && !ctx.fault('reefer.power', `BLK-F${(b.at[1] % 3) + 1}`)); const set = b.set!; let T = b.temp!; if (on) { T += clamp(set + 0.2 - T, -dt * 0.00022, dt * 0.00022); b.off = 0; } else { T += ((air - T) * dt) / (150 * HOUR); b.off = (b.off ?? 0) + dt; if (b.at[0] === 'yard') off++; } b.temp = T; b.hot = T > set + LIMITS.unplugged; if (b.hot && b.at[0] === 'yard') hot++; }
-  ctx.point('YRD.RFOFF', off, 'good', ctx.faultEvent('reefer.power', 'BLK-F1') ?? ctx.faultEvent('reefer.power', 'BLK-F2') ?? ctx.faultEvent('reefer.power', 'BLK-F3') ?? (power.includes(false) ? ctx.causeOf(power[0] ? 'pwr.SS-4.essential' : 'pwr.SS-3.essential') : undefined)); ctx.point('YRD.RFHOT', hot, 'good', ctx.faultEvent('reefer.power', 'BLK-F1') ?? ctx.faultEvent('reefer.power', 'BLK-F2') ?? ctx.faultEvent('reefer.power', 'BLK-F3') ?? (power.includes(false) ? ctx.causeOf(power[0] ? 'pwr.SS-4.essential' : 'pwr.SS-3.essential') : undefined)); ctx.set('load.reefer', s.plugs - off);
+  const air = ctx.num('env.temp', 28), power = [0, 1, 2].map((k) => ctx.flag(`pwr.${subOfReefer(k)}.essential`, true)); const wet = [0, 1, 2].map((c) => ctx.num(`flood.${c}`) > 0), soak = wet.includes(true) ? ctx.causeOf(`flood.${wet.indexOf(true)}`) : undefined; let hot = 0, off = 0;
+  for (const id in s.boxes) { const b = s.boxes[id]!; if (b.type !== 'reefer') continue; const on = b.at[0] === 'ship' || (b.at[0] === 'yard' && power[b.at[1] % 3] && !wet[b.at[1] % 3] && !ctx.fault('reefer.power', `BLK-F${(b.at[1] % 3) + 1}`)); const set = b.set!; let T = b.temp!; if (on) { T += clamp(set + 0.2 - T, -dt * 0.00022, dt * 0.00022); b.off = 0; } else { T += ((air - T) * dt) / (150 * HOUR); b.off = (b.off ?? 0) + dt; if (b.at[0] === 'yard') off++; } b.temp = T; b.hot = T > set + LIMITS.unplugged; if (b.hot && b.at[0] === 'yard') hot++; }
+  ctx.point('YRD.RFOFF', off, 'good', soak ?? ctx.faultEvent('reefer.power', 'BLK-F1') ?? ctx.faultEvent('reefer.power', 'BLK-F2') ?? ctx.faultEvent('reefer.power', 'BLK-F3') ?? (power.includes(false) ? ctx.causeOf(power[0] ? 'pwr.SS-4.essential' : 'pwr.SS-3.essential') : undefined)); ctx.point('YRD.RFHOT', hot, 'good', soak ?? ctx.faultEvent('reefer.power', 'BLK-F1') ?? ctx.faultEvent('reefer.power', 'BLK-F2') ?? ctx.faultEvent('reefer.power', 'BLK-F3') ?? (power.includes(false) ? ctx.causeOf(power[0] ? 'pwr.SS-4.essential' : 'pwr.SS-3.essential') : undefined)); ctx.set('load.reefer', s.plugs - off);
 }
 const CREW = 2400;
 export const yard: Module<TerminalState> = {
@@ -97,7 +98,7 @@ export const yard: Module<TerminalState> = {
     const r = ctx.rng('yard'), s: TerminalState = {
       boxes: {}, next: 200000 + r.int(0, 5000), teu: 0, plugs: 0, ships: {}, books: {}, cranes: makeCranes(), veh: [], nodes: {}, ask: {}, nextVeh: 101, trains: [], nextTrain: 1, crossing: { closed: false, until: 0, closes: 0 },
       gate: { open: 6, out: 6, quota: 110, extended: false, hour: -1, plan: [], carry: 0, visits: [], lanes: Array.from({ length: GATE.entry.n + GATE.exit.n }, () => ({ veh: null, done: 0 })), staff: 6, turned: 0 },
-      rail: { priority: true }, customs: { auto: true, seen: 0 }, leak: null, stuck: 0, warm: 0, track: null, log: { start: 0, inShip: 0, outShip: 0, inTruck: 0, outTruck: 0, inTrain: 0, outTrain: 0, lifts: 0, shifts: 0, quay: 0, twins: 0, shut: 0, loops: 0, maxWait: 0, waved: 0 },
+      rail: { priority: true }, customs: { auto: true, seen: 0 }, shut: [], leak: null, stuck: 0, warm: 0, track: null, log: { start: 0, inShip: 0, outShip: 0, inTruck: 0, outTruck: 0, inTrain: 0, outTrain: 0, lifts: 0, shifts: 0, quay: 0, twins: 0, shut: 0, loops: 0, maxWait: 0, waved: 0 },
     };
     for (let i = 0; i < VEHICLE.tractors; i++) { const l = i % PARK.lanes, n = Math.floor(i / PARK.lanes), v = vehicle(`TT-${i + 1}`, 'tractor', PARK.x(l), parkY(n)); v.stop = { k: 'park', lane: l }; v.way = [[v.x, v.y], [v.x, PARK.head]]; if (n === 0) { v.way = [[v.x, v.y + 1], [v.x, PARK.head]]; v.s = 1; v.here = true; } s.veh.push(v); }
     books(ctx, s); firstYard(ctx, s); const now = ctx.time;
@@ -107,7 +108,7 @@ export const yard: Module<TerminalState> = {
   step(ctx, s) {
     const now = ctx.time;
     if (now % HOUR === 0) { books(ctx, s); planTrains(ctx, s); planTrucks(ctx, s); s.gate.visits = s.gate.visits.filter((v) => v[0] > now - 2 * HOUR); for (const c of s.cranes) c.moves = c.moves.filter((t) => t > now - HOUR); }
-    if (now % 10 === 0) shipsStep(ctx, s); if (now % 30 === 0) { assign(ctx, s); leakStep(ctx, s); }
+    if (now % 10 === 0) shipsStep(ctx, s); if (now % 30 === 0) { assign(ctx, s); leakStep(ctx, s); closed(ctx, s); }
     const tide = ctx.num('env.tide'); const serve = (v: TerminalState['veh'][number]) => { v.served = true; };
     for (const c of s.cranes) if (c.kind === 'sts') stepSts(ctx, s, c, tide, serve, serve); else stepGantry(ctx, s, c, serve);
     if (now % 30 === 0) for (const c of s.cranes) if (c.kind === 'sts' && !c.lift && (!c.call || c.state === 'blocked')) for (const v of s.veh) if (v.here && v.stop.k === 'quay' && v.stop.crane === c.row && now - v.since > 60) { if (onLane(v)) v.why = 'noslot'; v.served = true; } // other cranes can use them
@@ -154,7 +155,12 @@ export const yard: Module<TerminalState> = {
   upcoming(ctx, s): Upcoming[] { const t = s.trains.filter((q) => q.phase === 'due').sort((a, b) => a.due - b.due)[0]; void ctx; return t ? [{ at: t.due, kind: 'train', asset: t.id, label: t.id }] : []; },
   view: (ctx, s) => view(ctx, s),
 };
-function leakStep(ctx: Ctx, s: TerminalState) { const f = ctx.fault('dg.leak', 'BLK-H1'); if (f && !s.leak) s.leak = { since: ctx.time, team: 0, done: false }; if (!f && s.leak) s.leak = null; if (s.leak?.team && !s.leak.done && ctx.time > s.leak.team + CREW) { s.leak.done = true; ctx.emit('leak.done', 'BLK-H1', {}, ctx.faultEvent('dg.leak', 'BLK-H1')); } }
+/** A leak closes the blocks around it. Water on the ground closes a column of blocks for the machines. */
+function closed(ctx: Ctx, s: TerminalState) {
+  const l: number[] = ctx.flag('safe.dg') ? [18, 21] : []; for (const c of [0, 1, 2]) if (ctx.num(`flood.${c}`) > (s.shut.includes(c) ? RAIN.stop * 0.6 : RAIN.stop)) for (let r = 0; r < 8; r++) l.push(r * 3 + c); if (l.join() !== s.shut.join()) { ctx.emit(l.length ? 'yard.shut' : 'yard.open', 'YARD', { n: new Set(l).size }, ctx.causeOf('safe.dg') ?? ctx.causeOf('flood.0') ?? ctx.causeOf('flood.1') ?? ctx.causeOf('flood.2')); s.shut = [...new Set(l)]; }
+  ctx.set('safe.moving.Z-DG', s.cranes.some((c) => c.kind === 'rtg' && c.lift && (c.row === 6 || c.row === 7) && c.x < 262)); const id = ctx.get('safe.ship'); ctx.set('safe.moving.Z-SHIP', !!id && s.cranes.some((c) => c.kind === 'sts' && c.call === id && c.lift));
+}
+function leakStep(ctx: Ctx, s: TerminalState) { const f = ctx.fault('dg.leak', 'BLK-H1'); if (f && !s.leak) s.leak = { since: ctx.time, team: 0, done: false }; if (!f && s.leak) s.leak = null; if (s.leak && !s.leak.team && ctx.flag('safe.dgTeam')) s.leak.team = ctx.time; if (s.leak?.team && !s.leak.done && ctx.time > s.leak.team + CREW) { s.leak.done = true; ctx.emit('leak.done', 'BLK-H1', {}, ctx.faultEvent('dg.leak', 'BLK-H1')); } }
 
 /** Writes down each new place of the container that somebody follows. */
 function follow(ctx: Ctx, s: TerminalState) {
@@ -164,7 +170,7 @@ function follow(ctx: Ctx, s: TerminalState) {
 const rate = (c: Crane, now: number) => c.moves.reduce((a, t) => a + (t > now - HOUR ? 1 : 0), 0);
 function publish(ctx: Ctx, s: TerminalState) {
   const now = ctx.time, wind = ctx.causeOf('env.cause'); let n = 0, sum = 0; const sts = s.cranes.filter((c) => c.kind === 'sts');
-  for (const c of sts) { const m = rate(c, now); if (c.call) { n++; sum += m; } ctx.point(`${c.id}.MPH`, m); ctx.point(`${c.id}.STATE`, 'crane.' + c.state, 'good', ctx.faultEvent('sts.trip', c.id) ?? ctx.faultEvent('sts.spreader', c.id) ?? (c.state === 'wind' ? wind : c.state === 'power' ? ctx.causeOf(`pwr.${subOfCrane('sts', c.row + 1, c.row)}.normal`) : undefined)); ctx.point(`${c.id}.LOAD`, c.boxes.length && c.phase >= 4 ? c.boxes.reduce((a, id) => a + (s.boxes[id]?.weight ?? 0), 11) : c.lift?.kind === 'open' || c.lift?.kind === 'close' ? 24 : 0); }
+  for (const c of sts) { const m = rate(c, now); if (c.call) { n++; sum += m; } ctx.point(`${c.id}.MPH`, m); ctx.point(`${c.id}.STATE`, 'crane.' + c.state, 'good', ctx.faultEvent('sts.trip', c.id) ?? ctx.faultEvent('sts.spreader', c.id) ?? ctx.faultEvent('crane.fail', c.id) ?? (c.state === 'wind' ? wind : c.state === 'power' ? ctx.causeOf(`pwr.${subOfCrane('sts', c.row + 1, c.row)}.normal`) : undefined)); ctx.point(`${c.id}.LOAD`, c.boxes.length && c.phase >= 4 ? c.boxes.reduce((a, id) => a + (s.boxes[id]?.weight ?? 0), 11) : c.lift?.kind === 'open' || c.lift?.kind === 'close' ? 24 : 0); }
   const tr = s.veh.filter((v) => v.k === 'tractor'), tk = s.veh.filter((v) => v.k === 'truck'), rtg = s.cranes.filter((c) => c.kind === 'rtg'), ships = Object.values(s.ships).filter((w) => w.ready), queue = tk.filter((v) => v.stop.k === 'wait' && v.v < 1.5 && v.x < 3000 && v.x > -2500).length + s.gate.plan.filter((e) => e.at < now).length, seen = s.gate.visits.filter((v) => v[0] > now - HOUR), worst = ships.length ? ships.reduce((a, w) => (w.gm < a.gm ? w : a)) : null;
   ctx.point('CT.CRANES', n); ctx.point('CT.RATE', n ? sum / n : 0, 'good', wind); ctx.point('CT.TRACT', tr.filter((v) => v.job !== 'idle').length); ctx.point('CT.TWAIT', tr.filter((v) => v.job !== 'idle' && v.here).length); ctx.point('CT.GM', worst ? worst.gm : 9.9); ctx.point('CT.LIST', ships.length ? Math.max(...ships.map((w) => Math.abs(w.heel))) : 0); ctx.point('CT.LEFT', ships.reduce((a, w) => a + w.nDis + w.nLoad - w.did - w.loaded, 0));
   ctx.point('YRD.TEU', s.teu); ctx.point('YRD.DENS', (s.teu / CAPACITY) * 100); ctx.point('YRD.PLUGS', s.plugs); ctx.point('YRD.RTG', (rtg.filter((c) => c.veh || c.lift).length / rtg.length) * 100); ctx.point('YRD.RATE', rtg.reduce((a, c) => a + rate(c, now), 0)); ctx.point('YRD.SHIFT', s.log.lifts ? (s.log.shifts / s.log.lifts) * 100 : 0); ctx.point('YRD.LEAK', !!s.leak && !s.leak.done, 'good', ctx.faultEvent('dg.leak', 'BLK-H1'));
@@ -185,7 +191,7 @@ function view(ctx: Ctx, s: TerminalState) {
     veh: s.veh.map((v) => ({ id: v.id, k: v.k, x: r2(v.x), y: r2(v.y), h: r3(v.h), body: body(v), v: r1(v.v), load: v.load, job: v.job, stop: v.stop.k, crane: v.crane, why: v.why, here: v.here, to: v.stop.k === 'strip' ? v.stop.strip : -1 })),
     ships: Object.values(s.ships).map((w) => ({ call: w.call, ship: w.ship, kind: w.kind, x: w.x, ready: w.ready, nDis: w.nDis, nLoad: w.nLoad, did: w.did, loaded: w.loaded, T: r2(w.T), gm: r2(w.gm), gmEnd: r2(w.gmEnd), heel: r2(w.heel), trim: r2(w.trim), order: w.order, stopped: w.stopped, left: w.left.length, covers: w.covers, open: w.bays.filter((q) => q.opened > q.closed).map((q) => q.b), begun: w.begun, bays: w.bays.map((q) => ({ b: q.b, n: q.n, dis: q.dis.length, load: q.load.length, crane: q.crane, done: q.done })), end: ends(callsOf(ctx).calls.find((c) => c.id === w.call)!, now), stowed: w.did * 7919 + w.loaded })),
     trains: s.trains.filter((t) => t.phase !== 'gone').map((t) => ({ id: t.id, track: t.track, x: r2(t.x), phase: t.phase, due: t.due, leave: t.leave, bring: t.bring.length, had: t.taken, take: t.take.length, put: t.put, loco: r1(t.loco), late: Math.round(t.late / 60), n: t.cells.length })),
-    crossing: s.crossing.closed, gate: { open: s.gate.open, out: s.gate.out, quota: s.gate.quota, extended: s.gate.extended, plan: s.gate.plan.length, carry: s.gate.carry, lanes: s.gate.lanes.map((l) => l.veh), hour: hourOf(now) }, rail: s.rail, leak: s.leak, log: s.log, track: s.track, reefers: ctx.flag('pwr.SS-3.essential', true) && ctx.flag('pwr.SS-4.essential', true), count: Object.keys(s.boxes).length,
+    crossing: s.crossing.closed, gate: { open: s.gate.open, out: s.gate.out, quota: s.gate.quota, extended: s.gate.extended, plan: s.gate.plan.length, carry: s.gate.carry, lanes: s.gate.lanes.map((l) => l.veh), hour: hourOf(now) }, rail: s.rail, shut: s.shut, leak: s.leak, log: s.log, track: s.track, reefers: ctx.flag('pwr.SS-3.essential', true) && ctx.flag('pwr.SS-4.essential', true), count: Object.keys(s.boxes).length,
   };
 }
 export type YardView = ReturnType<typeof view>;

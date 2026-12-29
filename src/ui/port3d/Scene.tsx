@@ -77,7 +77,7 @@ function Port({ quality, start }: { quality: Quality3; start: Cam }) {
   return orbit ? <CameraControls ref={controls} makeDefault minDistance={5} maxDistance={16000} maxPolarAngle={Math.PI * 0.495} dollyToCursor smoothTime={0.28} draggingSmoothTime={0.09} /> : null;
 }
 /** Things that never stay in one place, so their place comes from the drawing. */
-export const moving = (id: string) => /^(BOX|STS|RTG|RMG|TT|TRK|TRN|UNL|MHC|BARGE|GTR|GT|LT|FT|CC|BUS|SHIP|TUG|PILOT)-/.test(id);
+export const moving = (id: string) => /^(BOX|STS|RTG|RMG|TT|TRK|TRN|UNL|MHC|BARGE|GTR|GT|LT|FT|CC|BUS|SHIP|TUG|PILOT|FIRE|FOAM|MED|HAZ|RESCUE|PATROL|GUARD|CITY|OSR|DRG)-/.test(id);
 export const isShip = (id: string) => /^(SHIP|TUG|PILOT)-\d+$/.test(id);
 export const defaultCam = (id = 'port'): Cam => { const v = VIEWPOINTS.find((q) => q.id === id) ?? VIEWPOINTS[0]!; return [...v.from, ...v.to]; };
 const CAST = { x: 0, y: 0 };

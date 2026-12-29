@@ -4,6 +4,7 @@ import { BERTHS, STS } from './site';
 import { LIMITS } from './terminal';
 import { PARAMS } from './params';
 import { BULK, CRUISE, LIQUID, RORO } from './terminals';
+import { DRAINS, RAIN, SEWAGE, WORKS, ZONES, DREDGE } from './safety';
 import { POWER, SHORE, SS } from './power';
 
 /** Short form for one point: id, text key, unit, kind, digits. */
@@ -68,6 +69,17 @@ const POINTS: PointDef[] = [
   ...points('cruise', 'RAMP-1', [['RO.SLOPE', 'rampSlope', '%', 'AI', 1], ['RO.RAMP', 'rampState', '', 'AV', 0, { trend: false }]], 'RORO-SYS'),
   ...points('cruise', 'CRUISET', [['CRU.WAIT', 'paxWait', 'min', 'AV', 0, CALC], ['CRU.QOUT', 'queueOut', '', 'AV', 0, CALC], ['CRU.QIN', 'queueIn', '', 'AV', 0, CALC], ['CRU.KERB', 'kerb', '', 'AV', 0, CALC], ['CRU.BAGS', 'bags', '', 'AV', 0, CALC], ['CRU.OFF', 'paxLeft', '', 'AV', 0, CALC], ['CRU.ON', 'paxOn', '', 'AV', 0, CALC], ['CRU.ANGLE', 'gangwaySlope', '%', 'AI', 1], ['CRU.OPEN', 'gangwayState', '', 'AV', 0, { trend: false }], ['CRU.ERR', 'balancePax', '', 'AV', 0, CALC]], 'PAX-SYS'),
   ...points('services', 'SERVICES', [['SVC.OPEN', 'orders', '', 'AV', 0, CALC], ['SVC.TANK', 'dirtyTank', 'm³', 'AI', 0]], 'SVC-SYS'), ...points('services', 'BARGE-1', [['SVC.BARGE', 'bargeState', '', 'AV', 0, { trend: false }], ['SVC.FLOW', 'bunkerFlow', 't/h', 'AI', 0], ['SVC.SPILL', 'fuelSpilled', 'l', 'AV', 0, CALC], ['SVC.STOP', 'bunkerStop', '', 'DI', 0, { labels: YES }]], 'SVC-SYS'),
+  ...points('fire', 'FP', [['FIR.BAR', 'fireBar', 'bar', 'AI', 1], ['FIR.FLOW', 'fireFlow', 'l/min', 'AI', 0], ['FIR.FOAM', 'foamStock', 'm³', 'AI', 1], ['FIR.READY', 'teamsReady', '', 'AV', 0, CALC], ['FIR.INC', 'incidents', '', 'AV', 0, CALC], ['FIR.FIRE', 'fireSeen', '', 'DI', 0, { labels: YES }], ['FIR.SIZE', 'fireSize', '%', 'AV', 0, CALC], ['FIR.HEAT', 'tankHeat', '%', 'AV', 0, CALC], ['FIR.HURT', 'peopleInDanger', '', 'DI', 0, { labels: YES }]], 'FIRE-SYS'),
+  ...points('fire', 'FP-E', [['FIR.E', 'running', '', 'DI', 0]], 'FIRE-SYS'), ...points('fire', 'FP-D', [['FIR.D', 'running', '', 'DI', 0]], 'FIRE-SYS'), ...ZONES.flatMap((z) => points('fire', z.id, [[`${z.id}.STATE`, 'zoneState', '', 'AV', 0, { trend: false }]], 'FIRE-SYS')),
+  ...points('spill', 'OIL', [['OIL.FLOAT', 'oilFloat', 'm³', 'AV', 2, CALC], ['OIL.AREA', 'oilArea', 'ha', 'AV', 1, CALC], ['OIL.AIR', 'oilAir', 'm³', 'AV', 2, CALC], ['OIL.GOT', 'oilGot', 'm³', 'AV', 2, CALC], ['OIL.SHORE', 'oilShore', 'm³', 'AV', 2, CALC], ['OIL.SEEN', 'oilSeen', '', 'DI', 0, { labels: YES }], ['OIL.REEDS', 'oilReeds', 'l', 'AV', 0, CALC], ['OIL.INTAKE', 'oilIntake', 'l', 'AV', 0, CALC], ['OIL.BOOMS', 'boomsUp', '', 'AV', 0, CALC], ['OIL.ERR', 'balance', 'm³', 'AV', 3, CALC]], 'FIRE-SYS'),
+  ...DRAINS.flatMap((d) => points('drains', d.id, [[`${d.id}.LEVEL`, 'drainLevel', 'm', 'AI', 2], [`${d.id}.STAND`, 'standing', 'cm', 'AI', 0], [`${d.id}.GATE`, 'gateOpen', '%', 'AI', 0], [`${d.id}.PUMP`, 'running', '', 'DI', 0]], 'PLC-DRN')),
+  ...points('drains', 'SEP', [['DRN.OUT', 'drainOut', 'm³/h', 'AV', 0, CALC], ['DRN.OIL', 'oilInWater', 'mg/l', 'AI', 1], ['DRN.FIRST', 'firstFlush', 'm³', 'AI', 0], ['DRN.ERR', 'balance', 'm³', 'AV', 2, CALC]], 'PLC-DRN'),
+  ...points('drains', 'STP', [['STP.O2', 'oxygen', 'mg/l', 'AI', 1], ['STP.AIR', 'blower', '%', 'AO', 0], ['STP.NH4', 'ammonium', 'mg/l', 'AI', 1], ['STP.LEVEL', 'sewageLevel', '%', 'AI', 0], ['STP.REUSE', 'reuse', 'm³', 'AI', 0]], 'PLC-DRN'),
+  ...points('channel', 'DRG-1', [['DRG.STATE', 'dredger', '', 'AV', 0, { trend: false }], ['DRG.LOAD', 'hopperLoad', 'm³', 'AI', 0], ['DRG.TURB', 'turbidity', 'NTU', 'AI', 0]], 'VTS-SYS'),
+  ...points('channel', 'QUAY', [['QUAY.SCOUR', 'scour', 'm', 'AI', 2], ['QUAY.CP', 'potential', 'mV', 'AI', 0], ['QUAY.RAIL', 'railShift', 'mm', 'AI', 1]], 'VTS-SYS'), ...points('channel', 'BW', [['BW.OVER', 'overtop', 'l/s·m', 'AV', 1, CALC], ['BW.COND', 'wallCondition', '%', 'AV', 0, CALC]], 'VTS-SYS'),
+  ...points('security', 'PORT', [['SEC.LEVEL', 'secLevel', '', 'AV', 0], ['SEC.OPEN', 'secOpen', '', 'AV', 0, CALC], ['SEC.STAFF', 'guards', '', 'AV', 0], ['SEC.CRAFT', 'unknownCraft', '', 'AV', 0, CALC], ['SEC.CAMS', 'camerasUp', '', 'AV', 0, CALC], ['SEC.DOOR', 'doorEvent', '', 'DI', 0, { labels: YES }], ['SEC.FENCE', 'fenceEvent', '', 'DI', 0, { labels: YES }], ['SEC.ITEM', 'itemEvent', '', 'DI', 0, { labels: YES }], ['SEC.SEAL', 'sealEvent', '', 'DI', 0, { labels: YES }]], 'SEC-SYS'),
+  ...points('fire', 'PLAN', [['PLAN.STATE', 'planState', '', 'AV', 0, { ...CALC, trend: false }], ['PLAN.READY', 'planReady', '%', 'AV', 0, CALC], ['PLAN.HIT', 'stormDamage', '', 'AV', 0, CALC], ['PLAN.WAVE', 'waveWarning', '', 'DI', 0, { labels: YES }]], 'FIRE-SYS'),
+  ...points('nature', 'AIR', [['AIR.NO2', 'no2', 'µg/m³', 'AI', 0, { staleAfter: 200 }], ['AIR.DUST', 'pm10', 'µg/m³', 'AI', 0, { staleAfter: 200 }], ['AIR.NOISE', 'noise', 'dB', 'AI', 0, { staleAfter: 200 }]], 'ENV-SYS'), ...points('nature', 'SEAW', [['SEAW.OXY', 'seaOxygen', 'mg/l', 'AI', 1, { staleAfter: 200 }], ['SEAW.TURB', 'turbidity', 'NTU', 'AI', 0, { staleAfter: 200 }], ['BIRDS', 'birds', '', 'AV', 0, { staleAfter: 200 }]], 'ENV-SYS'),
 ];
 const ALARMS: AlarmDef[] = [
   alarm('BLK-TRIP', 'bulk', 'BULK', 2, 'BLK.STATE', 'is', 'line.trip', 2), ...[1, 2, 3].flatMap((n) => [alarm(`BELT-${n}-TRIP`, 'bulk', `BELT-${n}`, 3, `BELT-${n}.STATE`, 'is', 'belt.trip', 2, 0, 'BLK-TRIP'), alarm(`BELT-${n}-HOT`, 'bulk', `BELT-${n}`, 2, `BELT-${n}.TEMP`, 'above', BULK.bearing.alarm, 10, 4)]),
@@ -98,10 +110,18 @@ const ALARMS: AlarmDef[] = [
   alarm('YRD-LEAK', 'yard', 'BLK-H1', 1, 'YRD.LEAK', 'is', true, 5), alarm('YRD-RFOFF', 'yard', 'YARD', 2, 'YRD.RFOFF', 'above', 0.5, 300), alarm('YRD-RFHOT', 'yard', 'YARD', 1, 'YRD.RFHOT', 'above', 0.5, 60),
   alarm('GATE-QUEUE', 'gate', 'GATEHOUSE', 3, 'GATE.QUEUE', 'above', 60, 900, 15), alarm('RAIL-LATE', 'gate', 'RAIL', 3, 'RAIL.LATE', 'above', 30, 60, 5), alarm('CUS-DOWN', 'gate', 'CUSTOMS', 2, 'CUS.UP', 'is', false, 30),
   alarm('WTR-PRESS-L', 'water', 'WTR', 2, 'WTR.PRESS', 'below', 3.2, 20, 0.4),
+  alarm('FIR-INC', 'fire', 'FP', 1, 'FIR.FIRE', 'is', true, 0), alarm('FIR-HURT', 'fire', 'FP', 1, 'FIR.HURT', 'is', true, 0), alarm('FIR-BAR', 'fire', 'FP', 1, 'FIR.BAR', 'below', 6, 15, 0.5), alarm('FIR-FOAM', 'fire', 'FP', 2, 'FIR.FOAM', 'below', 4, 5, 0.5), alarm('FIR-HEAT', 'fire', 'TK-2', 1, 'FIR.HEAT', 'above', 40, 5, 10),
+  ...ZONES.flatMap((z) => [alarm(`${z.id}-ALM`, 'fire', z.id, 1, `${z.id}.STATE`, 'is', 'zone.alarm', 0), alarm(`${z.id}-BAD`, 'fire', z.id, 3, `${z.id}.STATE`, 'is', 'zone.fault', 5)]),
+  alarm('OIL-SEEN', 'spill', 'OIL', 1, 'OIL.SEEN', 'is', true, 0), alarm('OIL-REEDS', 'spill', 'REEDS', 1, 'OIL.REEDS', 'above', 20, 10), alarm('OIL-INTAKE', 'spill', 'INTAKE', 1, 'OIL.INTAKE', 'above', 20, 10),
+  ...DRAINS.map((d) => alarm(`${d.id}-FLOOD`, 'drains', d.id, 2, `${d.id}.STAND`, 'above', RAIN.socket * 100, 30, 3)), alarm('DRN-OIL', 'drains', 'SEP', 2, 'DRN.OIL', 'above', RAIN.limit, 60, 1), alarm('STP-O2', 'drains', 'STP', 3, 'STP.O2', 'below', SEWAGE.oxygen / 2, 600, 0.3), alarm('STP-FULL', 'drains', 'STP', 2, 'STP.LEVEL', 'above', 85, 60, 4),
+  alarm('DRG-TURB', 'channel', 'DRG-1', 3, 'DRG.TURB', 'above', DREDGE.turbid.limit, 60, 10), alarm('QUAY-SCOUR', 'channel', 'QUAY', 3, 'QUAY.SCOUR', 'above', WORKS.scour.warn, 300, 0.1), alarm('QUAY-CP', 'channel', 'QUAY', 3, 'QUAY.CP', 'above', WORKS.cp.good * 1000 + 50, 600, 20), alarm('QUAY-RAIL', 'channel', 'CT', 2, 'QUAY.RAIL', 'above', WORKS.rail.warn, 60, 1), alarm('BW-OVER', 'channel', 'BW', 3, 'BW.OVER', 'above', 10, 300, 3),
+  alarm('SEC-DOOR', 'security', 'PORT', 2, 'SEC.DOOR', 'is', true, 0), alarm('SEC-FENCE', 'security', 'PORT', 2, 'SEC.FENCE', 'is', true, 0), alarm('SEC-ITEM', 'security', 'CRUISET', 1, 'SEC.ITEM', 'is', true, 0), alarm('SEC-SEAL', 'security', 'GATEHOUSE', 3, 'SEC.SEAL', 'is', true, 0), alarm('SEC-CRAFT', 'security', 'PORT', 2, 'SEC.CRAFT', 'above', 0.5, 5), alarm('SEC-CAMS', 'security', 'PORT', 3, 'SEC.CAMS', 'below', 7.5, 10, 0.4),
+  alarm('PLAN-WAVE', 'fire', 'PLAN', 1, 'PLAN.WAVE', 'is', true, 0), alarm('PLAN-STORM', 'fire', 'PLAN', 2, 'PLAN.STATE', 'is', 'plan.near', 0), alarm('AIR-NO2', 'nature', 'AIR', 4, 'AIR.NO2', 'above', 60, 1800, 8), alarm('AIR-DUST', 'nature', 'AIR', 3, 'AIR.DUST', 'above', 80, 600, 8), alarm('SEAW-OXY', 'nature', 'SEAW', 3, 'SEAW.OXY', 'below', 4.5, 600, 0.3),
 ];
 const LOOPS: LoopDef[] = [
   { id: 'WTR.PC', name: 'waterPressure', system: 'water', asset: 'WTR', controller: 'PLC-WTR', pv: 'WTR.PRESS', unit: 'bar', sp: PARAMS.water.sp, min: 2, max: 6.5, outMin: 0, outMax: 100, kp: 6, ti: 9, direct: false, start: 84 },
   { id: 'WTR.LC', name: 'waterLevel', system: 'water', asset: 'WTR', controller: 'PLC-WTR', pv: 'WTR.LEVEL', unit: '%', sp: PARAMS.water.levelSp, min: 20, max: 92, outMin: 0, outMax: 100, kp: 14, ti: 1800, direct: false, start: 22 },
+  { id: 'STP.DO', name: 'sewageOxygen', system: 'drains', asset: 'STP', controller: 'PLC-DRN', pv: 'STP.O2', unit: 'mg/l', sp: SEWAGE.oxygen, min: 0.5, max: 5, outMin: 0, outMax: 100, kp: 9, ti: 900, direct: false, start: 45 },
 ];
 const FAULTS: FaultDef[] = [
   ...['BUOY-G7', 'BUOY-R12'].map((target) => ({ type: 'buoy.dark', target, system: 'sea', severity: false })), { type: 'buoy.adrift', target: 'BUOY-G9', system: 'sea', severity: false },
@@ -119,16 +139,23 @@ const phase6: [string, string, string[]][] = [
   ['cruise', 'ramp.fail', ['RAMP-1']], ['cruise', 'ev.hot', ['CARYARD']], ['cruise', 'gangway.out', ['GW-1', 'GW-2']], ['cruise', 'passport.down', ['CRUISET']], ['cruise', 'bag.belt', ['CRUISET']], ['services', 'hose.leak', ['BARGE-1']],
 ];
 FAULTS.push(...phase6.flatMap(([system, type, l]) => l.map((target) => ({ type, target, system, severity: false }))));
+const phase7: [string, string, string[]][] = [
+  ['fire', 'tank.fire', ['TK-3']], ['fire', 'ship.fire', ['CT']], ['fire', 'shed.fire', ['WAREHOUSE']], ['fire', 'smoke.seen', ['Z-STORE', 'Z-CRUISE', 'Z-POC', 'Z-SSM']], ['fire', 'man.over', ['CT']], ['fire', 'crane.fail', ['STS-6']], ['fire', 'detector.out', ['Z-TANK', 'Z-WARE']], ['fire', 'foam.out', ['TK-3']], ['fire', 'sprinkler.shut', ['WAREHOUSE']], ['fire', 'firepump.out', ['FP-E', 'FP-D']], ['fire', 'wave.warn', ['SEA']],
+  ['spill', 'hull.leak', ['JETTY']], ['spill', 'ship.collision', ['CHANNEL']], ['drains', 'outfall.stuck', DRAINS.map((d) => d.id)], ['drains', 'drain.pump', DRAINS.map((d) => d.id)], ['drains', 'separator.full', ['SEP']], ['drains', 'blower.out', ['STP']],
+  ['security', 'door.forced', ['DOOR-3']], ['security', 'fence.alarm', ['FENCE-2']], ['security', 'craft.unknown', ['BASIN']], ['security', 'seal.missing', ['GATEHOUSE']], ['security', 'item.left', ['CRUISET']], ['security', 'camera.out', ['CAM-4']],
+  ['channel', 'cp.out', ['QUAY']], ['channel', 'rail.move', ['CT']], ['channel', 'scour.deep', ['CT', 'BULK']],
+];
+FAULTS.push(...phase7.flatMap(([system, type, l]) => l.map((target) => ({ type, target, system, severity: false }))));
 const powerFaults: [string, string[]][] = [['grid.fail', ['GRID']], ['grid.lost', ['HV-A', 'HV-B']], ['tx.trip', ['TX-1', 'TX-2']], ['cable.fault', ['CAB-2', 'CAB-3', 'CAB-6']], ['gen.fail', ['GEN-1', 'GEN-2']], ['sp.bond', ['SP-C', 'SP-P']], ['ups.fail', ['UPS']]];
 FAULTS.push(...powerFaults.flatMap(([type, l]) => l.map((target) => ({ type, target, system: 'power', severity: false }))));
-const see = ['alarm.comment'], NEW = ['bulk.*', 'cargo.*', 'liquid.*', 'roro.*', 'cruise.*', 'services.*'];
+const see = ['alarm.comment'], NEW = ['bulk.*', 'cargo.*', 'liquid.*', 'roro.*', 'cruise.*', 'services.*'], P7 = ['safety.*', 'spill.*', 'drains.*', 'security.*', 'dredge.*', 'plan.*'];
 export const ROLES: Record<Role, string[]> = {
   administrator: ['*'],
-  duty: ['alarm.*', 'loop.*', 'weather.*', 'fault.*', 'water.*', 'calls.*', 'yard.*', 'power.*', ...NEW],
-  vts: ['alarm.*', 'calls.*', 'yard.track'],
+  duty: ['alarm.*', 'loop.*', 'weather.*', 'fault.*', 'water.*', 'calls.*', 'yard.*', 'power.*', ...NEW, ...P7],
+  vts: ['alarm.*', 'calls.*', 'yard.track', 'dredge.*', 'spill.boom', 'spill.skim', 'plan.wave', 'safety.ring'],
   planner: ['alarm.ack', 'calls.move', 'calls.unpin', 'calls.jit', 'calls.hold', 'calls.work', 'yard.order', 'yard.move', 'yard.lanes', 'yard.quota', 'yard.hours', 'yard.train', 'yard.weigh', 'yard.release', 'yard.track', 'cargo.*', 'roro.*', 'cruise.*', 'services.*', 'bulk.dest', 'bulk.from', 'liquid.tank', ...see],
-  engineer: ['alarm.*', 'loop.*', 'water.*', 'fault.*', 'power.*', 'yard.crane', 'yard.recover', 'yard.track', 'bulk.*', 'cargo.*', 'liquid.*'],
-  safety: ['alarm.*', 'fault.*', 'power.*', 'yard.crane', 'yard.recover', 'yard.leak', 'yard.track', 'bulk.cord', 'bulk.hatches', 'liquid.stop', 'liquid.hot', 'roro.isolate', 'cruise.apart', 'services.stop'],
+  engineer: ['alarm.*', 'loop.*', 'water.*', 'fault.*', 'power.*', 'yard.crane', 'yard.recover', 'yard.track', 'bulk.*', 'cargo.*', 'liquid.*', 'drains.*', 'dredge.*', 'safety.pump'],
+  safety: ['alarm.*', 'fault.*', 'power.*', 'yard.crane', 'yard.recover', 'yard.leak', 'yard.track', 'bulk.cord', 'bulk.hatches', 'liquid.stop', 'liquid.hot', 'roro.isolate', 'cruise.apart', 'services.stop', ...P7],
   student: ['*'],
   viewer: [],
 };

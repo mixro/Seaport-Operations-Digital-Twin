@@ -49,7 +49,7 @@ export function choose(s: TerminalState, b: Box, busy: (block: number) => number
   const g = grid(s), max = any ? T : TIERS[b.type], [first, more] = only !== undefined ? [[only], []] : blocksFor(b); let best: [number, number, number] | null = null, low = Infinity;
   for (const list of [first, more]) {
     for (const k of list) {
-      const x0 = STRIPS[k]!.x0, full = g.fill[k]! / (YARD.bays * W * max), load = busy(k) + Math.max(0, full - 0.5) * 14; if (busy(k) > 50 || (only === undefined && full > FULL)) continue;
+      const x0 = STRIPS[k]!.x0, full = g.fill[k]! / (YARD.bays * W * max), load = busy(k) + Math.max(0, full - 0.5) * 14; if ((only === undefined && s.shut.includes(k)) || busy(k) > 50 || (only === undefined && full > FULL)) continue;
       for (let p = 0; p < PAIRS; p++) { const px = x0 + (p * 2 + 1) * C.pitch; if (range && (px < range[0] || px > range[1])) continue; const extra = load * 3 + (jam?.(k, px) ?? 0) + (nearX !== undefined ? Math.abs(px - nearX) * 0.12 : 0) + (px < STRIPS[k]!.from + 48 ? 14 : 0) + (b.type === 'dg' ? Math.abs(p - (DG_CLASSES.indexOf(b.cls as '9') * 2.5 + 1)) * 2 : 0); if (extra === Infinity || extra - 5 >= low) continue; for (let r = 0; r < W; r++) {
         const f = F(k, p, r), mode = g.mode[f]!; if (mode && mode !== b.size) continue; if (avoid && k === avoid[0] && p === avoid[1] >> 1 && r === avoid[2]) continue;
         for (let h = 0; h < (b.size === 40 ? 1 : 2); h++) {

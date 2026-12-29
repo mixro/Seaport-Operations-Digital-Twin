@@ -55,7 +55,7 @@ function work(ctx: Ctx, s: CargoState) {
     let gone = c.done; for (const p of parcels) { const t = Math.min(gone, p.left); p.left -= t; gone -= t; } s.job = { ...freshJob(c, now), parcels }; s.plan = null; for (const k of s.cranes) { k.parcel = -1; k.checked = false; if (!k.load) k.step = 'idle'; }
   }
   const j = s.job, here = j ? alongsideNow(ctx, j.call) : undefined; if (j && !here && s.cranes.every((k) => !k.load)) { s.job = null; }
-  const hold = here?.wait === 'hold', wind = ctx.num('env.gust') > C.wind, rain = ctx.num('env.rain') > 1.5; let blocked = 0, noRoom = 0;
+  const fire = ctx.flag('safe.ware') || ctx.flag('plan.people'), hold = here?.wait === 'hold' || fire, wind = ctx.num('env.gust') > C.wind, rain = ctx.num('env.rain') > 1.5; let blocked = 0, noRoom = 0;
   s.cranes.forEach((k, i) => {
     const id = `MHC-${i + 1}`; if (ctx.fault('mhc.out', id)) { k.step = 'fault'; blocked++; return; } if (k.step === 'fault') k.step = k.load ? 'toStack' : 'idle';
     if (wind && !k.load) { k.step = 'wait'; blocked++; return; } if (k.step === 'wait') k.step = 'idle';
@@ -73,7 +73,7 @@ function work(ctx: Ctx, s: CargoState) {
     else if (k.step === 'toStack') { const [x, y] = slot(k.stack); if (reach(k, x, y, 2 + (s.stacks[k.stack]!.t / C.stack) * 5)) { k.step = 'set'; k.at = now; } }
     else if (k.step === 'set' && now - k.at >= C.kinds[k.goods!].cycle * 0.25) { const q = s.stacks[k.stack]!; q.goods = k.goods!; q.t += k.load; k.load = 0; k.step = 'idle'; k.goods = null; }
   });
-  if (j) { j.done = j.parcels.reduce((a, p) => a + p.total - p.left, 0); const out = s.cranes.every((_, i) => ctx.fault('mhc.out', `MHC-${i + 1}`)); j.stop = hold ? 'hold' : wind ? 'wind' : out ? 'cranes' : rain && blocked === 2 ? 'rain' : noRoom && noRoom + blocked === 2 ? 'store' : blocked === 2 ? 'cranes' : null; j.cause = j.stop === 'wind' || j.stop === 'rain' ? ctx.causeOf('env.cause') : out ? ctx.faultEvent('mhc.out', 'MHC-1') : undefined; if (j.work - j.done < 0.01 && s.cranes.every((k) => !k.load)) { j.done = j.work; j.stop = null; j.end = true; } }
+  if (j) { j.done = j.parcels.reduce((a, p) => a + p.total - p.left, 0); const out = s.cranes.every((_, i) => ctx.fault('mhc.out', `MHC-${i + 1}`)); j.stop = fire ? 'safety' : hold ? 'hold' : wind ? 'wind' : out ? 'cranes' : rain && blocked === 2 ? 'rain' : noRoom && noRoom + blocked === 2 ? 'store' : blocked === 2 ? 'cranes' : null; j.cause = fire ? ctx.causeOf('safe.ware') ?? ctx.causeOf('plan.people') : j.stop === 'wind' || j.stop === 'rain' ? ctx.causeOf('env.cause') : out ? ctx.faultEvent('mhc.out', 'MHC-1') : undefined; if (j.work - j.done < 0.01 && s.cranes.every((k) => !k.load)) { j.done = j.work; j.stop = null; j.end = true; } }
 }
 /** Fork-lifts drive along the front of the stacks and then into the gap beside one. */
 const lane = (f: Fork, x: number, y: number, go: (x: number, y: number) => boolean) => (Math.abs(f.x - x) < 0.1 ? go(x, y) : f.y > 60 && f.y < 62 ? go(x, 61) && false : go(f.x, 61) && false);
@@ -94,7 +94,7 @@ function trucks(ctx: Ctx, s: CargoState) {
 }
 function publish(ctx: Ctx, s: CargoState) {
   const e = ctx.faultEvent('mhc.out', 'MHC-1') ?? ctx.causeOf('env.cause'), pt = (id: string, v: number | boolean | string, c = e) => ctx.point(id, v, 'good', c); pt('GEN.STOCK', stock(s)); pt('GEN.LEFT', s.job ? s.job.work - s.job.done : 0); pt('GEN.RATE', rateOf(s)); pt('GEN.TRUCKS', s.lorries.length); pt('GEN.ERR', cargoError(s));
-  s.cranes.forEach((c, i) => { const id = `MHC-${i + 1}`, q = ctx.faultEvent('mhc.out', id) ?? ctx.faultEvent('sling.bad', id) ?? e; pt(`${id}.STATE`, 'mhc.' + c.step, q); pt(`${id}.LOAD`, c.load, q); pt(`${id}.USE`, (c.load / Math.max(1, capacity(c.r))) * 100, q); }); ctx.set('load.MP', s.job ? 160 : 60);
+  s.cranes.forEach((c, i) => { const id = `MHC-${i + 1}`, q = ctx.faultEvent('mhc.out', id) ?? ctx.faultEvent('sling.bad', id) ?? e; pt(`${id}.STATE`, 'mhc.' + c.step, q); pt(`${id}.LOAD`, c.load, q); pt(`${id}.USE`, (c.load / Math.max(1, capacity(c.r))) * 100, q); }); ctx.set('safe.moving.Z-WARE', !!s.cranes.find((c) => c.load > 0)); ctx.set('load.MP', s.job ? 160 : 60);
 }
 const rateOf = (s: CargoState) => (s.rate.length > 1 ? ((s.rate.at(-1)! - s.rate[0]!) / (s.rate.length - 1)) * 60 : 0);
 const r1 = (v: number) => Math.round(v * 10) / 10, r2 = (v: number) => Math.round(v * 100) / 100;

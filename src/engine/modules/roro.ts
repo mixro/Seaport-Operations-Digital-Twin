@@ -55,7 +55,7 @@ function ship(ctx: Ctx, s: RoroState) {
   const c = shipAt(ctx, 'car'), now = ctx.time, r = ctx.rng('roro'); if (c && s.job?.call !== c.id) { s.job = freshJob(c, now); s.lash = 60; s.ramp = c.done > c.work * 0.015 ? 1 : 0; }
   const j = s.job, here = j ? alongsideNow(ctx, j.call) : undefined; if (j && !here) { s.job = null; s.ramp = 0; for (const g of s.gangs) g.state = 'off'; return; } if (!j || !here) return;
   s.slope = ((ctx.num('env.tide') + R.ramp.sill - here.T - QUAY) / R.ramp.L) * 100; const steep = Math.abs(s.slope) > R.ramp.stop, bad = ctx.fault('ramp.fail', 'RAMP-1') > 0, wind = ctx.num('env.gust') > P.limits.craneStop, hold = here.wait === 'hold', full = s.n > R.cap - 10, onway = s.movers.filter((m) => m.way === 'yard' || m.way === 'back').length;
-  const done = j.done >= j.work, stop = hold || steep || bad || wind || full || done; if (!(done && !onway) && !bad) s.ramp = Math.min(1, s.ramp + 1 / 600); if (done && !onway) s.ramp = Math.max(0, s.ramp - 1 / 600);
+  const done = j.done >= j.work, fire = ctx.flag('safe.cars') || ctx.flag('plan.people'), stop = hold || fire || steep || bad || wind || full || done; if (!(done && !onway) && !bad) s.ramp = Math.min(1, s.ramp + 1 / 600); if (done && !onway) s.ramp = Math.max(0, s.ramp - 1 / 600);
   s.lash = Math.min(j.work - j.done, s.lash + (s.lashers * 100) / 3600);
   s.gangs.forEach((g, i) => {
     if (g.state === 'off') { if (i < s.gangsOn && !stop && s.ramp >= 1) { g.state = 'board'; g.at = now + i * 170; } return; }
@@ -63,7 +63,7 @@ function ship(ctx: Ctx, s: RoroState) {
     if (g.state === 'drive') { if (j.done >= j.work) g.want = g.sent; if (g.sent < g.want && now >= g.at && !steep && !bad) { const slot = freeSlot(s); if (slot < 0) { g.want = g.sent; return; } g.sent++; g.at = now + 9; s.lash--; j.done++; s.landed++; const m = mover('car', 'yard', slot, kind(r.next()), s, i); s.movers.push(m); g.home = slot; } if (g.sent >= g.want && !s.movers.some((m) => m.gang === i && m.way === 'yard')) { if (g.want === 0) { g.state = 'board'; g.at = now + 60; } else { g.state = 'back'; s.movers.push(mover('van', 'back', g.home, 0, s, i)); } } return; }
     if (!s.movers.some((m) => m.gang === i && m.k === 'van')) { g.state = 'board'; g.at = now + 45; }
   });
-  j.stop = hold ? 'hold' : bad || steep ? 'safety' : wind ? 'wind' : full ? 'store' : s.lash < 1 && s.lashers === 0 ? 'people' : null; j.cause = bad ? ctx.faultEvent('ramp.fail', 'RAMP-1') : ctx.causeOf('env.cause'); if (done && !onway && s.ramp <= 0) { j.stop = null; j.end = true; }
+  j.stop = hold ? 'hold' : bad || steep || fire ? 'safety' : wind ? 'wind' : full ? 'store' : s.lash < 1 && s.lashers === 0 ? 'people' : null; j.cause = fire ? ctx.causeOf('safe.cars') ?? ctx.causeOf('plan.people') : bad ? ctx.faultEvent('ramp.fail', 'RAMP-1') : ctx.causeOf('env.cause'); if (done && !onway && s.ramp <= 0) { j.stop = null; j.end = true; }
 }
 function traffic(ctx: Ctx, s: RoroState) {
   const far = (m: Mover) => m.len - m.s;
@@ -87,7 +87,7 @@ function front(s: RoroState, i: number) { const col = i - (i % R.yard.deep); for
 /** An electric car whose battery heats up by itself. */
 function heat(ctx: Ctx, s: RoroState) {
   const f = ctx.fault('ev.hot', 'CARYARD'); if (f && !s.hot) { const list = s.slots.map((v, i) => (v === 2 && !front(s, i) ? i : -1)).filter((i) => i >= 0); if (list.length) { const slot = list[Math.floor(list.length / 2)]!; s.hot = { slot, temp: 31, since: ctx.time, safe: false }; s.cause.hot = ctx.emit('ev.heat', 'CARYARD', { n: slot + 1 }, ctx.faultEvent('ev.hot', 'CARYARD')); } }
-  const h = s.hot; if (!h) return; if (!f && (h.safe || h.temp < 45)) { s.hot = null; return; } h.temp += h.safe || !f ? -0.02 : h.temp < 60 ? 0.03 : 0.06; h.temp = clamp(h.temp, 25, 420); ctx.set('fire.CARYARD', h.temp > 130 && !h.safe, s.cause.hot);
+  const h = s.hot; if (!h) return; if (!f && (h.safe || h.temp < 45)) { s.hot = null; return; } h.temp += ctx.flag('safe.carCool') && h.temp > 32 ? -0.12 : h.safe || !f ? -0.02 : h.temp < 60 ? 0.03 : 0.06; h.temp = clamp(h.temp, 25, 420); ctx.set('fire.CARYARD', h.temp > 130 && !h.safe, s.cause.hot);
 }
 const rateOf = (s: RoroState) => (s.rate.length > 1 ? ((s.rate.at(-1)! - s.rate[0]!) / (s.rate.length - 1)) * 60 : 0);
 function publish(ctx: Ctx, s: RoroState) { const e = ctx.faultEvent('ramp.fail', 'RAMP-1') ?? ctx.causeOf('env.cause'), pt = (id: string, v: number | boolean | string, c = e) => ctx.point(id, v, 'good', c); pt('RO.CARS', s.n); pt('RO.SLOPE', s.job ? s.slope : 0); pt('RO.RATE', rateOf(s)); pt('RO.LEFT', s.job ? s.job.work - s.job.done : 0); pt('RO.LASH', s.job ? s.lash : 0); pt('RO.HOT', s.hot && !s.hot.safe ? s.hot.temp : 30, s.cause.hot); pt('RO.DAMAGE', s.damaged); pt('RO.ERR', roroError(s)); pt('RO.RAMP', ctx.fault('ramp.fail', 'RAMP-1') ? 'ramp.fault' : s.ramp >= 1 ? 'ramp.down' : s.ramp > 0 ? 'ramp.moving' : 'ramp.up'); ctx.set('load.EV', s.chargers * 7); }

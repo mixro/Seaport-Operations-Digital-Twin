@@ -20,6 +20,8 @@ export function showValue(id: string, v: Value | undefined): string {
   return `${fmt(v === 0 ? 0 : v, d?.digits ?? 1)}${d?.unit ? ' ' + d.unit : ''}`;
 }
 export const pointName = (id: string, withAsset = false) => { const d = pointDefs.get(id); return d ? (withAsset ? `${assetName(d.asset)}: ` : '') + t('point.' + d.name) : id; };
+/** Codes in an event that have their own word. */
+const WORDS: Record<string, Record<string, string>> = { 'inc.start': { kind: 'inc.kind.' }, 'inc.known': { kind: 'inc.kind.', by: 'inc.by.' }, 'inc.act': { act: 'inc.act.' }, 'inc.proof': { act: 'inc.act.' }, 'sec.start': { kind: 'sec.kind.' }, 'sec.step': { step: 'sec.step.' }, 'storm.hit': { what: 'plan.hit.' }, 'quay.done': { what: 'chd.part.' }, 'oil.start': { oil: 'oil.kind.' } };
 export function eventText(e: SimEvent, hide = true): string {
   const d = (e.data ?? {}) as Record<string, string | number | undefined>;
   if (hide && d.hidden) return t('event.fault.hidden');
@@ -31,6 +33,7 @@ export function eventText(e: SimEvent, hide = true): string {
   vars.ship = assetName(String(d.ship ?? e.asset)); if (d.reason) vars.reason = t('ship.reason.' + d.reason).toLowerCase();
   if (typeof d.why === 'string') vars.why = t(has('why_.' + d.why) ? 'why_.' + d.why : d.why);
   if (typeof d.step === 'string') vars.step = t('lstep.' + d.step).toLowerCase(); if (typeof d.what === 'string') vars.what = t('svc.what.' + d.what).toLowerCase();
+  const w = WORDS[e.type]; if (w) for (const k in w) vars[k] = k === 'kind' ? t(w[k]! + d[k]) : t(w[k]! + d[k]).toLowerCase();
   if (d.action) { vars.action = t('action.' + d.action); const v = d.value as unknown; vars.value = v === null || v === undefined || (v === true && !has(`action.${d.action}.true`)) ? '' : typeof v === 'object' ? '' : has(`action.${d.action}.${String(v)}`) ? t(`action.${d.action}.${String(v)}`) : typeof v === 'number' ? fmt(v, v % 1 ? 1 : 0) : String(v); }
   return t(key, vars).replace(/ +\./, '.');
 }

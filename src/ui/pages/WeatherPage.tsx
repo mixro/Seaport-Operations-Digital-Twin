@@ -41,7 +41,7 @@ function Now({ v }: { v: V }) {
     <dl className="grid grid-cols-2 content-start gap-3 sm:grid-cols-1">{(['ENV.WIND', 'ENV.GUST', 'ENV.VIS', 'ENV.HS', 'ENV.RAIN'] as const).map((id) => <div key={id}><dt className="text-sm text-mute">{t('point.' + { 'ENV.WIND': 'wind', 'ENV.GUST': 'gust', 'ENV.VIS': 'vis', 'ENV.HS': 'hs', 'ENV.RAIN': 'rain' }[id])}</dt><dd className="text-lg"><Reading id={id} /></dd></div>)}</dl>
   </div>;
 }
-function Forecast({ v }: { v: V }) {
+export function Forecast({ v }: { v: V }) {
   const f = v.forecast, W = 640, x = (i: number) => 40 + (i / 24) * 590, yw = (w: number) => 105 - (w / 28) * 95, yt = (z: number) => 205 - (z / 4) * 80;
   return <svg viewBox={`0 0 ${W} 232`} className="w-full" role="img" aria-label={t('weather.forecast')}>
     {[0, 10, 20].map((w) => <g key={w}><path d={`M40 ${yw(w)}H630`} stroke="var(--line)" /><text x="34" y={yw(w) + 4} textAnchor="end" fontSize="12" fill="var(--mute)">{w}</text></g>)}<path d={`M40 ${yw(18)}H630`} stroke="var(--crit)" strokeDasharray="6 4" /><text x="626" y={yw(18) - 4} textAnchor="end" fontSize="12" fill="var(--crit)">{t('limit.craneWind')} 18 m/s</text>

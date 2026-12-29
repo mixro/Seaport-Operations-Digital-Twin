@@ -22,8 +22,8 @@ export const boxFacts = (b: Box, v?: YardView): [string, string | null, string?]
   [t('scene.box.size'), t('scene.box.feet', { n: b.size })], [t('scene.box.type'), t('scene.box.' + b.type)], [t('yard.dg'), b.cls ? t('yard.class', { n: b.cls }) : null], [t('scene.box.flow'), t('scene.box.flows.' + b.flow)], [t('yard.goes'), t('yard.by.' + b.by)], [t('scene.box.weight'), `${fmt(b.weight, 1)} t`], [t('gate.vgm'), b.flow === 'import' ? null : t(b.vgm ? 'common.yes' : 'common.no'), b.vgm ? '' : 'text-warn'],
   [t('gate.customs'), b.flow === 'import' ? t('gate.' + { ok: 'released', wait: 'waitP', hold: 'hold', select: 'inspect', seen: 'released' }[b.cus]) : null], [t('yard.set'), b.set === undefined ? null : `${fmt(b.set, 1)} °C`], [t('yard.now'), b.temp === undefined ? null : `${fmt(b.temp, 1)} °C`, b.hot ? 'text-crit' : ''], [t('scene.box.line'), SHIPPING_LINES[b.line]!.name], [t('scene.box.place'), boxPlace(b, v)],
 ];
-export function See({ id, mode = 'follow', text }: { id: string; mode?: Mode; text?: string }) {
-  const nav = useNavigate(), set = useScene((s) => s.set); return <button className="btn" onClick={() => { set({ selected: id }); void nav(`/port3d?mode=${mode}&place=${id}&select=${id}`); }}>{text ?? t('yard.see')}</button>;
+export function See({ id, mode = 'follow', text, at }: { id: string; mode?: Mode; text?: string; /** look at this place instead, from that far away */ at?: [number, number, number] }) {
+  const nav = useNavigate(), set = useScene((s) => s.set); return <button className="btn" onClick={() => { set({ selected: at ? null : id }); void nav(at ? `/port3d?cam=${[at[0] + at[2] * 0.5, at[1] - at[2] * 0.8, at[2] * 0.5 + 8, at[0], at[1], 8].map(Math.round).join(',')}` : `/port3d?mode=${mode}&place=${id}&select=${id}`); }}>{text ?? t('yard.see')}</button>;
 }
 /** Containers from the engine, asked for again every few seconds while the page is open. */
 export function useBoxList(f: BoxFilter | null, every = 3000): Box[] | null {

@@ -1,3 +1,5 @@
+import { drainError, type DrainsState } from '@/engine/modules/drains';
+import { spillError, type SpillState } from '@/engine/modules/spill';
 import { expect } from 'vitest';
 import { createSession } from '@/engine';
 import type { Engine } from '@/engine/core/engine';
@@ -23,7 +25,7 @@ export const alarms = (e: Engine) => Object.entries(e.state.alarms).filter(([, a
 /** Why? leads from any effect back to its first cause. */
 export const root = (e: Engine, id: number | undefined) => { let q = e.events.find((x) => x.id === id); while (q?.cause) { const c = q.cause, n = e.events.find((x) => x.id === c); if (!n || n.type === 'command') break; q = n; } return q; };
 /** Cargo, vehicles and people that came must equal what is here and what left. */
-export function balances(e: Engine, when = '') { expect(Math.abs(bulkError(B(e))), 'grain ' + when).toBeLessThan(0.001); expect(Math.abs(cargoError(G(e))), 'goods ' + when).toBeLessThan(0.001); expect(Math.abs(liqError(L(e))), 'product ' + when).toBeLessThan(0.01); expect(roroError(R(e)), 'vehicles ' + when).toBe(0); expect(cruiseError(C(e)), 'people ' + when).toBe(0); }
+export function balances(e: Engine, when = '') { expect(Math.abs(bulkError(B(e))), 'grain ' + when).toBeLessThan(0.001); expect(Math.abs(cargoError(G(e))), 'goods ' + when).toBeLessThan(0.001); expect(Math.abs(liqError(L(e))), 'product ' + when).toBeLessThan(0.01); expect(roroError(R(e)), 'vehicles ' + when).toBe(0); expect(cruiseError(C(e)), 'people ' + when).toBe(0); expect(Math.abs(spillError(mod<SpillState>(e, 'spill'))), 'oil ' + when).toBeLessThan(0.001); expect(Math.abs(drainError(mod<DrainsState>(e, 'drains'))), 'rain ' + when).toBeLessThan(0.01); }
 /** Trucks, cars, cranes and the barge may only move as far in a second as they can drive. */
 export function jumps(e: Engine, seen: Map<string, [number, number]>): string[] {
   const now = new Map<string, [number, number]>(), bad: string[] = []; for (const l of [...B(e).lorries, ...G(e).lorries, ...L(e).lorries, ...R(e).lorries, ...C(e).lorries]) now.set(l.id, [l.x, l.y]); B(e).unl.forEach((u, i) => now.set('u' + i, [u.x, 0])); G(e).cranes.forEach((c, i) => now.set('m' + i, [c.x, 0])); G(e).forks.forEach((f, i) => now.set('f' + i, [f.x, f.y])); now.set('barge', [S(e).barge.x, S(e).barge.y]);

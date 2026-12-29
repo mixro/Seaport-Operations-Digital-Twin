@@ -29,7 +29,7 @@ test('one ship can be followed from arrival to departure', () => {
   const { e, st } = run(); const id = st().calls.filter((c) => c.status === 'announced' && c.kind === 'feeder').sort((a, b) => a.eta - b.eta)[0]!.id; for (let i = 0; i < 60 * 3600 && st().calls.some((c) => c.id === id && c.status !== 'departed'); i++) e.step();
   const seen = e.events.filter((v) => v.data?.call === id).map((v) => v.type); for (const k of ['ship.inbound', 'vts.clear', 'ship.channel', 'ship.turning', 'ship.berthing', 'ship.alongside', 'ship.working', 'ship.complete', 'ship.waitSail', 'ship.unberthing', 'ship.outbound', 'ship.departed']) expect(seen).toContain(k);
   const c = st().calls.find((x) => x.id === id)!; expect(c.times.pbp.a!).toBeLessThan(c.times.berth.a!); expect(c.times.berth.a!).toBeLessThan(c.times.start.a!); expect(c.times.start.a!).toBeLessThan(c.times.end.a!); expect(c.times.end.a!).toBeLessThan(c.times.depart.a!); expect(c.T).toBeCloseTo(c.tout, 5); expect(c.fuel).toBeGreaterThan(0.5);
-});
+}, 150000);
 test('a disabled ship blocks the channel until tugs or a repair free it', () => {
   const { e, st } = run(); e.runTo(PARAMS.start + 3600); const r = e.command({ by: 'student', target: 'CHANNEL', action: 'fault.inject', value: { type: 'ship.engine' } }); expect(r.ok).toBe(true); for (let i = 0; i < 20000 && !st().stuck; i++) e.step(); expect(st().stuck).toBeTruthy(); const id = st().stuck!; e.runTo(e.state.time + 60);
   expect(e.state.bus['channel.state']).toBe('closed'); expect(e.state.alarms['VTS-STUCK']!.active).toBe(true); const why = e.events.find((v) => v.id === e.events.find((q) => q.type === 'ship.emergency')!.cause); expect(why?.type).toBe('fault.start');

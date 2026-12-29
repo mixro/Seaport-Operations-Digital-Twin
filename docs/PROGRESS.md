@@ -12,6 +12,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 | 4. Container terminal | 2026-12-28 | Every container has one place at every second: ship, crane, vehicle, yard, train or inspection bay. Six quay cranes, 18 yard cranes and two rail cranes with real motion limits, 36 tractors and all trucks on a road network with junctions and queues, loading plans, hatch covers, stability, refrigerated and dangerous goods, truck gate with a park and lanes, four trains a day, level crossing, customs and verified weight. In 3D everything moves from the same state, with open cargo holds and the crane cabin view. Pages for ship and crane work, container yard, gate and rail |
 | 5. Electrical power | 2026-12-28 | Two 33 kV feeders, two 40 MVA transformers, an 11 kV ring with six substations and seven cables, breakers with interlocks, fault indicators, three generators, automatic transfer, load shedding and staged return, UPS, solar field, battery, tap changers, compensation and filter. Crane power comes from the mass and speed of each lift, with power given back. Two shore connections with eight steps and eleven conditions. In 3D the lamps, windows, engine smoke, shore cables, substations and the power layer follow the same state. Page with the live one-line diagram, ring exercise, generators, shore power, crane peaks, energy and emissions |
 | 6. Other terminals and services | 2026-12-28 | Grain ships with hatches, grab unloaders, three belts with interlocks, dust, silos, trucks and trains. General cargo with two mobile harbour cranes, 22 stacks, fork-lifts and trucks. Tankers with eleven transfer steps, checklist, pressure waves, two-stage emergency stop, 12 tanks, pipeline and trucks. Vehicles with a tidal ramp, driver groups, 5,328 parking places and transporters. Cruise passengers counted one by one through gangways, border, security, luggage and buses. Seven ship services with a bunker barge. One ship of each type completes its full work, and everything that comes and goes is balanced for seven days |
+| 7. Safety and environment | 2026-12-29 | Ten fire zones with a cause and effect table where an order counts only when the plant answers. Ring main, electric and diesel fire pumps, foam, a water reserve for fire. Fires in a tank, ship, warehouse and vehicle yard, gas, a leak of dangerous goods, a person in the water, a broken crane boom and a collision, with teams that drive on the roads and stand upwind. Oil as particles that drift, evaporate and strand, four booms and two skimmers. Six drain areas with outfall gates, pumps, first-rain tanks, a separator and flooding; a sewage plant. Storm plan, tsunami plan. Security levels and six kinds of events. A dredger that cuts silt, stops for muddy water and moves aside for ships; wear of quays and breakwaters. Air, noise, sea water and birds. All of it in 3D |
 
 ## Decisions
 
@@ -54,6 +55,13 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - In 3D an invisible lid over each open hold keeps the sea from showing inside the ship (`DRY` in `ships.ts`).
 - `SEED=32 node scripts/shots3d.mjs …` takes pictures of another run, for example one with a car carrier at the start.
 
+- Guards and the patrol boat belong to the security module, all other teams to the safety module. One person or vehicle must never be in two states.
+- Incidents come from faults, or from a car battery that gets too hot. They end by the work of the teams, so clearing the fault does not put a fire out.
+- The storm plan starts 24 hours before the wind passes the crane limit. The alarm comes 12 hours before, so that a normal run starts without alarms.
+- The dredger never waits inside the lane that a ship wants. Before this rule the two could wait for each other for ever.
+- While a separator is full, its water stays in the first-rain tanks and the oil meter keeps its reading.
+- The words of the limits (`app.limits`) stand under every page and in the menu, and each alarm carries the word "simulated".
+
 ## How to add a system
 
 1. Parameters in `src/seed/params.ts`; points, alarms, loops and faults in `src/seed/catalogue.ts`.
@@ -75,7 +83,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Ships follow planned routes by autopilot with a simple turning and drift model. A person can steer from phase 9 on. Ship-to-ship and bank effects are left out.
 - Squat uses a rule of thumb for teaching. Real ports use measured data and approved software.
 - Mooring load is one figure for each ship, not one for each line.
-- Silt grows and storms add to it, but dredging comes with phase 8.
+- Silt growth, muddy water and wear of structures are teaching models, not surveys.
 - The network is solved once a second as a balanced load flow. Short dips, fault currents in amperes, relay curves and single phases are described in text, not calculated. Harmonics use one formula for the whole port.
 - Efficiency of crane drives, losses, costs, the size of the solar field and of the battery are teaching values.
 - Yard cranes and tractors: yard cranes are electric. Tractors burn diesel and are counted with the emissions in phase 8.
@@ -85,6 +93,11 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Water, stores, waste, sewage and crew are counted for each ship, but their trucks are not driven one by one. The bunker barge is.
 - Passengers are counted as groups in the engine. The 3D view draws up to about 200 in each queue, and those on the gangways walk in a loop as long as the engine says that people are on the way.
 - The lifting table of the harbour crane, the pressure wave formula, the limits of the loading arms and the heating of a battery are simplified for teaching. They are not for use at a real terminal.
-- Water rings, foam and fire crews at the tank farm and the vehicle yard come with phase 7.
+- Containers in a flooded block are not moved out. The block closes, sockets switch off, and new containers go elsewhere.
+- Fires use one size between 0 and 1, not a heat or smoke calculation. Gas and smoke move with the wind in one direction.
+- Oil is a cloud of particles with the wind and a simple tide current. It does not mix into the water or sink.
+- The tsunami is a set change of the water level with a warning. It is not a wave calculation.
+- People in teams are counted, not simulated one by one. Injured people have no detail beyond found, saved or lost.
+- Security shows flow, staff, equipment health and the order of steps only. It names no detection limits.
 - Cars vanish through the stern door of the car carrier. Its decks are not drawn.
 - The trend history starts empty after a session file is opened.

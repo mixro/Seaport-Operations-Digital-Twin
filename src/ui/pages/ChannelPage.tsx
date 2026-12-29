@@ -12,6 +12,7 @@ import { Grid, Page, Section, Seg } from '../components/basic';
 import { Diagram } from '../components/Diagram';
 import { FaultPanel, PointTable } from '../components/Points';
 import { KN, kindName, useCalls } from '../components/Ships';
+import { Works } from './water/Works';
 import { fmt, hhmm, when } from '../format';
 
 const KINDS = Object.keys(SHIP_TYPES) as ShipKind[], PLACE = { outer: -7000, inner: -3000, basin: -640 } as const;
@@ -31,8 +32,9 @@ export default function ChannelPage() {
       <Section id="windows" title={t('channel.windows')} span={7} hint={t('channel.windowsHint')}><Windows T={useLive ? live.T : draught} hs={hs} silt={v.silt} /></Section>
       <Section id="alarms" title={t('channel.alarms')} span={5}><AlarmList system="channel" /></Section>
       <Section id="silt" title={t('channel.silt')} span={7} hint={t('channel.siltHint')}><Silt v={v} /></Section>
+      <Works calls={v} />
       <Section id="faults" title={t('channel.faults')} span={5}><FaultPanel system="channel" /></Section>
-      <Section id="points" title={t('channel.points')} span={12}><PointTable ids={['CHN.UKC', 'CHN.OUTER', 'CHN.INNER', 'CHN.SILT', 'ENV.TIDE', 'ENV.HS']} /></Section>
+      <Section id="points" title={t('channel.points')} span={12}><PointTable ids={['CHN.UKC', 'CHN.OUTER', 'CHN.INNER', 'CHN.SILT', 'ENV.TIDE', 'ENV.HS', 'DRG.STATE', 'DRG.LOAD', 'DRG.TURB', 'QUAY.SCOUR', 'QUAY.CP', 'QUAY.RAIL', 'BW.OVER', 'BW.COND']} /></Section>
     </Grid>
   </Page>;
 }
@@ -68,5 +70,5 @@ function Windows({ T, hs, silt }: { T: number; hs: number; silt: number[] }) {
 function Silt({ v }: { v: CallsView }) {
   const [real, setReal] = useState(false), top = Math.max(1, ...v.silt), H = 110;
   return <><svg viewBox="0 0 640 150" className="w-full" role="img" aria-label={t('channel.silt')}>{[0, 0.5, 1].map((f) => <g key={f}><path d={`M40 ${H - f * 90}H632`} stroke="var(--line)" /><text x="34" y={H - f * 90 + 4} textAnchor="end" fontSize="12" fill="var(--mute)">{fmt(f * top, 1)}</text></g>)}{v.surveyed.map((s, i) => <g key={i}><rect x={44 + i * 24.5} y={H - (s / top) * 90} width="19" height={(s / top) * 90} fill="var(--c2)" />{real && <path d={`M${43 + i * 24.5} ${H - (v.silt[i]! / top) * 90}h21`} stroke="var(--crit)" strokeWidth="3" />}</g>)}<text x="44" y="128" fontSize="12" fill="var(--mute)">{t('channel.outer')}</text><text x="632" y="128" textAnchor="end" fontSize="12" fill="var(--mute)">{t('channel.basin')}</text><text x="44" y="12" fontSize="12" fill="var(--mute)">m</text></svg>
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><span className="num mr-auto text-sm text-mute">{t('channel.surveyed', { t: when(v.surveyAt) })}</span><label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-(--accent)" checked={real} onChange={(e) => setReal(e.target.checked)} />{t('channel.real')}</label><button className="btn" onClick={() => void command('CHANNEL', 'calls.survey')}>{t('channel.survey')}</button></div><p className="mt-2 text-sm text-mute">{t('channel.dredge')}</p></>;
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><span className="num mr-auto text-sm text-mute">{t('channel.surveyed', { t: when(v.surveyAt) })}</span><label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-(--accent)" checked={real} onChange={(e) => setReal(e.target.checked)} />{t('channel.real')}</label><button className="btn" onClick={() => void command('CHANNEL', 'calls.survey')}>{t('channel.survey')}</button></div></>;
 }

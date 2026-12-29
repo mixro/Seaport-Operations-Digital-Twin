@@ -4,14 +4,20 @@ import { AlarmList } from '../components/Alarms';
 import { Grid, Page, Section, Seg } from '../components/basic';
 import { Diagram, Flow } from '../components/Diagram';
 import { FaultPanel, LoopPanel, PointTable } from '../components/Points';
+import { Tabs, useTab } from '../components/PortMap';
+import { DrainTab, SewageTab } from './water/Drains';
 import { TrendChart } from '../components/TrendChart';
 import { fmt, showValue } from '../format';
 
-interface V { lead: 0 | 1; ready: [boolean, boolean]; volume: number; tank: number; balance: number; inTotal: number; outTotal: number; lossTotal: number }
+interface V { lead: 0 | 1; ready: [boolean, boolean]; volume: number; tank: number; balance: number; inTotal: number; outTotal: number; lossTotal: number; fireTotal: number }
 const TREND = ['WTR.PRESS', 'WTR.LEVEL', 'WTR.OUT'];
+const TABS = ['drink', 'drain', 'sewage'] as const;
 export default function WaterPage() {
+  const [tab, set] = useTab(TABS); return <Page id="water" title={t('page.water')}><Tabs list={TABS} prefix="wt.tab" value={tab} onChange={set} />{tab === 'drink' ? <Drink /> : tab === 'drain' ? <DrainTab /> : <SewageTab />}</Page>;
+}
+function Drink() {
   const v = useView<V>('water')!;
-  return <Page id="water" title={t('page.water')}>
+  return <>
     <Grid>
       <Section id="diagram" title={t('water.title')} span={8}><Draw v={v} /></Section>
       <Section id="controls" title={t('water.controls')} span={4}><div className="space-y-3"><LoopPanel id="WTR.PC" /><LoopPanel id="WTR.LC" /><div className="flex items-center gap-2"><span className="mr-auto">{t('water.lead')}</span><Seg label={t('water.lead')} value={String(v.lead + 1)} onChange={(x) => void command('WTR', 'water.lead', Number(x))} options={[{ v: '1', text: '1' }, { v: '2', text: '2' }]} /></div></div></Section>
@@ -19,9 +25,9 @@ export default function WaterPage() {
       <Section id="trend" title={t('water.trend')} span={8}><TrendChart ids={TREND} hours={4} height={120} /></Section>
       <Section id="faults" title={t('water.faults')} span={4}><FaultPanel system="water" /></Section>
       <Section id="points" title={t('water.points')} span={8}><PointTable ids={['WTR.LEVEL', 'WTR.PRESS', 'WTR.IN', 'WTR.OUT', 'WTR.SPEED', 'WTR.VALVE', 'WTR.KW', 'WTR-P1.RUN', 'WTR-P2.RUN']} /></Section>
-      <Section id="balance" title={t('water.balance')} span={4} hint={t('water.balanceHint')}><dl className="num grid grid-cols-[1fr_auto] gap-y-1">{([['in', v.inTotal], ['out', v.outTotal], ['loss', v.lossTotal], ['error', Math.abs(v.balance) < 0.05 ? 0 : v.balance]] as const).map(([k, x]) => <div key={k} className="contents"><dt>{t('water.' + k)}</dt><dd className="text-right font-semibold">{fmt(x, 1)} m³</dd></div>)}</dl><p className="mt-3 text-sm text-mute">{t('water.later')}</p></Section>
+      <Section id="balance" title={t('water.balance')} span={4} hint={t('water.balanceHint')}><dl className="num grid grid-cols-[1fr_auto] gap-y-1">{([['in', v.inTotal], ['out', v.outTotal], ['loss', v.lossTotal], ['fire', v.fireTotal], ['error', Math.abs(v.balance) < 0.05 ? 0 : v.balance]] as const).map(([k, x]) => <div key={k} className="contents"><dt>{t(k === 'fire' ? 'wt.fire' : 'water.' + k)}</dt><dd className="text-right font-semibold">{fmt(x, 1)} m³</dd></div>)}</dl></Section>
     </Grid>
-  </Page>;
+  </>;
 }
 function Draw({ v }: { v: V }) {
   const inn = useNum('WTR.IN'), out = useNum('WTR.OUT'), lvl = useNum('WTR.LEVEL'), sp = useNum('WTR.SPEED'), r1 = usePoint('WTR-P1.RUN')?.v === true, r2 = usePoint('WTR-P2.RUN')?.v === true;

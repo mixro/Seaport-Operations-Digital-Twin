@@ -18,6 +18,7 @@ export function Page({ id, title, children, tools }: { id: string; title: string
         {([[true, 'collapseAll', 'fold'], [false, 'expandAll', 'unfold']] as const).map(([v, k, icon]) => <button key={k} className="btn max-sm:px-2.5" title={t('common.' + k)} onClick={() => closeAll([...list], v)}><Icon name={icon} size={16} /><span className="max-sm:sr-only">{t('common.' + k)}</span></button>)}
       </div>
       {children}
+      <p className="mt-4 text-sm text-mute">{t('app.limits')}</p>
     </PageCtx.Provider>
   );
 }

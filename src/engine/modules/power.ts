@@ -139,7 +139,7 @@ function demand(ctx: Ctx, s: PowerState): Want {
     if (ctx.time % 300 === 0 || s.reefers['SS-3'] === undefined) { const n: Partial<Record<SubId, number>> = { 'SS-3': 0, 'SS-4': 0 }; for (const k in y.boxes) { const b = y.boxes[k]!; if (b.type === 'reefer' && b.at[0] === 'yard') { const id = subOfReefer(b.at[1]); n[id]!++; } } s.reefers = n; }
     const warm = 1 + (ctx.num('env.temp', 28) - 28) * 0.025; for (const id of ['SS-3', 'SS-4'] as const) { const off = !s.on[key(id, 'essential')], c = (s.cold[id] = clamp((s.cold[id] ?? 0) + (off ? 1 / 3600 : -1 / 5400), 0, 1)); add(id, 'essential', s.reefers[id]! * 4.2 * warm * (1 + 0.7 * c)); }
   }
-  for (const b in TERMINAL) add(TERMINAL[b]!, 'normal', ctx.num('load.' + b));
+  add('SS-6', 'essential', ctx.num('load.FIRE') + ctx.num('load.DRAIN')); for (const b in TERMINAL) add(TERMINAL[b]!, 'normal', ctx.num('load.' + b));
   add('SS-6', 'essential', ctx.num('load.WTR')); add('SS-6', 'short', P.ups.kw + (s.ups < 100 ? P.ups.charge : 0));
   return { kw, back, drives };
 }

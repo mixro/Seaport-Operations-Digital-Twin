@@ -55,7 +55,7 @@ export const liquid: Module<LiquidState> = {
 };
 
 // Safety -----------------------------------------------------------------------------------------------------------------
-function holds(ctx: Ctx, s: LiquidState): string | null { return s.drift > L.move.warn ? 'liqw.drift' : s.lel > 20 ? 'liqw.gas' : s.tanks.some((t) => LVL(t.v) >= L.trip) ? 'liqw.level' : ctx.fault('esd.hand', 'JETTY') ? 'liqw.hand' : null; }
+function holds(ctx: Ctx, s: LiquidState): string | null { return s.drift > L.move.warn ? 'liqw.drift' : s.lel > 20 ? 'liqw.gas' : s.tanks.some((t) => LVL(t.v) >= L.trip) ? 'liqw.level' : ctx.fault('esd.hand', 'JETTY') ? 'liqw.hand' : ctx.flag('safe.liquid') ? 'liqw.fire' : null; }
 function esd(ctx: Ctx, s: LiquidState, level: 1 | 2, why: string, cause?: number) {
   if (s.esd >= level) return; const q = s.rate; if (s.esd === 0 && q > 1) { const rho = PRODUCTS[s.job!.parcels[s.job!.k]!.product].rho; s.peak = { bar: s.bar + surge(q, s.close, rho), at: ctx.time, T: s.close, q: Math.round(q) }; }
   s.esd = level; s.esdWhy = why; s.esdAt = ctx.time; s.esdEvent = ctx.emit(level === 1 ? 'esd.one' : 'esd.two', 'JETTY', { why }, cause); s.cause = s.esdEvent;
@@ -65,7 +65,7 @@ function esd(ctx: Ctx, s: LiquidState, level: 1 | 2, why: string, cause?: number
 function safety(ctx: Ctx, s: LiquidState) {
   const f = ctx.fault('ship.drift', 'JETTY'), here = s.job ? alongsideNow(ctx, s.job.call) : undefined, load = here?.moor?.load ?? 0; const goal = f && here ? 4.4 : here ? 0.1 + load * 1.1 : 0; s.drift += clamp(goal - s.drift, -0.02, f ? 0.012 : 0.02);
   const why = ctx.faultEvent('ship.drift', 'JETTY') ?? ctx.causeOf('env.cause'); if (s.arms > 0.9) { if (s.drift > L.move.esd2) esd(ctx, s, 2, 'drift', why); else if (s.drift > L.move.esd1) esd(ctx, s, 1, 'drift', why); }
-  const g = ctx.fault('gas.leak', 'JETTY'); s.lel += ((g ? 55 : 0) - s.lel) * 0.012; if (g && s.lel > 40) esd(ctx, s, 1, 'gas', ctx.faultEvent('gas.leak', 'JETTY'));
+  const g = ctx.fault('gas.leak', 'JETTY') && !ctx.flag('safe.gasShut') ? 1 : 0; if (ctx.flag('safe.liquid') && !s.esd) esd(ctx, s, 1, 'fire', ctx.causeOf('safe.liquid')); s.lel += ((g ? 55 : 0) - s.lel) * 0.012; if (g && s.lel > 40) esd(ctx, s, 1, 'gas', ctx.faultEvent('gas.leak', 'JETTY'));
   const gauge = ctx.fault('gauge.stuck', 'TK-FILL') > 0; if (gauge && s.stuck < 0) s.stuck = s.to; if (!gauge) s.stuck = -1;
   if (s.rate > 0) s.tanks.forEach((t, i) => { if (LVL(t.v) >= L.trip) esd(ctx, s, 1, 'level', ctx.faultEvent('gauge.stuck', 'TK-FILL') ?? undefined); void i; });
   const storm = ctx.num('env.rain') > 18 && ctx.num('env.gust') > 13; s.ligh = storm || ctx.fault('lightning.near', 'JETTY') > 0; if (ctx.fault('valve.shut', 'JETTY') && s.rate > 1) { s.close = Math.min(s.close, 2); esd(ctx, s, 1, 'valve', ctx.faultEvent('valve.shut', 'JETTY')); }

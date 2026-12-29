@@ -131,13 +131,14 @@ function publish(ctx: Ctx, s: EnvState) {
   const tide = tideAt(ctx.time);
   const rate = (tideAt(ctx.time + 300) - tide) / 300; // m/s of level, positive on the flood
   const current = rate * 2600; // about 0.6 m/s at springs across the outer channel
-  ctx.set('env.tide', tide); ctx.set('env.wind', now); ctx.set('env.gust', gust); ctx.set('env.wdir', s.dir);
+  const sea = tide + ctx.num('env.wave'); // a tsunami adds its own waves to the tide
+  ctx.set('env.tide', sea); ctx.set('env.wind', now); ctx.set('env.gust', gust); ctx.set('env.wdir', s.dir);
   ctx.set('env.vis', s.vis); ctx.set('env.rain', s.rain); ctx.set('env.hs', s.hs); ctx.set('env.temp', s.temp); ctx.set('env.cloud', s.cloud);
   ctx.set('env.current', current); ctx.set('env.hsin', s.hs * P.weather.basinWaveFactor);
   const h = localHour(ctx.time);
   ctx.set('env.sun', Math.max(0, sin(((h - 6) / 12) * (TAU / 2))) * (h > 6 && h < 18 ? 1 : 0));
   if (ctx.time % 5 && ctx.reading('ENV.TIDE') !== undefined) { ctx.point('ENV.WIND', now, 'good', cause); ctx.point('ENV.GUST', gust, 'good', cause); return; }
-  ctx.point('ENV.TIDE', tide); ctx.point('ENV.WIND', now, 'good', cause); ctx.point('ENV.GUST', gust, 'good', cause); ctx.point('ENV.WDIR', s.dir);
+  ctx.point('ENV.TIDE', sea, 'good', ctx.causeOf('env.wave')); ctx.point('ENV.WIND', now, 'good', cause); ctx.point('ENV.GUST', gust, 'good', cause); ctx.point('ENV.WDIR', s.dir);
   ctx.point('ENV.VIS', s.vis, 'good', cause); ctx.point('ENV.RAIN', s.rain, 'good', cause); ctx.point('ENV.HS', s.hs, 'good', cause); ctx.point('ENV.HSIN', s.hs * P.weather.basinWaveFactor);
   ctx.point('ENV.TEMP', s.temp); ctx.point('ENV.CURRENT', current);
 }

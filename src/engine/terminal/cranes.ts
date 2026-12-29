@@ -34,7 +34,8 @@ export function stopped(ctx: Ctx, s: TerminalState, c: Crane): boolean {
   const type = c.kind === 'sts' ? 'sts.trip' : c.kind === 'rtg' ? 'rtg.out' : 'rmg.out';
   if (ctx.fault(type, c.id)) { quiet(c); c.state = 'fault'; return true; } if (!ctx.flag(`pwr.${subOfCrane(c.kind, Number(c.id.split('-')[1]), c.row)}.normal`, true) && ctx.get('pwr.rescue') !== c.id) { quiet(c); c.state = 'power'; return true; }
   if (c.kind === 'sts') { if (ctx.fault('sts.spreader', c.id) || c.state === 'stuck') { if (c.state !== 'stuck' && c.phase >= 4) { c.state = 'stuck'; s.stuck = 0; } if (c.state === 'stuck') { quiet(c); return true; } } }
-  if (c.lift && c.phase > 0) return false; if (c.pinned) { c.state = 'pinned'; return true; } if (c.halt) { c.state = 'stopped'; return true; }
+  if (c.kind === 'sts' && ctx.fault('crane.fail', c.id)) { quiet(c); c.state = 'fault'; return true; } if (c.kind === 'sts' && ctx.flag('quay.railWork')) { quiet(c); c.state = 'safety'; return true; }
+  if (c.lift && c.phase > 0) return false; if (c.kind === 'sts' && c.call && ctx.get('safe.ship') === c.call) { c.state = 'safety'; return true; } if (c.pinned || (c.kind === 'sts' && ctx.flag('plan.cranes'))) { c.state = 'pinned'; return true; } if (c.halt) { c.state = 'stopped'; return true; }
   if (ctx.num('env.gust') > PARAMS.limits.craneStop) { c.state = 'wind'; return true; } if (c.state === 'wind' && ctx.num('env.gust') > PARAMS.limits.craneStop - 2) return true; return false;
 }
 const locking = (ctx: Ctx, fine: number) => DRIVE.lock + Math.round(ctx.rng('cranes').range(2, fine));
@@ -132,7 +133,7 @@ function reach(s: TerminalState, v: Vehicle): [number, number] { if (v.stop.k !=
 export function matchCranes(ctx: Ctx, s: TerminalState) {
   const wait = s.veh.filter((v) => v.stop.k === 'strip' && (v.here || (v.hx !== null && Math.abs(v.stop.x - v.x) < 60)) && (v.stop.put.length || v.stop.get.length) && v.since <= ctx.time && !s.cranes.some((c) => c.veh === v.id)).sort((a, b) => (a.here ? a.since : ctx.time) - (b.here ? b.since : ctx.time) || (a.id < b.id ? -1 : 1));
   for (const v of wait) {
-    const row = inRow(v), mates = s.cranes.filter((c) => c.kind !== 'sts' && rowOf(c) === row), [lo, hi] = reach(s, v), [e0, e1] = span(row === 8 ? 'rmg' : 'rtg'); let best: Crane | null = null, low = Infinity;
+    if (v.stop.k === 'strip' && s.shut.includes(v.stop.strip)) continue; const row = inRow(v), mates = s.cranes.filter((c) => c.kind !== 'sts' && rowOf(c) === row), [lo, hi] = reach(s, v), [e0, e1] = span(row === 8 ? 'rmg' : 'rtg'); let best: Crane | null = null, low = Infinity;
     mates.forEach((c, k) => {
       if (c.veh || c.lift || c.state === 'fault' || c.state === 'wind' || c.state === 'power' || c.halt) return; if (lo < e0 + RGAP * k || hi > e1 - RGAP * (mates.length - 1 - k)) return;
       for (let j = 0; j < mates.length; j++) { const o = mates[j]!; if (o === c || (!o.veh && !o.lift && o.state !== 'fault')) continue; const [a, b] = o.veh ? [o.lo, o.hi] : [o.x, o.x], n = Math.abs(j - k); if (j < k ? lo < b + RGAP * n : hi > a - RGAP * n) return; }

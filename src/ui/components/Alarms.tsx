@@ -22,7 +22,7 @@ export function AlarmList({ system, short = false, max = 99, filter = '' }: { sy
         <Priority p={r.def.priority} text={!short} />
         <button className="min-w-40 flex-1 cursor-pointer rounded text-left" aria-expanded={open === r.code} onClick={() => setOpen(open === r.code ? null : r.code)}>
           <span className={r.st.active && !r.st.acked ? 'font-semibold' : ''}>{t(`alarms.${r.code}.name`)}</span>
-          <span className="num block text-sm text-mute">{assetName(r.def.asset)}, {r.shelved ? t('alarm.shelved', { time: hhmm(r.st.shelvedUntil) }) : r.st.active ? t('alarm.since', { time: hhmm(r.st.since) }) : t('alarm.cleared')}</span>
+          <span className="num block text-sm text-mute"><span className="mr-1.5 rounded border border-line px-1 text-xs">{t('source.simulated')}</span>{assetName(r.def.asset)}, {r.shelved ? t('alarm.shelved', { time: hhmm(r.st.shelvedUntil) }) : r.st.active ? t('alarm.since', { time: hhmm(r.st.since) }) : t('alarm.cleared')}</span>
         </button>
         <span className="flex gap-1.5"><button className="btn" onClick={() => setWhy(r.st.event)}>{t('common.why')}</button>{!r.st.acked && <button className="btn" onClick={() => void command(r.code, 'alarm.ack')}>{t('common.ack')}</button>}</span>
       </div>

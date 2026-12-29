@@ -29,7 +29,7 @@ export interface Vehicle {
 export interface Lift { boxes: number[]; from: Place; to: Place; veh: string | null; kind: 'dis' | 'load' | 'open' | 'close' | 'get' | 'put' | 'shift' }
 export interface Crane {
   id: string; kind: 'sts' | 'rtg' | 'rmg'; row: number; x: number; vx: number; y: number; vy: number; h: number; vh: number; boom: number; phase: number; timer: number; lift: Lift | null; boxes: number[]; len: 20 | 40;
-  veh: string | null; goal: number; /** part of the row this crane needs for its present work */ lo: number; hi: number; state: 'idle' | 'move' | 'work' | 'wait' | 'wind' | 'boom' | 'fault' | 'stopped' | 'pinned' | 'stuck' | 'blocked' | 'power';
+  veh: string | null; goal: number; /** part of the row this crane needs for its present work */ lo: number; hi: number; state: 'idle' | 'move' | 'work' | 'wait' | 'wind' | 'boom' | 'fault' | 'stopped' | 'pinned' | 'stuck' | 'blocked' | 'power' | 'safety';
   call: string | null; bay: number; /** another bay to go on in, so that a neighbour gets room */ shift: number; halt: boolean; pinned: boolean; wantBoom: number | null; free: number; moves: number[]; total: number; busy: number; settle: number; event: number;
 }
 export interface BayWork { b: number; dis: number[]; open: number[]; close: number[]; load: number[]; n: number; crane: number; opened: number; closed: number; done: boolean }
@@ -44,7 +44,7 @@ export interface TerminalState {
   cranes: Crane[]; veh: Vehicle[]; /** vehicles inside each junction, with their direction */ nodes: Record<string, [string, number][]>; ask: Record<string, [string, number, number, number]>; nextVeh: number; trains: Train[]; nextTrain: number; crossing: { closed: boolean; until: SimTime; closes: number };
   gate: { open: number; out: number; quota: number; extended: boolean; hour: number; plan: { at: SimTime; pick: number; drop: Partial<Box> | null }[]; carry: number; visits: [SimTime, number][]; lanes: { veh: string | null; done: SimTime }[]; staff: number; turned: number };
   rail: { priority: boolean }; customs: { auto: boolean; seen: number };
-  leak: { since: SimTime; team: SimTime; done: boolean } | null; stuck: number; /** steps done to free a spreader */ warm: number;
+  /** yard blocks that are closed now, because of a leak or of water on the ground */ shut: number[]; leak: { since: SimTime; team: SimTime; done: boolean } | null; stuck: number; /** steps done to free a spreader */ warm: number;
   /** the container somebody follows, with every place it has been since then */ track: { id: number; label: { line: number; size: 20 | 40; by: Way; flow: Flow; type: BoxType }; steps: [SimTime, string, string][]; gone: boolean } | null;
   log: { start: number; inShip: number; outShip: number; inTruck: number; outTruck: number; inTrain: number; outTrain: number; lifts: number; shifts: number; quay: number; twins: number; shut: number; loops: number; maxWait: number; /** times that a vehicle was waved through a junction after ten minutes */ waved: number };
 }

@@ -19,6 +19,8 @@ import { Icon } from '../icons';
 import { PHASE, pathOf } from '../nav';
 import { Facts as Rows, kindName, KN, ShipFacts, statusOf } from '../components/Ships';
 import { isShip, moving, world } from './Scene';
+import type { SafetyView } from '@/engine/modules/safety';
+import type { SpillView } from '@/engine/modules/spill';
 import type { CallsView } from '@/engine/modules/calls';
 import type { LorryRow } from '@/engine/terminal/lorries';
 import type { YardView } from '@/engine/modules/yard';
@@ -72,7 +74,9 @@ function useLorry(id: string): LorryRow | undefined { return useTwin((s) => { co
 /** A crane, vehicle or train of the container terminal: what it does now and what it carries. */
 function Mover({ id }: { id: string }) {
   const v = useView<YardView>('yard'), set = useScene((s) => s.set), c = v?.cranes.find((x) => x.id === id), q = v?.veh.find((x) => x.id === id), tr = v?.trains.find((x) => x.id === id), load = [...new Set(c?.boxes ?? q?.load.filter(Boolean) ?? [])], lo = useLorry(id), name = (n: number) => { const b = world?.containers.boxes.get(n); return b ? boxNumber(b.id, b.line) : String(n); };
-  return <>{lo && <><Row k={t('cranes.state')} v={t('scene.lorry.' + lo.state)} /><Row k={t('ship.speed')} v={`${fmt(lo.v * 3.6)} km/h`} /><Row k={t('scene.lorry.load')} v={`${fmt(lo.load, UNIT[id.split('-')[0]!] ? 1 : 0)}${UNIT[id.split('-')[0]!] ?? ''}`} /></>}{c && <><Row k={t('cranes.state')} v={t('crane.' + c.state)} /><Row k={t('cranes.rate')} v={fmt(c.mph)} /><Row k={t('cranes.height')} v={`${fmt(c.h, 1)} m`} /></>}{q && <Row k={t('ship.speed')} v={`${fmt(q.v * 3.6)} km/h`} />}{tr && <><Row k={t('cranes.state')} v={t('gate.phase.' + tr.phase)} /><Row k={t('gate.rail')} v={t('gate.track', { n: tr.track + 1 })} /><Row k={t('yard.goes')} v={t('gate.loaded', { n: tr.put, m: tr.take })} /></>}
+  const sf = useView<SafetyView>('safety')?.units.find((u) => u.id === id), gd = useView<{ teams: { id: string; state: string }[] }>('security')?.teams.find((u) => u.id === id), sk = useView<SpillView>('spill')?.boats.find((u) => u.id === id), dg = useView<{ ship: { state: string; load: number }; held: boolean }>('dredge');
+  const say = gd ? t('fr.st.' + gd.state) : sf ? t('fr.st.' + sf.state) : sk ? t('fr.skim.' + sk.state) : id === 'DRG-1' && dg ? t('drg.' + (dg.held ? 'held' : dg.ship.state)) : '';
+  return <>{say && <Row k={t('cranes.state')} v={say} />}{sk && <Row k={t('scene.lorry.load')} v={`${fmt(sk.load, 1)} m³`} />}{id === 'DRG-1' && dg && <Row k={t('scene.lorry.load')} v={`${fmt(dg.ship.load)} m³`} />}{lo && <><Row k={t('cranes.state')} v={t('scene.lorry.' + lo.state)} /><Row k={t('ship.speed')} v={`${fmt(lo.v * 3.6)} km/h`} /><Row k={t('scene.lorry.load')} v={`${fmt(lo.load, UNIT[id.split('-')[0]!] ? 1 : 0)}${UNIT[id.split('-')[0]!] ?? ''}`} /></>}{c && <><Row k={t('cranes.state')} v={t('crane.' + c.state)} /><Row k={t('cranes.rate')} v={fmt(c.mph)} /><Row k={t('cranes.height')} v={`${fmt(c.h, 1)} m`} /></>}{q && <Row k={t('ship.speed')} v={`${fmt(q.v * 3.6)} km/h`} />}{tr && <><Row k={t('cranes.state')} v={t('gate.phase.' + tr.phase)} /><Row k={t('gate.rail')} v={t('gate.track', { n: tr.track + 1 })} /><Row k={t('yard.goes')} v={t('gate.loaded', { n: tr.put, m: tr.take })} /></>}
     {load.map((n) => <div key={n} className="flex justify-between gap-3 border-b border-line py-1 last:border-0"><dt className="text-mute">{t('cranes.load')}</dt><dd><button className="num cursor-pointer rounded font-medium text-accent underline underline-offset-2" onClick={() => set({ selected: 'BOX-' + n })}>{name(n)}</button></dd></div>)}</>;
 }
 function Facts({ id }: { id: string }) {

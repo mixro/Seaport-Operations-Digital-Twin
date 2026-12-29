@@ -8,7 +8,7 @@ import { makeBelt, onBelt, put, roll, strip, type Belt } from '../terminal/belt'
 import { clearStart, drive, lorryView, makeLorry, type Lorry } from '../terminal/lorries';
 
 export const BELT_IDS = ['BELT-1', 'BELT-2', 'BELT-3'] as const;
-type Why = 'slip' | 'align' | 'chute' | 'hot' | 'cord' | 'next' | 'power' | 'dust';
+type Why = 'slip' | 'align' | 'chute' | 'hot' | 'cord' | 'next' | 'power' | 'dust' | 'fire';
 interface Line extends Belt { on: boolean; temp: number; off: number; /** mm beside the middle */ why: Why | null; at: SimTime; event: number }
 export interface Unloader { x: number; hatch: number; phase: number; /** 0 to 1 in one cycle */ grab: number; hopper: number; moved: number; state: 'idle' | 'work' | 'move' | 'wait' | 'fault' | 'off'; clean: boolean; on: boolean; last: number[] }
 export interface Silo { grain: Grain; t: number; temp: number; fan: 'auto' | 'on' | 'off'; blow: boolean }
@@ -18,7 +18,7 @@ export interface BulkState {
   dest: number; autoDest: boolean; from: number; silos: Silo[]; out: { truck: Belt; rail: Belt; bin: number; fed: Record<string, number>; next: number }; lorries: Lorry[]; seq: number; order: SimTime; train: GrainTrain | null; trains: number;
   sum: { start: number; landed: number; trucks: number; rail: number; loss: number; nTrucks: number; nTrains: number }; rate: number[]; cause: Record<string, number>;
 }
-const STORE = 12; /** The flat store comes after the twelve silos. */ const LEN: Record<Why, number> = { slip: 900, align: 900, chute: 1200, hot: 1800, cord: 600, next: 0, power: 0, dust: 600 };
+const STORE = 12; /** The flat store comes after the twelve silos. */ const LEN: Record<Why, number> = { slip: 900, align: 900, chute: 1200, hot: 1800, cord: 600, next: 0, power: 0, dust: 600, fire: 300 };
 const cap = (i: number) => (i === STORE ? B.store : B.silo), N = B.hatches;
 export const stockOf = (s: BulkState) => s.silos.reduce((a, q) => a + q.t, 0);
 const inside = (s: BulkState) => stockOf(s) + s.unl.reduce((a, u) => a + u.hopper + u.grab, 0) + s.line.reduce((a, b) => a + onBelt(b), 0) + s.chute.reduce((a, v) => a + v, 0) + onBelt(s.out.truck) + onBelt(s.out.rail) + s.out.bin + s.lorries.reduce((a, l) => a + l.load, 0) + (s.train?.loads.reduce((a, v) => a + v, 0) ?? 0);
@@ -111,7 +111,7 @@ function belts(ctx: Ctx, s: BulkState) {
   for (let i = 2; i >= 0; i--) { const b = L[i]!, nx = L[i + 1]; if (s.want && !b.on && !b.why && power && s.filter && (!nx || nx.v > 0.95)) { if (s.auto || i === 2 || nx) { b.on = true; if (i === 2) ctx.emit('line.start', 'BULK', {}); } } }
   if (!s.want) for (let i = 0; i < 3; i++) { const up = i ? L[i - 1]! : null; if (L[i]!.on && (!up || (!up.on && up.v < 0.05)) && (onBelt(L[i]!) < 0.05 || !s.auto)) L[i]!.on = false; }
   L.forEach((b, i) => {
-    if (!power && b.on) trip(ctx, s, i, 'power', ctx.causeOf('pwr.SS-2.normal')); const id = BELT_IDS[i]!, slip = ctx.fault('belt.slip', id), al = ctx.fault('belt.align', id), hot = ctx.fault('bearing.hot', id);
+    if (ctx.flag('safe.belts') && b.on) trip(ctx, s, i, 'fire', ctx.causeOf('safe.belts')); if (!power && b.on) trip(ctx, s, i, 'power', ctx.causeOf('pwr.SS-2.normal')); const id = BELT_IDS[i]!, slip = ctx.fault('belt.slip', id), al = ctx.fault('belt.align', id), hot = ctx.fault('bearing.hot', id);
     const goal = b.on ? (slip ? 0.66 : 1) : 0; b.v = b.v < goal ? Math.min(goal, b.v + 1 / B.belt.run) : Math.max(goal, b.v - (b.why === 'cord' ? 1 / 5 : slip && b.on ? 0.02 : 1 / 8));
     if (b.on && b.v < B.belt.slip && slip && now % 3 === 0) trip(ctx, s, i, 'slip', ctx.faultEvent('belt.slip', id));
     b.off += ((al && b.v > 0.1 ? 95 : 4) - b.off) * 0.01; if (b.on && b.off > 75) trip(ctx, s, i, 'align', ctx.faultEvent('belt.align', id));

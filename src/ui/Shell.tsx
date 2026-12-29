@@ -35,6 +35,7 @@ function Menu({ small }: { small: boolean }) {
     {NAV.map((g) => <div key={g.group}>{small ? <hr className="mx-3 my-1 border-line" /> : <div className="px-4 pt-3 pb-1 text-sm text-mute">{t('group.' + g.group)}</div>}
       {g.pages.map((p) => <NavLink key={p} to={pathOf(p)} end title={small ? t('page.' + p) : undefined} className={({ isActive }) => `mx-2 flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm max-lg:min-h-11 ${isActive ? 'bg-accent-soft font-semibold text-ink' : 'text-ink hover:bg-sunk'}`}><Icon name={p} size={18} />{small ? <span className="sr-only">{t('page.' + p)}</span> : t('page.' + p)}</NavLink>)}</div>)}
     <button className="mx-2 mt-2 hidden min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm text-mute hover:bg-sunk lg:flex" onClick={() => set({ menuSmall: !small })}><Icon name={small ? 'right' : 'left'} size={18} /><span className={small ? 'sr-only' : ''}>{t(small ? 'bar.big' : 'bar.small')}</span></button>
+    {!small && <p className="mx-4 mt-3 text-xs text-mute">{t('app.limits')}</p>}
   </div>;
 }
 function Header({ onMenu }: { onMenu: () => void }) {
