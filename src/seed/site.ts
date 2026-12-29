@@ -99,5 +99,5 @@ export const LINES: { id: string; system: 'power' | 'water' | 'drain' | 'product
 ];
 export const VIEWPOINTS: { id: string; from: [number, number, number]; to: [number, number, number] }[] = [
   { id: 'port', from: [-820, -2350, 1180], to: [430, -470, 0] }, { id: 'quay', from: [-160, -190, 46], to: [330, 60, 20] }, { id: 'yard', from: [900, 480, 95], to: [380, 190, 0] }, { id: 'bulk', from: [-600, -230, 90], to: [-280, 140, 15] },
-  { id: 'liquid', from: [-1420, -560, 150], to: [-1040, 180, 0] }, { id: 'cruise', from: [1980, -330, 90], to: [1580, 50, 5] }, { id: 'entrance', from: [720, -2250, 60], to: [400, -1200, 0] }, { id: 'channel', from: [900, -10100, 260], to: [400, -8200, 0] }, { id: 'landside', from: [980, 960, 150], to: [380, 540, 0] },
+  { id: 'liquid', from: [-1420, -560, 150], to: [-1040, 180, 0] }, { id: 'cruise', from: [1980, -330, 90], to: [1580, 50, 5] }, { id: 'entrance', from: [720, -2250, 60], to: [400, -1200, 0] }, { id: 'channel', from: [370, -8640, 16], to: [415, -7600, 3] }, { id: 'landside', from: [980, 960, 150], to: [380, 540, 0] },
 ];

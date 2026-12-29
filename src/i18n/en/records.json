@@ -389,7 +389,7 @@
   "commands": "Commands given",
   "events": "Events",
   "speed": "Speed reached",
-  "version": "Phases finished"
+  "version": "Version of the app"
  },
  "scene": {
   "kind": {

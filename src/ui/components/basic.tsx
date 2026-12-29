@@ -2,6 +2,7 @@ import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState,
 import type { Quality } from '@/engine/core/types';
 import { t } from '@/i18n';
 import { usePrefs } from '@/store/prefs';
+import { useSound } from '@/store/sound';
 import { Icon } from '../icons';
 
 /** Pages of the 18 systems: each ends with an explanation in three levels. */
@@ -69,4 +70,10 @@ export const Seg = <T extends string>({ options, value, onChange, label, row }: 
 export function Bar({ f, tone }: { f: number; tone?: 'ok' | 'warn' | 'crit' }) {
   const c = tone ?? (f >= 1 ? 'crit' : f >= 0.8 ? 'warn' : 'ok');
   return <div className="h-2 overflow-hidden rounded-full bg-sunk ring-1 ring-line"><div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, f * 100))}%`, background: `var(--${c === 'ok' ? 'accent' : c})` }} /></div>;
+}
+
+/** The switch and the volume of the optional sound. */
+export function SoundSwitch() {
+  const { on, volume, set } = useSound();
+  return <div className="space-y-1.5"><Seg label={t('sound.name')} value={on ? 'on' : 'off'} onChange={(v) => set({ on: v === 'on' })} options={[{ v: 'off', text: t('sound.off') }, { v: 'on', text: t('sound.on') }]} />{on && <label className="flex items-center gap-2 text-sm">{t('sound.volume')}<input type="range" className="min-h-8 flex-1 accent-(--accent)" min={0} max={1} step={0.05} value={volume} onChange={(e) => set({ volume: Number(e.target.value) })} /></label>}<p className="text-sm text-mute">{t('sound.hint')}</p></div>;
 }

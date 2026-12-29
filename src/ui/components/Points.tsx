@@ -1,3 +1,4 @@
+import { scrolls } from '@/ui/scrolls';
 import { useState } from 'react';
 import type { LoopDef } from '@/engine/core/types';
 import { assetName, t } from '@/i18n';
@@ -30,7 +31,7 @@ export function Trace({ id, onClose }: { id: string; onClose: () => void }) {
   </Dialog>;
 }
 export function PointTable({ ids }: { ids: string[] }) {
-  return <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-mute"><th className="cell font-medium">{t('common.name')}</th><th className="cell font-medium">{t('common.value')}</th><th className="cell font-medium">{t('common.quality')}</th><th className="cell hidden font-medium sm:table-cell">{t('common.source')}</th><th className="cell hidden font-medium md:table-cell">{t('common.point')}</th></tr></thead><tbody>{ids.map((id) => <Row key={id} id={id} />)}</tbody></table></div>;
+  return <div className="overflow-x-auto" ref={scrolls}><table className="w-full text-sm"><thead><tr className="text-mute"><th className="cell font-medium">{t('common.name')}</th><th className="cell font-medium">{t('common.value')}</th><th className="cell font-medium">{t('common.quality')}</th><th className="cell hidden font-medium sm:table-cell">{t('common.source')}</th><th className="cell hidden font-medium md:table-cell">{t('common.point')}</th></tr></thead><tbody>{ids.map((id) => <Row key={id} id={id} />)}</tbody></table></div>;
 }
 function Row({ id }: { id: string }) {
   const r = usePoint(id), d = pointDefs.get(id)!; const many = /\d|^SP-/.test(d.asset) || d.system === 'it' || d.system === 'climate';

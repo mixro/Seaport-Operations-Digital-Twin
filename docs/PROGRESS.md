@@ -17,16 +17,20 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 | 9. Take the controls | 2026-12-29 | Four hands-on stations inside the running port: quay crane, yard crane, ship berthing and traffic desk. Swinging load with wind, contact and twist-lock interlocks; ship with engine, rudder, bow thruster, tugs, wind and shallow water; calls, passing distance and message markers at the desk. Practice and test, three help levels, score for safety, accuracy and time, results in the reports and in the browser. Keyboard, game controller, mouse and two touch sticks. The automatic operator takes over at any moment. |
 | 10. Simulation Center | 2026-12-29 | 58 scenarios in six groups, each with stages, an explanation and answers; own date, time, tide, traffic, yard filling, weather and extra faults; automatic and guided mode, next stage, end, reset; live view with stages, 3D, key figures, affected systems, time line, events and readings; comparison with a normal run of the same seed in a second worker; rewind, replay and a different decision with the earlier try kept; debrief with cause chain, reaction times and a better response; a surprise scenario; new faults: grounding, hard landing, broken lines, fallen stack, few workers, closed railway, failed overfill switch |
 | 11. Learning | 2026-12-29 | A Learning Center with five ways to learn and three explanation levels. 22 guided lessons that check what the student really did in the port, with a guide beside every page. 24 find-the-fault exercises in three levels, eight safe repairs, seven shifts, four team cases with codes, seven journeys, nine laboratories, 108 quiz questions, 98 words with pop-up help. Skill map, weak topics, suggested lesson, result file and printed summary. Instructor view with hidden faults, codes, class table, CSV and large text. A Why? button on alarms, delays and every reading |
+| 12. Final quality | 2026-12-29 | Comparison of the app with every point of the specification. Eight more layers in the 3D port, lines from each object to what feeds it and what depends on it, lightning with a soft flash that stays off when the device asks for less motion, optional sound made in code. Brighter dawn and night. Hand calculations for tank filling and electrical load. An accessibility test (axe, WCAG 2.2 AA) of every page and tab in light, dark, large text and at 390 px. A browser test of one full port call. README and user guide |
 
 ## Decisions
 
+- `src/seed/links.ts` is the one graph of what feeds what. The chain stops at berths and cooling units, so that it stays one story.
+- The storm plan ends when its own storm has passed, also when the next storm is already in the forecast. Before phase 12 the cranes could stay pinned for a day between two storms.
+- The 3D layers for noise and dust show the sources with a simple distance rule. The measured value stays that of the one station.
+- Tracks of ships are kept by the screen (`src/store/trails.ts`), not by the engine, because they do not change the port.
 - Approved changes to the specification: about three ship calls a day instead of five; 1.5 million t of liquid bulk a year instead of 3; outer channel depth rule 1.15 to 1.4 × draught by swell; crane stop at 18 m/s with a warning at 15 m/s.
 - The engine uses its own maths functions (`src/engine/core/math.ts`), because browsers may round `Math.sin` and others differently. ESLint blocks the built-in ones in `src/engine`.
 - Modules share quantities only through `ctx.set` and `ctx.get`. Values are published together at the end of each step, so module order cannot matter.
 - Causes: `ctx.point(id, value, quality, cause)` stores the event that changed a value. The alarm on that point then links to it.
 - TypeScript stays on 6.0 until typescript-eslint supports 7.
 - Seed files are typed TypeScript in `src/seed`, separate from the engine. All shown text is in `src/i18n/en`.
-- Pages whose engine is not built yet say so and show no invented values (`PHASE` in `src/ui/nav.ts`).
 - 3D uses site axes (x east, y north, z up from chart datum); three.js gets X = x, Y = z, Z = -y. `World` (`src/three/world.ts`) reads snapshots and decides nothing about the port.
 - Static things are merged into a few meshes; containers and cranes are instanced. Draw calls are 34 to 72 with a full yard (limit 300).
 - The 3D page reads all containers once (`allBoxes`). After that each snapshot brings only the containers that have a new place (`cargo`). After a rewind or a new run it reads them all again.
@@ -115,7 +119,6 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Stability uses a teaching formula with values that are normal for each ship size. It is not a loading computer.
 - The rules that keep dangerous goods apart are simplified. The IMDG Code has many more.
 - At very high speed the 3D view shows vehicles in straight lines between two snapshots, so they cut corners.
-- Ships follow planned routes by autopilot with a simple turning and drift model. At the berthing station a person steers the last part. Ship-to-ship and bank effects are left out.
 - Squat uses a rule of thumb for teaching. Real ports use measured data and approved software.
 - Mooring load is one figure for each ship, not one for each line.
 - Silt growth, muddy water and wear of structures are teaching models, not surveys.
@@ -123,7 +126,6 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Efficiency of crane drives, losses, costs, the size of the solar field and of the battery are teaching values.
 - Yard cranes and tractors: yard cranes are electric. Tractors burn diesel unless the energy page changes a share of them to electric. Their charging time is not simulated.
 - The shore cable meets the ship at the side of the hull. A connection room is not drawn.
-- Drain and product networks show only the route, in grey, until their phase.
 - The warehouse is a building only: no cargo is counted inside it. A piece of general cargo in 3D stands for about 20 tonnes.
 - Water, stores, waste, sewage and crew are counted for each ship, but their trucks are not driven one by one. The bunker barge is.
 - Passengers are counted as groups in the engine. The 3D view draws up to about 200 in each queue, and those on the gangways walk in a loop as long as the engine says that people are on the way.
@@ -156,3 +158,8 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Lessons and exercises are tested with the seed that they use. With another seed the instructor should try the exercise first.
 - Laboratories are small models beside the port. Stability, mooring force and queues in them are simplified more than in the port itself.
 - Quizzes, lessons and the glossary were written for this app. No teacher has reviewed them yet.
+- There are no reach stackers. Yard cranes, rail cranes and tractors do all container work in this layout, and a vehicle without work would only be decoration.
+- Ships follow planned routes by autopilot with a simple turning and drift model. At the berthing station a person steers the last part. Ship-to-ship and bank effects are left out.
+- Speed on a real graphics card and use on a real phone could not be tested in the cloud workspace, which draws 3D with the processor. The draw calls (under 300) and the memory were measured there.
+- The accessibility test finds only what a program can find. No person who uses a screen reader has tried the app. The 3D picture itself cannot be read by one; the Find tab, the Details tab and the other pages give the same facts as text.
+- In fog and heavy storm the port is hidden from far viewpoints, as in reality. Move the camera closer.

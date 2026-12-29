@@ -16,7 +16,7 @@ const lamp = new Uint8Array(LW * LH * 4);
 shared.uLamps.value = new DataTexture(lamp, LW, LH, RGBAFormat); shared.uLamps.value.magFilter = shared.uLamps.value.minFilter = LinearFilter;
 export function bakeLamps(level: (i: number) => number) {
   const f = new Float32Array(LW * LH);
-  MASTS.forEach(([mx, my], i) => { const k = level(i); if (k <= 0) return; const R = 75;
+  MASTS.forEach(([mx, my], i) => { const k = level(i); if (k <= 0) return; const R = 115;
     const cx = ((mx - X0) / SX) * LW, cy = ((my - Y0) / SY) * LH, rx = (R / SX) * LW, ry = (R / SY) * LH;
     for (let y = Math.max(0, Math.floor(cy - ry)); y < Math.min(LH, cy + ry); y++) for (let x = Math.max(0, Math.floor(cx - rx)); x < Math.min(LW, cx + rx); x++) { const d = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry); if (d < 1) f[y * LW + x]! += k * (1 - d) * (1 - d) * 1.1; } });
   for (let i = 0; i < f.length; i++) { const v = Math.min(255, f[i]! * 200); lamp[i * 4] = v; lamp[i * 4 + 1] = v * 0.93; lamp[i * 4 + 2] = v * 0.78; lamp[i * 4 + 3] = 255; }
@@ -39,7 +39,7 @@ export function portMaterial(o: Opt): MeshStandardMaterial {
  if(vW.y<uTide+0.4&&vW.y>-25.0&&vW.z>-1.2){ float gw=sin(vW.x*1.7+sin(vW.y*2.3)*1.4)*sin(vW.y*1.9+sin(vW.x*0.9)*1.7); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.10,0.15,0.08),clamp(0.45+0.45*gw,0.0,0.8)*step(abs(vWN.y),0.6)); }`}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n float up = clamp(vWN.y,0.0,1.0); roughnessFactor = mix(roughnessFactor, ${ground ? '0.18' : '0.35'}, uWet*up); diffuseColor.rgb *= 1.0-0.3*uWet*up;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb*inRoom*(0.42+0.30*vWN.y+0.12*vWN.x+0.16*abs(vWN.z));
- vec2 luv = vec2((vW.x-(${X0}.0))/${SX}.0, (-vW.z-(${Y0}.0))/${SY}.0);\n if(uNight>0.01 && luv.x>0.0&&luv.x<1.0&&luv.y>0.0&&luv.y<1.0){ vec3 L = texture2D(uLamps,luv).rgb; float f = mix(0.45,1.0,clamp(vWN.y,0.0,1.0))*smoothstep(75.0,28.0,vW.y); totalEmissiveRadiance += diffuseColor.rgb*L*f*uNight*1.9; }`);
+ vec2 luv = vec2((vW.x-(${X0}.0))/${SX}.0, (-vW.z-(${Y0}.0))/${SY}.0);\n if(uNight>0.01 && luv.x>0.0&&luv.x<1.0&&luv.y>0.0&&luv.y<1.0){ vec3 L = texture2D(uLamps,luv).rgb; float f = mix(0.62,1.0,clamp(vWN.y,0.0,1.0))*smoothstep(95.0,30.0,vW.y); totalEmissiveRadiance += diffuseColor.rgb*L*f*uNight*2.7; }`);
   };
   m.customProgramCacheKey = () => `${noXray}|${ground}|${key}|${colorCode.length}|${vert.length}`;
   return m;

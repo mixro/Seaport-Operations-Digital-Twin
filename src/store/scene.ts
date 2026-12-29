@@ -4,7 +4,7 @@ import type { World } from '@/three/world';
 
 /** Settings of the 3D view. Nothing here changes the port itself. */
 export type Mode = 'orbit' | 'follow' | 'tower' | 'bridge' | 'cabin' | 'walk' | 'inside' | 'under';
-export type LayerId = 'labels' | 'depth' | 'arrows' | 'xray' | 'power' | 'water' | 'drain' | 'product';
+export type LayerId = 'labels' | 'depth' | 'arrows' | 'xray' | 'power' | 'water' | 'drain' | 'product' | 'path' | 'status' | 'density' | 'wait' | 'danger' | 'zones' | 'air' | 'trails';
 export type QualityChoice = 'auto' | 'low' | 'medium' | 'high';
 export type Quality3 = 'low' | 'medium' | 'high';
 export type Cam = [number, number, number, number, number, number];
@@ -16,7 +16,7 @@ interface SceneStore {
 }
 let n = 0;
 export const useScene = create<SceneStore>()((set) => ({
-  mode: 'orbit', selected: null, place: '', layers: { labels: true, depth: false, arrows: false, xray: false, power: false, water: false, drain: false, product: false }, opened: {}, goto: null, auto: 'medium', ready: false,
+  mode: 'orbit', selected: null, place: '', layers: { labels: true, depth: false, arrows: false, xray: false, power: false, water: false, drain: false, product: false, path: true, status: false, density: false, wait: false, danger: false, zones: false, air: false, trails: false }, opened: {}, goto: null, auto: 'medium', ready: false,
   set: (p) => set(p), layer: (id) => set((s) => ({ layers: { ...s.layers, [id]: !s.layers[id] } })), fly: (to) => set({ goto: { ...to, n: ++n }, mode: 'orbit' }),
 }));
 interface ScenePrefs { quality: QualityChoice; views: SavedView[]; map: boolean; set(p: Partial<ScenePrefs>): void }

@@ -27,3 +27,17 @@ export class Arrows {
     Q.setFromAxisAngle(UP, current >= 0 ? 0 : Math.PI); const c = Math.abs(current) * 28; this.cp.forEach(([x, y], i) => this.sea.setMatrixAt(i, M.compose(P.set(x, tide + 3, -y), Q, S.set(c, 9, 9)))); this.sea.instanceMatrix.needsUpdate = true;
   }
 }
+
+/** Lightning in a storm: a branching line far away and a short, soft light on everything. At most one every six seconds, never a fast flicker. */
+export class Flash {
+  group = new Group(); /** called when thunder should be heard, with the delay in seconds */ heard: ((delay: number, far: number) => void) | null = null; private wait = 4; private k = 0; private s = 7; private bolt: InstancedMesh;
+  constructor() { this.bolt = new InstancedMesh(new Builder().box('#ffffff', 0, 0, -0.5, 1, 1, 1).build(), new MeshBasicMaterial({ color: new Color('#eef1ff'), transparent: true, fog: false, toneMapped: false }), 26); this.bolt.frustumCulled = false; this.bolt.visible = false; this.group.name = 'lightning'; this.group.add(this.bolt); }
+  private r() { return (this.s = (this.s * 16807) % 2147483647) / 2147483647; }
+  update(dt: number, wind: number, rain: number, camera: { position: Vector3; getWorldDirection(v: Vector3): Vector3 }): number {
+    if (this.k > 0) { this.k = Math.max(0, this.k - Math.min(dt, 0.1) * 2.2); (this.bolt.material as MeshBasicMaterial).opacity = this.k; this.bolt.visible = this.k > 0.25; return this.k; }
+    if (wind < 17 || rain < 6) { this.bolt.visible = false; return 0; } this.wait -= Math.min(dt, 0.2); if (this.wait > 0) return 0;
+    this.wait = 6 + this.r() * 14; this.k = 1; const f = camera.getWorldDirection(new Vector3()), far = 2200 + this.r() * 2600, a = Math.atan2(f.x, -f.z) + (this.r() - 0.5) * 1.6, x0 = camera.position.x + Math.sin(a) * far, z0 = camera.position.z - Math.cos(a) * far; let x = x0, z = z0, y = 900, n = 0; const seg = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number) => { const d = new Vector3(bx - ax, by - ay, bz - az), l = d.length(); Q.setFromUnitVectors(UP, d.divideScalar(l)); this.bolt.setMatrixAt(n++, M.compose(P.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), Q, S.set(w, l, w))); };
+    for (let i = 0; i < 14; i++) { const nx = x + (this.r() - 0.5) * 110, nz = z + (this.r() - 0.5) * 110, ny = y - 64; seg(x, y, z, nx, ny, nz, 7 - i * 0.3); if (i % 4 === 2 && n < 23) { const bx = nx + (this.r() - 0.5) * 260, bz = nz + (this.r() - 0.5) * 160; seg(nx, ny, nz, bx, ny - 90, bz, 3); seg(bx, ny - 90, bz, bx + (this.r() - 0.5) * 120, ny - 170, bz, 2); } x = nx; y = ny; z = nz; }
+    this.bolt.count = n; this.bolt.instanceMatrix.needsUpdate = true; this.bolt.visible = true; this.heard?.(far / 340, far); return 1;
+  }
+}

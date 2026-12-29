@@ -26,7 +26,7 @@ function Port({ quality, start }: { quality: Quality3; start: Cam }) {
   const mode = useScene((s) => s.mode), place = useScene((s) => s.place), go = useScene((s) => s.goto), layers = useScene((s) => s.layers), opened = useScene((s) => s.opened), selected = useScene((s) => s.selected);
   const orbit = mode === 'orbit' || mode === 'follow', near = useRef('');
   useEffect(() => {
-    const w = new World(quality); ref.current = world = sceneNow.world = w; w.attach(scene); let live = true; gl.info.autoReset = true;
+    const w = new World(quality); ref.current = world = sceneNow.world = w; w.attach(scene); w.still = calm(); let live = true; gl.info.autoReset = true;
     let turn = 0, loaded = false; const all = () => { const n = ++turn; loaded = false; void allBoxes().then((b) => { if (live && n === turn) { w.load(b); loaded = true; useScene.getState().set({ ready: true }); } }); }; all();
     w.work.want = (call) => { const n = turn; void shipCells(call).then((c) => { if (live && n === turn && c) w.work.plan(call, c); }); };
     const stop = useTwin.subscribe((st, old) => { if (!st.snap || st.snap === old.snap) return; if (st.snap.full) all(); else if (loaded) w.change(st.snap.cargo); });
@@ -35,7 +35,7 @@ function Port({ quality, start }: { quality: Quality3; start: Cam }) {
   useEffect(() => { for (const [k, v] of Object.entries(layers)) ref.current?.layer(k as keyof typeof layers, v); }, [layers, quality]);
   useEffect(() => { for (const [k, v] of Object.entries(opened)) ref.current?.open(k, v); }, [opened, quality]);
   useEffect(() => { ref.current?.room(mode === 'inside' ? place : mode === 'tower' ? 'VTS' : (Object.keys(opened).find((k) => opened[k]) ?? null)); }, [mode, place, opened, quality]);
-  useEffect(() => { const a = selected && !moving(selected) ? ASSETS.get(selected) : null; if (a) ref.current?.mark(a.at, a.size); else if (selected) { ref.current?.mark(null); if (ref.current) ref.current.chosen = selected; } else ref.current?.mark(null); }, [selected, quality]);
+  useEffect(() => { const a = selected && !moving(selected) ? ASSETS.get(selected) : null; if (a) ref.current?.mark(a.at, a.size); else if (selected) { ref.current?.mark(null); if (ref.current) ref.current.chosen = selected; } else ref.current?.mark(null); ref.current?.overlay.select(selected); }, [selected, quality]);
   // Change of mode: first person modes start at their place, the free camera starts where the eye was.
   const was = useRef(false);
   useEffect(() => {
