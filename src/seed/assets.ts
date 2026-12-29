@@ -1,6 +1,7 @@
 import { BERTHS, BREAKWATERS, BUILDINGS, BUOYS, LIGHTHOUSE, MASTS, QUAY, SILOS, STS, TANKS, YARD } from './site';
 import { MAST_FEED, SS, SUB_AT } from './power';
 import { BOOMS, CAMS, DOORS, DRAINS, FENCE, PROTECT, SKIMMERS, SPILL, UNITS, ZONES, DREDGE, RAIN } from './safety';
+import { CHILL, COLD, LIFTS, ROOMS } from './control';
 import type { PageId } from '@/ui/nav';
 
 /** One entry for each thing a student can select. The ID is the same in 3D, diagrams, alarms and lessons. */
@@ -36,5 +37,8 @@ export const STATIC_ASSETS: Asset[] = [
   ...DRAINS.map((d) => box(d.id, 'outfall', 'water', [d.x, -0.6, RAIN.sill - 0.5], [4.6, 1.4, 5.6])), box('SEP', 'separator', 'water', [985, 30, QUAY], [14, 4, 2.4]), box('DRG-1', 'dredger', 'channel', [...DREDGE.home, 0], [104, 19, 26]),
   ...DOORS.map((d) => box(d.id, 'door', 'security', [d.at[0], d.at[1], QUAY], [3.6, 1, 2.6], { building: d.zone })), ...CAMS.map((c) => box(c.id, 'camera', 'security', [c.at[0], c.at[1], QUAY], [1.4, 1.4, 8])), ...FENCE.map((f) => { const [a, b] = [f.line[0]!, f.line.at(-1)!]; return box(f.id, 'fence', 'security', [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, QUAY], [Math.abs(a[0] - b[0]) + 0.6, Math.abs(a[1] - b[1]) + 0.6, 2.8]); }),
   box('FP-E', 'firepump', 'fire', [1070, 552, QUAY], [4, 2.4, 2.4], { fedBy: ['WTR', 'SS-6'], building: 'WTR-B' }), box('FP-D', 'firepump', 'fire', [1080, 552, QUAY], [4, 2.4, 2.4], { fedBy: ['WTR'], building: 'WTR-B' }), box('REEDS', 'reeds', 'fire', [(PROTECT[0].x0 + PROTECT[0].x1) / 2, (PROTECT[0].y0 + PROTECT[0].y1) / 2, 1], [PROTECT[0].x1 - PROTECT[0].x0, PROTECT[0].y1 - PROTECT[0].y0, 4]),
+  ...ROOMS.map((r) => box(r.id, 'ahu', 'water', [r.at[0], r.at[1], QUAY + (BUILDINGS.find((b) => b.id === ({ CRUISET: 'CRUISET', POC: 'POC', 'SRV-1': 'POC', 'SS-M': 'SS-M' })[r.room])!.h) + 0.5], [7, 3, 3], { fedBy: [r.sub, 'CH-1', 'CH-2'], feeds: [r.room] })), box('COLD', 'ahu', 'water', [COLD.at[0], COLD.at[1], QUAY + 12.5], [7, 3, 3], { fedBy: ['SS-5'], feeds: ['WAREHOUSE'] }),
+  ...Object.entries(CHILL.at).map(([id, at]) => box(id, 'chiller', 'water', [at[0], at[1], QUAY], [11, 5.4, 3.6], { fedBy: [id === 'CH-1' ? 'SS-6' : 'SS-5'], feeds: ROOMS.map((r) => r.id) })), ...LIFTS.map((l) => box(l.id, 'lift', 'water', [l.at[0], l.at[1], QUAY], [2.2, 2, 3])),
+  box('SRV-1', 'room', 'it', [858, 122, QUAY], [10, 8, 4], { fedBy: ['SS-6', 'AHU-SRV'], building: 'POC' }), ...[1, 2, 3].map((n) => box(`VAN-${n}`, 'van', 'assets', [700 + (n - 2) * 9, 498, QUAY], [5.6, 2, 2.4])),
 ];
 export const ASSETS = new Map(STATIC_ASSETS.map((a) => [a.id, a]));

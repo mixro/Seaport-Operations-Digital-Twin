@@ -106,9 +106,10 @@ const still = (ctx: Ctx, s: BulkState, i: number, w: Why) => FAULT.some(([k, f, 
 function trip(ctx: Ctx, s: BulkState, i: number, why: Why, cause?: number) { const b = s.line[i]!; if (b.why && b.why !== 'next') return; b.why = why; b.on = false; b.at = ctx.time; b.event = ctx.emit('belt.trip', BELT_IDS[i]!, { why }, cause); s.cause[BELT_IDS[i]!] = b.event; for (let k = 0; k < i; k++) { const u = s.line[k]!; if (u.on) { u.on = false; u.why = u.why ?? 'next'; u.at = ctx.time; u.event = b.event; s.cause[BELT_IDS[k]!] = b.event; } } if (!s.auto) s.want = false; }
 function belts(ctx: Ctx, s: BulkState) {
   const j = s.job, now = ctx.time, power = ctx.flag('pwr.SS-2.normal', true), L = s.line, cargo = L.some((b) => onBelt(b) > 0.05) || s.chute.some((v) => v > 0.05) || s.unl.some((u) => u.hopper > 0.05);
-  if (s.auto) { s.want = (!!j && !j.end && s.dest >= 0 && s.cover < 0.5) || cargo; for (let i = 0; i < 3; i++) { const b = L[i]!; if (b.why && now - b.at > LEN[b.why] && !still(ctx, s, i, b.why) && (b.why !== 'next' || !L[i + 1]?.why)) { b.why = null; } } }
+  const care = BELT_IDS.some((id) => ctx.flag('stop.' + id) || ctx.flag('work.' + id)); // a worn belt runs empty and then waits for its repair
+  if (s.auto) { s.want = (!!j && !j.end && s.dest >= 0 && s.cover < 0.5 && !care) || cargo; for (let i = 0; i < 3; i++) { const b = L[i]!; if (b.why && now - b.at > LEN[b.why] && !still(ctx, s, i, b.why) && (b.why !== 'next' || !L[i + 1]?.why)) { b.why = null; } } }
   // Start from the end of the line, stop from the ship.
-  for (let i = 2; i >= 0; i--) { const b = L[i]!, nx = L[i + 1]; if (s.want && !b.on && !b.why && power && s.filter && (!nx || nx.v > 0.95)) { if (s.auto || i === 2 || nx) { b.on = true; if (i === 2) ctx.emit('line.start', 'BULK', {}); } } }
+  for (let i = 2; i >= 0; i--) { const b = L[i]!, nx = L[i + 1]; if (s.want && !b.on && !b.why && !(care && !cargo) && power && s.filter && (!nx || nx.v > 0.95)) { if (s.auto || i === 2 || nx) { b.on = true; if (i === 2) ctx.emit('line.start', 'BULK', {}); } } }
   if (!s.want) for (let i = 0; i < 3; i++) { const up = i ? L[i - 1]! : null; if (L[i]!.on && (!up || (!up.on && up.v < 0.05)) && (onBelt(L[i]!) < 0.05 || !s.auto)) L[i]!.on = false; }
   L.forEach((b, i) => {
     if (ctx.flag('safe.belts') && b.on) trip(ctx, s, i, 'fire', ctx.causeOf('safe.belts')); if (!power && b.on) trip(ctx, s, i, 'power', ctx.causeOf('pwr.SS-2.normal')); const id = BELT_IDS[i]!, slip = ctx.fault('belt.slip', id), al = ctx.fault('belt.align', id), hot = ctx.fault('bearing.hot', id);

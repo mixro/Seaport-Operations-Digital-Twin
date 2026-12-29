@@ -28,18 +28,23 @@ function run(c: Crane, d: Drive, pick: Pt | null, drop: Pt | null, wait: { x: nu
     default: return null;
   }
 }
+const dead = (c: Crane) => c.state === 'fault' || c.state === 'service';
 const quiet = (c: Crane) => { c.vx = c.vy = c.vh = 0; };
 /** Runs at each step. Cranes with a fault, without power or in too much wind stand still with the brakes on. */
 export function stopped(ctx: Ctx, s: TerminalState, c: Crane): boolean {
   const type = c.kind === 'sts' ? 'sts.trip' : c.kind === 'rtg' ? 'rtg.out' : 'rmg.out';
   if (ctx.fault(type, c.id)) { quiet(c); c.state = 'fault'; return true; } if (!ctx.flag(`pwr.${subOfCrane(c.kind, Number(c.id.split('-')[1]), c.row)}.normal`, true) && ctx.get('pwr.rescue') !== c.id) { quiet(c); c.state = 'power'; return true; }
+  if (!c.lift && (ctx.flag('stop.' + c.id) || ctx.flag('work.' + c.id))) { quiet(c); c.state = 'service'; return true; }
   if (c.kind === 'sts') { if (ctx.fault('sts.spreader', c.id) || c.state === 'stuck') { if (c.state !== 'stuck' && c.phase >= 4) { c.state = 'stuck'; s.stuck = 0; } if (c.state === 'stuck') { quiet(c); return true; } } }
   if (c.kind === 'sts' && ctx.fault('crane.fail', c.id)) { quiet(c); c.state = 'fault'; return true; } if (c.kind === 'sts' && ctx.flag('quay.railWork')) { quiet(c); c.state = 'safety'; return true; }
   if (c.lift && c.phase > 0) return false; if (c.kind === 'sts' && c.call && ctx.get('safe.ship') === c.call) { c.state = 'safety'; return true; } if (c.pinned || (c.kind === 'sts' && ctx.flag('plan.cranes'))) { c.state = 'pinned'; return true; } if (c.halt) { c.state = 'stopped'; return true; }
   if (ctx.num('env.gust') > PARAMS.limits.craneStop) { c.state = 'wind'; return true; } if (c.state === 'wind' && ctx.num('env.gust') > PARAMS.limits.craneStop - 2) return true; return false;
 }
 const locking = (ctx: Ctx, fine: number) => DRIVE.lock + Math.round(ctx.rng('cranes').range(2, fine));
-function begin(ctx: Ctx, c: Crane, l: Lift) { c.lift = l; c.phase = 1; c.timer = locking(ctx, c.kind === 'sts' ? 14 : 10); c.state = 'work'; }
+function begin(ctx: Ctx, c: Crane, l: Lift) {
+  c.lift = l; c.phase = 1; c.timer = locking(ctx, c.kind === 'sts' ? 14 : 10) + ctx.num('it.paper') * (c.kind === 'sts' ? 0.5 : 1); c.state = 'work'; // without the system each lift is checked by radio and on paper
+  const p = ctx.num('it.wrong'); if (p && l.kind === 'get' && ctx.rng('wrong').chance(p)) { c.timer += 170; const y = ctx.peek<TerminalState>('yard'); if (y) y.log.wrong++; ctx.emit('box.wrong', 'BOX-' + l.boxes[0], { crane: c.id }, ctx.causeOf('it.wrong')); } // the number does not fit: put it back and look for the right one
+}
 const say = (c: Crane, st: Crane['state']) => { c.state = st; };
 export const onLane = (v: Vehicle) => v.load[0] || v.load[1];
 
@@ -135,8 +140,8 @@ export function matchCranes(ctx: Ctx, s: TerminalState) {
   for (const v of wait) {
     if (v.stop.k === 'strip' && s.shut.includes(v.stop.strip)) continue; const row = inRow(v), mates = s.cranes.filter((c) => c.kind !== 'sts' && rowOf(c) === row), [lo, hi] = reach(s, v), [e0, e1] = span(row === 8 ? 'rmg' : 'rtg'); let best: Crane | null = null, low = Infinity;
     mates.forEach((c, k) => {
-      if (c.veh || c.lift || c.state === 'fault' || c.state === 'wind' || c.state === 'power' || c.halt) return; if (lo < e0 + RGAP * k || hi > e1 - RGAP * (mates.length - 1 - k)) return;
-      for (let j = 0; j < mates.length; j++) { const o = mates[j]!; if (o === c || (!o.veh && !o.lift && o.state !== 'fault')) continue; const [a, b] = o.veh ? [o.lo, o.hi] : [o.x, o.x], n = Math.abs(j - k); if (j < k ? lo < b + RGAP * n : hi > a - RGAP * n) return; }
+      if (c.veh || c.lift || dead(c) || c.state === 'wind' || c.state === 'power' || c.halt) return; if (lo < e0 + RGAP * k || hi > e1 - RGAP * (mates.length - 1 - k)) return;
+      for (let j = 0; j < mates.length; j++) { const o = mates[j]!; if (o === c || (!o.veh && !o.lift && !dead(o))) continue; const [a, b] = o.veh ? [o.lo, o.hi] : [o.x, o.x], n = Math.abs(j - k); if (j < k ? lo < b + RGAP * n : hi > a - RGAP * n) return; }
       const cost = Math.abs(c.x - v.x); if (cost < low) { low = cost; best = c; }
     });
     if (best) { const c = best as Crane; c.veh = v.id; c.lo = lo; c.hi = hi; c.goal = (v.stop as { x: number }).x; }
@@ -145,7 +150,7 @@ export function matchCranes(ctx: Ctx, s: TerminalState) {
 /** Where a yard crane may go now, and a push for free neighbours that stand in the way. */
 function clearTo(s: TerminalState, c: Crane, x: number): number {
   const mates = s.cranes.filter((o) => o.kind === c.kind && rowOf(o) === rowOf(c)), k = mates.indexOf(c), dir = Math.sign(x - c.x); if (!dir) return x; const o = mates[k + dir]; if (!o) return x; const gap = (o.x - c.x) * dir, need = (o.x - x) * dir;
-  if (need < RGAP && !o.veh && !o.lift && o.state !== 'fault') { const [a, b] = span(c.kind); let g = x + dir * (RGAP + 6); if (c.kind === 'rtg') for (const r of [V[1], V[2]]) if (Math.abs(g - r) < 15) g = r + dir * 15; o.goal = clamp(g, a, b); } return gap - RGAP < Math.abs(x - c.x) ? c.x + dir * Math.max(0, gap - RGAP) : x;
+  if (need < RGAP && !o.veh && !o.lift && !dead(o)) { const [a, b] = span(c.kind); let g = x + dir * (RGAP + 6); if (c.kind === 'rtg') for (const r of [V[1], V[2]]) if (Math.abs(g - r) < 15) g = r + dir * 15; o.goal = clamp(g, a, b); } return gap - RGAP < Math.abs(x - c.x) ? c.x + dir * Math.max(0, gap - RGAP) : x;
 }
 export function stepGantry(ctx: Ctx, s: TerminalState, c: Crane, done: (v: Vehicle) => void) {
   const d = DRIVE[c.kind as 'rtg' | 'rmg']; if (stopped(ctx, s, c)) return; const now = ctx.time; if (c.kind === 'rtg' && s.leak && !s.leak.done && c.row === 7 && !c.lift) return say(c, 'stopped');
@@ -180,7 +185,7 @@ const put2 = (s: TerminalState, b: Box) => { const t = b.to!; if (!place(s, b, t
 export function trainOf(s: TerminalState, id: number) { for (const t of s.trains) for (let w = 0; w < t.cells.length; w++) { const k = t.cells[w]!.indexOf(-id); if (k >= 0) return { t, w, k }; } return null; }
 function near(c: Crane, d: Drive, x: number, y: number, go: (x: number) => number) { [c.h, c.vh] = axis(c.h, c.vh, d.top, d.hoistEmpty, d.aHoist); if (c.h > d.top - 1.5) { [c.x, c.vx] = axis(c.x, c.vx, go(x), d.gantry, 0.25); [c.y, c.vy] = axis(c.y, c.vy, y, d.trolley, d.aTrolley); } say(c, 'move'); }
 /** The part of the row that this crane can use without disturbing a busy neighbour. */
-function bounds(s: TerminalState, c: Crane): [number, number] { const mates = s.cranes.filter((o) => o.kind === c.kind && rowOf(o) === rowOf(c)), k = mates.indexOf(c); const [e0, e1] = span(c.kind); let lo = e0 + RGAP * k, hi = e1 - RGAP * (mates.length - 1 - k); mates.forEach((o, j) => { if (o === c || (!o.veh && !o.lift && o.state !== 'fault')) return; if (o.state === 'fault' && !o.veh) { if (j < k) lo = Math.max(lo, o.x + RGAP * (k - j)); else hi = Math.min(hi, o.x - RGAP * (j - k)); return; } if (j < k) lo = Math.max(lo, o.hi + RGAP * (k - j)); else hi = Math.min(hi, o.lo - RGAP * (j - k)); }); return [lo, hi]; }
+function bounds(s: TerminalState, c: Crane): [number, number] { const mates = s.cranes.filter((o) => o.kind === c.kind && rowOf(o) === rowOf(c)), k = mates.indexOf(c); const [e0, e1] = span(c.kind); let lo = e0 + RGAP * k, hi = e1 - RGAP * (mates.length - 1 - k); mates.forEach((o, j) => { if (o === c || (!o.veh && !o.lift && !dead(o))) return; if (dead(o) && !o.veh) { if (j < k) lo = Math.max(lo, o.x + RGAP * (k - j)); else hi = Math.min(hi, o.x - RGAP * (j - k)); return; } if (j < k) lo = Math.max(lo, o.hi + RGAP * (k - j)); else hi = Math.min(hi, o.lo - RGAP * (j - k)); }); return [lo, hi]; }
 export function makeCranes(): Crane[] {
   const base = (id: string, kind: Crane['kind'], row: number, x: number, y: number, h: number): Crane => ({ id, kind, row, x, vx: 0, y, vy: 0, h, vh: 0, boom: kind === 'sts' ? 1 : 0, phase: 0, timer: 0, lift: null, boxes: [], len: 40, veh: null, goal: x, lo: 0, hi: 0, state: 'idle', call: null, bay: -1, shift: -1, halt: false, pinned: false, wantBoom: null, free: 0, moves: [], total: 0, busy: 0, settle: 0, event: 0 });
   const seen: number[] = []; return [...Array.from({ length: STS.count }, (_, i) => base(`STS-${i + 1}`, 'sts', i, STS.x(i), 18, 34)), ...RTG_ROW.map((r, i) => { const k = (seen[r] = (seen[r] ?? 0) + 1) - 1, n = RTG_ROW.filter((q) => q === r).length; return base(`RTG-${i + 1}`, 'rtg', r, road(120 + (k * 560) / Math.max(1, n - 1 || 1)), 75 + r * 39 + 15.7, DRIVE.rtg.top); }), ...Array.from({ length: RMG.n }, (_, i) => base(`RMG-${i + 1}`, 'rmg', i, 250 + i * 350, RMG.south + 6, DRIVE.rmg.top))];

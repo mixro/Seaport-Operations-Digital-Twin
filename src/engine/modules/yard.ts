@@ -67,11 +67,11 @@ function closeList(ctx: Ctx, s: TerminalState, w: ShipWork) {
 /** Gives cranes to the ships at the quay. Cranes stay in order along the rail. */
 function assign(ctx: Ctx, s: TerminalState) {
   const sts = s.cranes.filter((c) => c.kind === 'sts'), ships = Object.values(s.ships).filter((w) => w.ready && w.bays.some((q) => !q.done)).sort((a, b) => a.x - b.x), cs = callsOf(ctx).calls;
-  for (const c of sts) if (c.call && !ships.some((w) => w.call === c.call) && !c.lift) { c.call = null; c.bay = -1; }
+  for (const c of sts) { if (c.call && !ships.some((w) => w.call === c.call) && !c.lift) { c.call = null; c.bay = -1; } if (c.call && c.state === 'service' && !c.lift) free(s, c); }
   ships.forEach((w, i) => {
     const call = cs.find((q) => q.id === w.call), open = w.bays.filter((q) => !q.done).length; const want = Math.min(call?.cranes ?? 0, open), have = sts.filter((c) => c.call === w.call); if (have.length > want) { const x = have.find((c) => !c.lift && c.bay < 0) ?? (want === 0 ? null : have.find((c) => !c.lift)); if (x && !(x.event > 0)) free(s, x); return; } if (have.length >= want) return;
     const lo = Math.max(-1, ...ships.slice(0, i).flatMap((o) => sts.filter((c) => c.call === o.call).map((c) => c.row))), hi = Math.min(6, ...ships.slice(i + 1).flatMap((o) => sts.filter((c) => c.call === o.call).map((c) => c.row)));
-    const ok = sts.filter((c) => !c.call && c.row > lo && c.row < hi && c.state !== 'fault' && !c.pinned && !c.halt && (!have.length || have.some((h) => Math.abs(h.row - c.row) === 1))).sort((a, b) => Math.abs(a.x - w.x) - Math.abs(b.x - w.x) || a.row - b.row); if (ok[0]) { ok[0].call = w.call; ok[0].bay = -1; }
+    const ok = sts.filter((c) => !c.call && c.row > lo && c.row < hi && c.state !== 'fault' && c.state !== 'service' && !c.pinned && !c.halt && (!have.length || have.some((h) => Math.abs(h.row - c.row) === 1))).sort((a, b) => Math.abs(a.x - w.x) - Math.abs(b.x - w.x) || a.row - b.row); if (ok[0]) { ok[0].call = w.call; ok[0].bay = -1; }
   });
 }
 function free(s: TerminalState, c: Crane) { const w = c.call ? s.ships[c.call] : undefined; if (w && c.bay >= 0) { const q = workAt(w, c.bay); if (q) q.crane = -1; } c.call = null; c.bay = -1; c.shift = -1; c.event = 0; }
@@ -98,7 +98,7 @@ export const yard: Module<TerminalState> = {
     const r = ctx.rng('yard'), s: TerminalState = {
       boxes: {}, next: 200000 + r.int(0, 5000), teu: 0, plugs: 0, ships: {}, books: {}, cranes: makeCranes(), veh: [], nodes: {}, ask: {}, nextVeh: 101, trains: [], nextTrain: 1, crossing: { closed: false, until: 0, closes: 0 },
       gate: { open: 6, out: 6, quota: 110, extended: false, hour: -1, plan: [], carry: 0, visits: [], lanes: Array.from({ length: GATE.entry.n + GATE.exit.n }, () => ({ veh: null, done: 0 })), staff: 6, turned: 0 },
-      rail: { priority: true }, customs: { auto: true, seen: 0 }, shut: [], leak: null, stuck: 0, warm: 0, track: null, log: { start: 0, inShip: 0, outShip: 0, inTruck: 0, outTruck: 0, inTrain: 0, outTrain: 0, lifts: 0, shifts: 0, quay: 0, twins: 0, shut: 0, loops: 0, maxWait: 0, waved: 0 },
+      rail: { priority: true }, customs: { auto: true, seen: 0 }, shut: [], leak: null, stuck: 0, warm: 0, track: null, log: { start: 0, inShip: 0, outShip: 0, inTruck: 0, outTruck: 0, inTrain: 0, outTrain: 0, lifts: 0, shifts: 0, quay: 0, twins: 0, shut: 0, loops: 0, maxWait: 0, waved: 0, wrong: 0 },
     };
     for (let i = 0; i < VEHICLE.tractors; i++) { const l = i % PARK.lanes, n = Math.floor(i / PARK.lanes), v = vehicle(`TT-${i + 1}`, 'tractor', PARK.x(l), parkY(n)); v.stop = { k: 'park', lane: l }; v.way = [[v.x, v.y], [v.x, PARK.head]]; if (n === 0) { v.way = [[v.x, v.y + 1], [v.x, PARK.head]]; v.s = 1; v.here = true; } s.veh.push(v); }
     books(ctx, s); firstYard(ctx, s); const now = ctx.time;
@@ -123,7 +123,7 @@ export const yard: Module<TerminalState> = {
     if (now % 300 === 0 || ctx.reading('YRD.RFOFF') === undefined) reefers(ctx, s, 300); if (now % 10 === 0) publish(ctx, s);
   },
   onItem(ctx, s, it) {
-    if (it.kind === 'customs') { const b = s.boxes[Number(it.data)]; if (!b) return; if (ctx.fault('customs.system', 'CUSTOMS')) { ctx.after(900, 'yard', 'customs', b.id); return; } if (b.cus === 'wait' || b.cus === 'hold') { b.cus = 'ok'; if (b.by === 'truck' && b.out < ctx.time + 1800) b.out = ctx.time + 1800; } }
+    if (it.kind === 'customs') { const b = s.boxes[Number(it.data)]; if (!b) return; if (ctx.fault('customs.system', 'CUSTOMS') || !ctx.flag('it.pcs', true)) { ctx.after(900, 'yard', 'customs', b.id); return; } if (b.cus === 'wait' || b.cus === 'hold') { b.cus = 'ok'; if (b.by === 'truck' && b.out < ctx.time + 1800) b.out = ctx.time + 1800; } }
   },
   commands: {
     crane(ctx, s, cmd, event) { // stop, go, boom up, boom down, pin, unpin

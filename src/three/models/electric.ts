@@ -16,7 +16,7 @@ type Feed = keyof typeof FEED;
 
 /** Substations, shore connections, lamps and engine smoke. All of them only show what the power module says. */
 export class Electric {
-  group = new Group(); private lampMat = new MeshBasicMaterial({ toneMapped: false }); private lamps = new InstancedMesh(new SphereGeometry(0.75, 10, 8), this.lampMat, SS.length + SPS.length); private smoke: Points; private units = new Map<ShoreId, { box: Mesh; cable: Mesh; key: string }>(); private key = ''; private cableMat = { off: portMaterial({ roughness: 0.7, vertexColors: false, color: '#2a2f33', key: 'cb' }), on: portMaterial({ roughness: 0.5, vertexColors: false, color: '#e07b1c', emissive: '#7a3300', key: 'cb' }) };
+  group = new Group(); private lit = ''; private litAt = 0; private lampMat = new MeshBasicMaterial({ toneMapped: false }); private lamps = new InstancedMesh(new SphereGeometry(0.75, 10, 8), this.lampMat, SS.length + SPS.length); private smoke: Points; private units = new Map<ShoreId, { box: Mesh; cable: Mesh; key: string }>(); private key = ''; private cableMat = { off: portMaterial({ roughness: 0.7, vertexColors: false, color: '#2a2f33', key: 'cb' }), on: portMaterial({ roughness: 0.5, vertexColors: false, color: '#e07b1c', emissive: '#7a3300', key: 'cb' }) };
   constructor() {
     this.group.name = 'electric'; const b = new Builder(), kiosk = (x: number, y: number, w: number, d: number, h: number, c: string) => { b.box('#a7aba8', x, y, Q, w + 2, d + 2, 0.25).box(c, x, y, Q + 0.25, w, d, h).box('#66727a', x, y, Q + 0.25 + h, w + 0.8, d + 0.8, 0.4); for (let i = 0; i < 3; i++) b.box('#5a666d', x - w / 3 + (i * w) / 3, y - d / 2 - 0.06, Q + 0.4, w / 4.2, 0.14, h - 0.9); b.box('#f2cf3a', x + w / 2 + 0.07, y, Q + 1.9, 0.12, 1, 1); };
     const m = new Matrix4(); SS.forEach((id, i) => { const [x, y] = SUB_AT[id]; kiosk(x, y, 11, 5, 3.6, '#cfd6cf'); this.lamps.setMatrixAt(i, m.makeTranslation(x, Q + 5.2, -y)); });
@@ -27,14 +27,17 @@ export class Electric {
     this.smoke = smoke(); this.group.add(this.smoke);
   }
   /** Things that change with the state, not with every picture. Returns true when the shadow must be drawn again. */
-  update(v: PowerView, fleet: Fleet, lights: Points, nets: Map<string, Net>, tide: number): boolean {
+  update(v: PowerView, light: number[], fleet: Fleet, lights: Points, nets: Map<string, Net>, tide: number): boolean {
     let moved = false; const key = JSON.stringify([v.on, v.feed, v.rescue, v.fed, v.passed, v.sw, v.lock]);
     if (key !== this.key) {
-      this.key = key; bakeLamps((i) => (v.on[`${MAST_FEED[i]!.sub}.${MAST_FEED[i]!.cls}`] ? 1 : 0)); const tint = lights.geometry.getAttribute('tint') as BufferAttribute, put = (i: number, on: boolean, c: string) => { C.set(on ? c : '#000000'); tint.setXYZ(i, C.r, C.g, C.b); };
-      MASTS.forEach((_, i) => put(i, !!v.on[`${MAST_FEED[i]!.sub}.${MAST_FEED[i]!.cls}`], '#ffe2b0')); const n0 = MASTS.length + BUOYS.length + BREAKWATERS.length + 1 + LEADING.length; for (let i = 0; i < STS.count; i++) for (const k of [1, 2]) put(n0 + i * 3 + k, !!v.on[`${i < 3 ? 'SS-3' : 'SS-4'}.normal`], '#fff0d0'); tint.needsUpdate = true;
+      this.key = key; const tint = lights.geometry.getAttribute('tint') as BufferAttribute, put = (i: number, on: boolean, c: string) => { C.set(on ? c : '#000000'); tint.setXYZ(i, C.r, C.g, C.b); };
+      const n0 = MASTS.length + BUOYS.length + BREAKWATERS.length + 1 + LEADING.length; for (let i = 0; i < STS.count; i++) for (const k of [1, 2]) put(n0 + i * 3 + k, !!v.on[`${i < 3 ? 'SS-3' : 'SS-4'}.normal`], '#fff0d0'); tint.needsUpdate = true;
       shared.uPower.value = v.on['SS-6.normal'] ? 1 : v.on['SS-6.short'] ? 0.3 : 0; shared.uCity.value = v.feed[0] || v.feed[1] ? 1 : 0;
       SS.forEach((id, i) => this.lamps.setColorAt(i, C.set(!v.fed[id] ? '#ff2f22' : v.fed[id] === 'G' ? '#ffa21c' : '#37e07a'))); this.wires(v, nets);
     }
+    // The light of each mast in steps of an eighth, so that the ground map is not made too often.
+    const lit = MASTS.map((_, i) => (v.on[`${MAST_FEED[i]!.sub}.${MAST_FEED[i]!.cls}`] ? Math.round((light[i] ?? 100) / 12.5) / 8 : 0)), sum = lit.join(), now = performance.now();
+    if (sum !== this.lit && now - this.litAt > 400) { this.lit = sum; this.litAt = now; bakeLamps((i) => lit[i]!); const tint = lights.geometry.getAttribute('tint') as BufferAttribute; lit.forEach((k, i) => { C.set('#ffe2b0').multiplyScalar(k ? 0.25 + 0.75 * k : 0); tint.setXYZ(i, C.r, C.g, C.b); }); tint.needsUpdate = true; }
     SPS.forEach((id, i) => {
       const h = v.shore[id], u = this.units.get(id)!, it = h.call ? fleet.items.get(fleet.view?.calls.find((c) => c.id === h.call)?.ship ?? '') : undefined, show = !!it && !!h.done.cable; this.lamps.setColorAt(SS.length + i, C.set(h.stop ? '#ff2f22' : h.done.close ? '#37e07a' : h.call ? '#ffa21c' : '#5d6b73'));
       if (u.box.visible !== show) moved = true; u.box.visible = u.cable.visible = show; if (!it || !show) return; const d = DIM[it.kind], x = it.now.x + Math.sin(it.now.psi) * d.L * -0.3, side = it.now.y + d.B / 2, top = tide - it.now.T + d.D - (it.kind === 'cruise' ? 11 : 3), k = [x.toFixed(1), top.toFixed(1), side.toFixed(1), h.done.close].join();

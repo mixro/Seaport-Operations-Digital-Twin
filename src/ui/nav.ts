@@ -10,7 +10,7 @@ export const NAV = [
 export type PageId = (typeof NAV)[number]['pages'][number];
 export const PAGES: PageId[] = NAV.flatMap((g) => [...g.pages]);
 export const PHASE: Partial<Record<PageId, number>> = {
-  it: 8, energy: 8, learning: 11, controls: 9, assets: 8, reports: 8,
+  learning: 11, controls: 9,
 };
 export const pathOf = (p: PageId) => (p === 'overview' ? '/' : '/' + p);
-export const phasesDone = 7;
+export const phasesDone = 8;

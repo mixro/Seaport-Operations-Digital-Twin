@@ -13,6 +13,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 | 5. Electrical power | 2026-12-28 | Two 33 kV feeders, two 40 MVA transformers, an 11 kV ring with six substations and seven cables, breakers with interlocks, fault indicators, three generators, automatic transfer, load shedding and staged return, UPS, solar field, battery, tap changers, compensation and filter. Crane power comes from the mass and speed of each lift, with power given back. Two shore connections with eight steps and eleven conditions. In 3D the lamps, windows, engine smoke, shore cables, substations and the power layer follow the same state. Page with the live one-line diagram, ring exercise, generators, shore power, crane peaks, energy and emissions |
 | 6. Other terminals and services | 2026-12-28 | Grain ships with hatches, grab unloaders, three belts with interlocks, dust, silos, trucks and trains. General cargo with two mobile harbour cranes, 22 stacks, fork-lifts and trucks. Tankers with eleven transfer steps, checklist, pressure waves, two-stage emergency stop, 12 tanks, pipeline and trucks. Vehicles with a tidal ramp, driver groups, 5,328 parking places and transporters. Cruise passengers counted one by one through gangways, border, security, luggage and buses. Seven ship services with a bunker barge. One ship of each type completes its full work, and everything that comes and goes is balanced for seven days |
 | 7. Safety and environment | 2026-12-29 | Ten fire zones with a cause and effect table where an order counts only when the plant answers. Ring main, electric and diesel fire pumps, foam, a water reserve for fire. Fires in a tank, ship, warehouse and vehicle yard, gas, a leak of dangerous goods, a person in the water, a broken crane boom and a collision, with teams that drive on the roads and stand upwind. Oil as particles that drift, evaporate and strand, four booms and two skimmers. Six drain areas with outfall gates, pumps, first-rain tanks, a separator and flooding; a sewage plant. Storm plan, tsunami plan. Security levels and six kinds of events. A dredger that cuts silt, stops for muddy water and moves aside for ships; wear of quays and breakwaters. Air, noise, sea water and birds. All of it in 3D |
+| 8. Services and control | 2026-12-29 | Cooling of four buildings and a cold store with two chillers, where all heat is balanced. 11 lifts and four escalators with real motion, rescue and power failure. 15 IT systems with their dependencies, spare copies in two server rooms, two network switches, clocks and positions. A failed terminal system gives old positions, wrong boxes, slower cranes and gate, and records to correct. An exercise for harmful software with six defence steps. Mast lights that follow the work. Electricity, diesel, cost and CO₂ by user, call and container move, and tractors from diesel to electric. 49 wearing parts, work orders with people, spares, access, weather, permits and safe isolation; a worn rope stops its crane before the limit. Daily records with reports, CSV and print. A new Overview as a control centre with one shared status calculation. Workshop vans, lift cabins, chillers and dimmed lights in 3D |
 
 ## Decisions
 
@@ -61,6 +62,12 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - The dredger never waits inside the lane that a ship wants. Before this rule the two could wait for each other for ever.
 - While a separator is full, its water stays in the first-rain tanks and the oil meter keeps its reading.
 - The words of the limits (`app.limits`) stand under every page and in the menu, and each alarm carries the word "simulated".
+- A system that is down sends no new values. Its points keep the last value and get the quality "stale", so screens, trends and alarms show the same thing.
+- Office, control and radio networks are separate. Harmful software reaches only the office network, and the app shows defence and recovery only.
+- Three parts start nearly worn, so that a first normal day shows planned repairs. Repairs wait for a free machine, a team, a part, daylight or wind.
+- Electricity is counted by user in the power module, and the parts add up to the load. Nothing is counted twice.
+- Reports start with 14 synthetic days. They are marked in the chart, the table and the CSV file. Days of the run are calculated.
+- The status of each system on the Overview, in the header and in 3D comes from one function (`src/store/status.ts`).
 
 ## How to add a system
 
@@ -86,7 +93,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Silt growth, muddy water and wear of structures are teaching models, not surveys.
 - The network is solved once a second as a balanced load flow. Short dips, fault currents in amperes, relay curves and single phases are described in text, not calculated. Harmonics use one formula for the whole port.
 - Efficiency of crane drives, losses, costs, the size of the solar field and of the battery are teaching values.
-- Yard cranes and tractors: yard cranes are electric. Tractors burn diesel and are counted with the emissions in phase 8.
+- Yard cranes and tractors: yard cranes are electric. Tractors burn diesel unless the energy page changes a share of them to electric. Their charging time is not simulated.
 - The shore cable meets the ship at the side of the hull. A connection room is not drawn.
 - Drain and product networks show only the route, in grey, until their phase.
 - The warehouse is a building only: no cargo is counted inside it. A piece of general cargo in 3D stands for about 20 tonnes.
@@ -101,3 +108,8 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Security shows flow, staff, equipment health and the order of steps only. It names no detection limits.
 - Cars vanish through the stern door of the car carrier. Its decks are not drawn.
 - The trend history starts empty after a session file is opened.
+- Rooms have one temperature each. Moisture, fresh air rules and the refrigerant circuit are left out.
+- Technicians are counted by trade, not as single persons. Parts wear by work done only, not by weather or bad handling.
+- Port IT is a model of what depends on what. Messages are counted, not sent one by one.
+- Money has no currency. Prices are teaching values.
+- Roles are for practice. A site that runs only in the browser cannot give real security.

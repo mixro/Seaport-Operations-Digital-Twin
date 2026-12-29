@@ -27,7 +27,7 @@ export function TrendChart({ ids, hours = 6, height = 150, limits }: { ids: stri
   return <div className="space-y-3">{groups.map((g) => <One key={g.ids[0]} unit={g.unit} ids={g.ids} all={ids} data={data} height={height} limits={limits} />)}</div>;
 }
 function nice(lo: number, hi: number) {
-  if (hi - lo < 1e-6) { lo -= 0.5; hi += 0.5; }
+  if (hi - lo < 1e-6) { if (lo === 0) hi = 1; else { lo -= 0.5; hi += 0.5; } }
   const raw = (hi - lo) / 3, p = Math.pow(10, Math.floor(Math.log10(raw))), s = [1, 2, 2.5, 5, 10].map((m) => m * p).find((x) => x >= raw)!;
   const a = Math.floor(lo / s) * s, out: number[] = [];
   for (let y = a; y < hi + s * 0.999; y += s) out.push(Math.round(y / s) * s);
@@ -48,7 +48,7 @@ function One({ unit, ids, all, data, height, limits }: { unit: string; ids: stri
   return (
     <figure>
       <figcaption className="mb-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
-        {ids.map((id) => { const n = all.indexOf(id); return <span key={id} className="num"><svg width="20" height="8" className="mr-1 inline" aria-hidden="true"><path d="M0 4h20" stroke={`var(--c${n + 1})`} strokeWidth="2.5" strokeDasharray={DASH[n]} /></svg>{pointName(id)} <b>{Number.isNaN(data.v[id]?.[i] ?? NaN) ? '–' : fmt(data.v[id]![i]!, pointDefs.get(id)?.digits ?? 1)}</b> {unit}</span>; })}
+        {ids.map((id) => { const n = all.indexOf(id); return <span key={id} className="num"><svg width="20" height="8" className="mr-1 inline" aria-hidden="true"><path d="M0 4h20" stroke={`var(--c${n + 1})`} strokeWidth="2.5" strokeDasharray={DASH[n]} /></svg>{pointName(id, all.some((x) => x !== id && pointName(x) === pointName(id)))} <b>{Number.isNaN(data.v[id]?.[i] ?? NaN) ? '–' : fmt(data.v[id]![i]!, pointDefs.get(id)?.digits ?? 1)}</b> {unit}</span>; })}
         <span className="num ml-auto text-mute">{hhmm(data.t[i] ?? t1)}</span>
       </figcaption>
       <svg ref={box} viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={ids.map((x) => pointName(x)).join(', ')}

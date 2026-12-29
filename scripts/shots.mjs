@@ -11,6 +11,7 @@ await Promise.all(paths.map(async (raw) => {
   if (process.env.FAULT) await p.locator('li', { hasText: process.env.FAULT }).last().getByRole('button').click();
   if (process.env.WARM) { await p.getByRole('button', { name: '×300' }).click(); await p.waitForTimeout(+process.env.WARM); await p.getByRole('button', { name: '×1', exact: true }).click(); }
   await p.waitForTimeout(+(process.env.WAIT ?? 700));
+  await p.locator('main h1').scrollIntoViewIfNeeded(); await p.waitForTimeout(100);
   await p.screenshot({ path: `${out}/${name ?? (path.slice(1).replace(/\W/g, '_') || 'home')}.png` });
 }));
 await b.close();

@@ -21,7 +21,7 @@ export function showValue(id: string, v: Value | undefined): string {
 }
 export const pointName = (id: string, withAsset = false) => { const d = pointDefs.get(id); return d ? (withAsset ? `${assetName(d.asset)}: ` : '') + t('point.' + d.name) : id; };
 /** Codes in an event that have their own word. */
-const WORDS: Record<string, Record<string, string>> = { 'inc.start': { kind: 'inc.kind.' }, 'inc.known': { kind: 'inc.kind.', by: 'inc.by.' }, 'inc.act': { act: 'inc.act.' }, 'inc.proof': { act: 'inc.act.' }, 'sec.start': { kind: 'sec.kind.' }, 'sec.step': { step: 'sec.step.' }, 'storm.hit': { what: 'plan.hit.' }, 'quay.done': { what: 'chd.part.' }, 'oil.start': { oil: 'oil.kind.' } };
+const WORDS: Record<string, Record<string, string>> = { 'inc.start': { kind: 'inc.kind.' }, 'inc.known': { kind: 'inc.kind.', by: 'inc.by.' }, 'inc.act': { act: 'inc.act.' }, 'inc.proof': { act: 'inc.act.' }, 'sec.start': { kind: 'sec.kind.' }, 'sec.step': { step: 'sec.step.' }, 'storm.hit': { what: 'plan.hit.' }, 'quay.done': { what: 'chd.part.' }, 'oil.start': { oil: 'oil.kind.' }, 'cyber.step': { step: 'it.step.' }, 'work.new': { part: 'upk.part.' }, 'work.start': { part: 'upk.part.' }, 'work.done': { part: 'upk.part.' }, 'part.stop': { part: 'upk.part.' } };
 export function eventText(e: SimEvent, hide = true): string {
   const d = (e.data ?? {}) as Record<string, string | number | undefined>;
   if (hide && d.hidden) return t('event.fault.hidden');

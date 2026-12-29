@@ -6,6 +6,7 @@ import { RMG } from '@/seed/terminal';
 import { Work } from './models/work';
 import { Terminals } from './models/terminals';
 import { Response } from './models/response';
+import { Control } from './models/control';
 import type { YardView } from '@/engine/modules/yard';
 import { BREAKWATERS, BUILDINGS, BUOYS, CONTAINER, LEADING, MASTS, QUAY, STS, YARD } from '@/seed/site';
 import { PARAMS } from '@/seed/params';
@@ -33,23 +34,23 @@ const NIGHT = { zen: new Color('#070d1c'), hor: new Color('#16202e') }, DUSK = {
 
 /** The drawn port. It reads snapshots and never decides anything about the port. */
 export class World {
-  root = new Group(); water: Mesh; cranes = new Cranes(STS.count, RTG_COUNT, RMG.n); containers = new Containers(this.root); marks = new Marks(); fleet = new Fleet(); work = new Work(this.cranes, this.containers, this.fleet); /** ship or boat in the yellow frame */ chosen: string | null = null; private lamps = lampList(); arrows = new Arrows(); private electric = new Electric(); lights: Points; private rain; private sky = createSky(); private nets = lines(); private lids; terminals = new Terminals(); response = new Response();
+  root = new Group(); water: Mesh; cranes = new Cranes(STS.count, RTG_COUNT, RMG.n); containers = new Containers(this.root); marks = new Marks(); fleet = new Fleet(); work = new Work(this.cranes, this.containers, this.fleet); /** ship or boat in the yellow frame */ chosen: string | null = null; private lamps = lampList(); arrows = new Arrows(); private electric = new Electric(); lights: Points; private rain; private sky = createSky(); private nets = lines(); private lids; terminals = new Terminals(); response = new Response(); control = new Control();
   sun = new DirectionalLight(0xffffff, 3); private hemi = new HemisphereLight(0xffffff, 0x8a8674, 1); private fog = new FogExp2(0xffffff, 0.0001); private frame: LineSegments;
   private t = 0; private f = 0; private last = new Vector3(); private lastSun = -9; private wind = 5; private vis = 14000; private rainV = 0; private hs = 0.8; private cloud = 0.25; private started = false; under = false; stable = 0;
   constructor(readonly quality: Quality3) {
     const r = this.root; this.water = createWater(quality); this.lights = createLights(this.lamps); this.rain = createRain(quality === 'low' ? 900 : 2600);
     const b = buildings(), p = bulkAndLiquid(); this.lids = b.lids;
-    r.add(this.sky, this.water, terrain(), breakwaters(), ground(), b.group, p, this.terminals.group, this.response.group, this.cranes.group, this.marks.group, this.fleet.group, this.work.group, this.arrows.group, this.electric.group, this.lights, this.rain, this.sun, this.sun.target, this.hemi);
+    r.add(this.sky, this.water, terrain(), breakwaters(), ground(), b.group, p, this.terminals.group, this.response.group, this.control.group, this.cranes.group, this.marks.group, this.fleet.group, this.work.group, this.arrows.group, this.electric.group, this.lights, this.rain, this.sun, this.sun.target, this.hemi);
     for (const n of this.nets.values()) r.add(n.group);
     this.sun.castShadow = quality !== 'low'; const q = quality === 'high' ? 4096 : 2048; this.sun.shadow.mapSize.set(q, q); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.25;
     this.frame = new LineSegments(new EdgesGeometry(new BoxGeometry(1, 1, 1)), new LineBasicMaterial({ color: '#ffd34d', depthTest: false, transparent: true })); this.frame.renderOrder = 20; this.frame.visible = false; this.frame.frustumCulled = false; r.add(this.frame);
     bakeLamps(() => 1);
   }
-  load(boxes: Box[]) { this.work.reset(); this.terminals.reset(); this.response.reset(); this.containers.load(boxes); this.stable = 0; }
+  load(boxes: Box[]) { this.work.reset(); this.terminals.reset(); this.response.reset(); this.control.reset(); this.containers.load(boxes); this.stable = 0; }
   /** New places of containers since the last snapshot. */
   change(c: Snapshot['cargo']) { for (const id of c.gone) this.containers.drop(id); for (const b of c.put) this.containers.put(b); if (c.put.length) this.work.moved = true; }
   /** Place and size of something that can move, or null. */
-  where(id: string) { if (id.startsWith('BOX-')) { const b = this.containers.spot(Number(id.slice(4))); return b ? { x: b.x, y: b.y, z: b.z, size: [b.l, 2.44, 2.59] as [number, number, number], turn: 0 } : null; } return this.work.where(id) ?? this.terminals.where(id) ?? this.response.where(id); }
+  where(id: string) { if (id.startsWith('BOX-')) { const b = this.containers.spot(Number(id.slice(4))); return b ? { x: b.x, y: b.y, z: b.z, size: [b.l, 2.44, 2.59] as [number, number, number], turn: 0 } : null; } return this.work.where(id) ?? this.terminals.where(id) ?? this.response.where(id) ?? this.control.where(id); }
   attach(scene: Scene) { scene.fog = this.fog; scene.add(this.root); }
   layer(id: LayerId, on: boolean) { if (id === 'depth') shared.uDepthLayer.value = on ? 1 : 0; else if (id === 'xray') shared.uXray.value = on ? 0.72 : 0; else if (id === 'arrows') this.arrows.group.visible = on; else { const n = this.nets.get(id); if (n) n.group.visible = on; } }
   open(id: string, on: boolean) { const l = this.lids.find((x) => x.id === id); if (l) { l.lid.visible = !on; this.stable = 0; } }
@@ -83,11 +84,12 @@ export class World {
     // The shadow map is drawn again only when something in it moved.
     gl.shadowMap.autoUpdate = false; if (this.stable < 3 && (this.f % 3 === 0 || this.stable === 0)) { gl.shadowMap.needsUpdate = true; this.stable++; }
     this.water.position.set(camera.position.x, tide, camera.position.z);
-    const wall = performance.now(), fleet = s.views.calls as CallsView, aid = s.views.aids as AidsView; this.fleet.read(fleet, s.time, wall); let lit = this.fleet.update(wall, tide, this.hs, this.t, waveHeight, this.lights, this.lamps.length); this.work.read(s.views.yard as YardView, s.time, wall); lit = this.work.update(wall, this.lights, lit); this.terminals.read(s, wall); lit = this.terminals.update(wall, simTime, dt, tide, this.fleet, this.lights, lit); this.response.read(s, wall); lit = this.response.update(wall, dt, tide, this.fleet, this.lights, lit); this.crab();
-    const pw = s.views.power as PowerView | undefined; if (pw && this.electric.update(pw, this.fleet, this.lights, this.nets, tide)) this.stable = 0;
+    const wall = performance.now(), fleet = s.views.calls as CallsView, aid = s.views.aids as AidsView; this.fleet.read(fleet, s.time, wall); let lit = this.fleet.update(wall, tide, this.hs, this.t, waveHeight, this.lights, this.lamps.length); this.work.read(s.views.yard as YardView, s.time, wall); lit = this.work.update(wall, this.lights, lit); this.terminals.read(s, wall); lit = this.terminals.update(wall, simTime, dt, tide, this.fleet, this.lights, lit); this.response.read(s, wall); lit = this.response.update(wall, dt, tide, this.fleet, this.lights, lit); this.control.read(s, wall); lit = this.control.update(wall, s.running ? Math.min(dt, 0.1) : 0, this.lights, lit); this.crab();
+    const pw = s.views.power as PowerView | undefined; if (pw && this.electric.update(pw, (s.views.energy as { light: number[] } | undefined)?.light ?? [], this.fleet, this.lights, this.nets, tide)) this.stable = 0;
     this.lights.geometry.setDrawRange(0, lit); for (const q of ['position', 'tint', 'beat', 'size']) this.lights.geometry.getAttribute(q).needsUpdate = true;
     if (this.work.moved) { this.work.moved = false; if (focus.x > -ext - 400 && focus.x < ext + 1000 && focus.z < ext + 60 && focus.z > -ext - 800) this.stable = Math.min(this.stable, 1); }
     if (this.response.moved) { this.response.moved = false; this.stable = Math.min(this.stable, 1); }
+    if (this.control.moved) { this.control.moved = false; this.stable = Math.min(this.stable, 1); }
     if (this.terminals.moved) { this.terminals.moved = false; this.stable = Math.min(this.stable, 1); }
     if (this.fleet.moved) { this.fleet.moved = false; for (const i of this.fleet.items.values()) if (Math.abs(i.now.x - focus.x) < ext + 200 && Math.abs(-i.now.y - focus.z) < ext + 200) { this.stable = Math.min(this.stable, 1); break; } }
     const ch = this.chosen ? this.fleet.items.get(this.chosen) : null, wh = this.chosen && !ch ? this.where(this.chosen) : null; if (this.chosen && !ch) { this.frame.visible = !!wh; if (wh) { this.frame.position.set(wh.x, wh.z + wh.size[2] / 2, -wh.y); this.frame.rotation.set(0, wh.turn, 0); this.frame.scale.set(wh.size[0] + 1, wh.size[2] + 1, wh.size[1] + 1); } } else if (this.chosen) { this.frame.visible = !!ch; if (ch) { const d = DIM[ch.kind]; this.frame.position.copy(ch.node.position); this.frame.position.y += d.eye[1] / 2; this.frame.rotation.set(0, Math.PI / 2 - ch.now.psi, 0); this.frame.scale.set(d.L + 2, d.eye[1] + 2, d.B + 2); } }
@@ -102,12 +104,12 @@ export class World {
   /** What is under the pointer. Uses simple boxes, not triangles. */
   pick(ray: Ray): string | null {
     let best = Infinity, id: string | null = null; const o = ray.origin, d = ray.direction;
-    for (const a of STATIC_ASSETS) { if (['berth', 'solar', 'block', 'rail', 'sts', 'rtg', 'rmg', 'unl', 'mhc', 'barge', 'cars', 'unit', 'zone', 'boom', 'reeds'].includes(a.kind)) continue; B.min.set(a.at[0] - a.size[0] / 2, a.at[2], -a.at[1] - a.size[1] / 2); B.max.set(a.at[0] + a.size[0] / 2, a.at[2] + a.size[2], -a.at[1] + a.size[1] / 2); if (a.kind === 'mast' || a.kind.startsWith('buoy')) B.expandByScalar(o.distanceTo(V.set(a.at[0], a.at[2], -a.at[1])) * 0.008); const h = ray.intersectBox(B, V); if (h) { const q = h.distanceTo(o); if (q < best) { best = q; id = a.id; } } }
+    for (const a of STATIC_ASSETS) { if (['berth', 'solar', 'block', 'rail', 'sts', 'rtg', 'rmg', 'unl', 'mhc', 'barge', 'cars', 'unit', 'zone', 'boom', 'reeds', 'lift', 'van'].includes(a.kind)) continue; B.min.set(a.at[0] - a.size[0] / 2, a.at[2], -a.at[1] - a.size[1] / 2); B.max.set(a.at[0] + a.size[0] / 2, a.at[2] + a.size[2], -a.at[1] + a.size[1] / 2); if (a.kind === 'mast' || a.kind.startsWith('buoy')) B.expandByScalar(o.distanceTo(V.set(a.at[0], a.at[2], -a.at[1])) * 0.008); const h = ray.intersectBox(B, V); if (h) { const q = h.distanceTo(o); if (q < best) { best = q; id = a.id; } } }
     // Containers: walk along the ray through the yard volume.
     B.min.set(YARD.x0, QUAY, -400); B.max.set(805, QUAY + 5 * CONTAINER.h + 0.2, -YARD.y0); const enter = B.containsPoint(o) ? V.copy(o) : ray.intersectBox(B, V);
     if (enter) { let q = enter.distanceTo(o) + 0.05; for (let i = 0; i < 6000 && q < best; i++, q += 0.4) { const x = o.x + d.x * q, y = o.y + d.y * q, z = o.z + d.z * q; if (y < QUAY || !B.containsPoint(V.set(x, y, z))) break; const b = this.containers.at(x, -z, Math.floor((y - QUAY - 0.1) / CONTAINER.h)); if (b) { best = q; id = 'BOX-' + b.id; break; } } }
     const w = this.work.pick(ray); if (w && w.d < best) { best = w.d; id = w.id; } const u = this.terminals.pick(ray); if (u && u.d < best) { best = u.d; id = u.id; }
-    const e = this.response.pick(ray); if (e && e.d < best) { best = e.d; id = e.id; }
+    const e = this.response.pick(ray); if (e && e.d < best) { best = e.d; id = e.id; } const q = this.control.pick(ray); if (q && q.d < best) { best = q.d; id = q.id; }
     const ship = this.fleet.pick(ray); if (ship && ship.d < best) { best = ship.d; id = ship.id; }
     if (!id && d.y < 0) { const q = (QUAY - o.y) / d.y, x = o.x + d.x * q, y = -(o.z + d.z * q); const a = STATIC_ASSETS.find((k) => ['berth', 'solar', 'block', 'rail', 'cars'].includes(k.kind) && Math.abs(x - k.at[0]) < k.size[0] / 2 && Math.abs(y - k.at[1]) < Math.max(k.size[1] / 2, k.kind === 'berth' ? 26 : 0)); if (a) id = a.id; }
     return id;

@@ -5,15 +5,16 @@ import { Grid, Page, Section, Seg } from '../components/basic';
 import { Diagram, Flow } from '../components/Diagram';
 import { FaultPanel, LoopPanel, PointTable } from '../components/Points';
 import { Tabs, useTab } from '../components/PortMap';
+import { ClimateTab, LiftTab } from './water/Climate';
 import { DrainTab, SewageTab } from './water/Drains';
 import { TrendChart } from '../components/TrendChart';
 import { fmt, showValue } from '../format';
 
 interface V { lead: 0 | 1; ready: [boolean, boolean]; volume: number; tank: number; balance: number; inTotal: number; outTotal: number; lossTotal: number; fireTotal: number }
 const TREND = ['WTR.PRESS', 'WTR.LEVEL', 'WTR.OUT'];
-const TABS = ['drink', 'drain', 'sewage'] as const;
+const TABS = ['drink', 'drain', 'sewage', 'climate', 'lifts'] as const;
 export default function WaterPage() {
-  const [tab, set] = useTab(TABS); return <Page id="water" title={t('page.water')}><Tabs list={TABS} prefix="wt.tab" value={tab} onChange={set} />{tab === 'drink' ? <Drink /> : tab === 'drain' ? <DrainTab /> : <SewageTab />}</Page>;
+  const [tab, set] = useTab(TABS); return <Page id="water" title={t('page.water')}><Tabs list={TABS} prefix="wt.tab" value={tab} onChange={set} />{tab === 'drink' ? <Drink /> : tab === 'drain' ? <DrainTab /> : tab === 'sewage' ? <SewageTab /> : tab === 'climate' ? <ClimateTab /> : <LiftTab />}</Page>;
 }
 function Drink() {
   const v = useView<V>('water')!;

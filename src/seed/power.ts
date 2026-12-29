@@ -24,7 +24,7 @@ export type SubId = (typeof SS)[number];
 /** Steady loads in kW. Cranes, refrigerated containers, pumps, lamps and ships are added from what they really do. */
 export const BASE: Record<SubId, Partial<Record<LoadClass, number>>> = {
   'SS-1': { short: 45, essential: 160, normal: 240 }, 'SS-2': { short: 30, essential: 60, normal: 210 }, 'SS-3': { short: 25, essential: 50, normal: 130 },
-  'SS-4': { short: 25, essential: 60, normal: 150 }, 'SS-5': { short: 40, essential: 140, normal: 900 }, 'SS-6': { short: 90, essential: 240, normal: 520 },
+  'SS-4': { short: 25, essential: 60, normal: 150 }, 'SS-5': { short: 40, essential: 140, normal: 700 }, 'SS-6': { short: 90, essential: 150, normal: 480 },
 };
 /** Load of a terminal while a ship works there, kW. */
 export const TERMINAL: Record<string, SubId> = { JETTY: 'SS-1', BULK: 'SS-2', MP: 'SS-5', EV: 'SS-5', CRUISE: 'SS-5' };

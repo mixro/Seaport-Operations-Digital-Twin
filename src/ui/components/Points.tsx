@@ -32,7 +32,7 @@ export function PointTable({ ids }: { ids: string[] }) {
   return <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-mute"><th className="cell font-medium">{t('common.name')}</th><th className="cell font-medium">{t('common.value')}</th><th className="cell font-medium">{t('common.quality')}</th><th className="cell hidden font-medium sm:table-cell">{t('common.source')}</th><th className="cell hidden font-medium md:table-cell">{t('common.point')}</th></tr></thead><tbody>{ids.map((id) => <Row key={id} id={id} />)}</tbody></table></div>;
 }
 function Row({ id }: { id: string }) {
-  const r = usePoint(id), d = pointDefs.get(id)!; const many = /\d|^SP-/.test(d.asset);
+  const r = usePoint(id), d = pointDefs.get(id)!; const many = /\d|^SP-/.test(d.asset) || d.system === 'it' || d.system === 'climate';
   return <tr><td className="cell">{pointName(id, many)}</td><td className="cell whitespace-nowrap"><Reading id={id} plain /></td><td className="cell">{r && <QualityMark q={r.q} text />}</td><td className="cell hidden sm:table-cell">{t('source.' + d.source)}</td><td className="cell hidden font-mono text-xs md:table-cell">{id} <span className="text-mute">{d.kind}</span></td></tr>;
 }
 const loops = new Map<string, LoopDef>(CATALOGUE.loops.map((l) => [l.id, l]));

@@ -27,7 +27,7 @@ export default function CallsPage() {
     </Grid>
   </Page>;
 }
-function Plan({ calls, now, days, pick, onPick }: { calls: CallRow[]; now: number; days: number; pick?: string; onPick: (id: string) => void }) {
+export function Plan({ calls, now, days, pick, onPick }: { calls: CallRow[]; now: number; days: number; pick?: string; onPick: (id: string) => void }) {
   const svg = useRef<SVGSVGElement>(null), box = useRef<HTMLDivElement>(null), [drag, setDrag] = useState<{ id: string; dx: number; dy: number; x: number; y: number } | null>(null); const [W, setW] = useState(1000);
   useEffect(() => { const o = new ResizeObserver(([e]) => setW(Math.max(320, Math.round(e!.contentRect.width)))); o.observe(box.current!); return () => o.disconnect(); }, []);
   const left = W < 600 ? 58 : 128, from = Math.floor((now - (days > 3 ? 12 : 4) * 3600) / 3600) * 3600, k = (W - left - 6) / (days * 86400), X = (time: number) => left + (time - from) * k; let y = 34; const lanes = LANES.map((l) => { const o = { ...l, y, b: BERTHS.find((b) => b.id === l.id)! }; y += l.h + 6; return o; }); const H = y + 4;
@@ -61,7 +61,7 @@ function Detail({ c, now }: { c: CallRow; now: number }) {
     {why && <Why id={c.event} onClose={() => setWhy(false)} />}
   </div>;
 }
-function Delays({ calls, log }: { calls: CallRow[]; log: { departed: number; late: number; waited: Record<string, number | undefined> } }) {
+export function Delays({ calls, log }: { calls: CallRow[]; log: { departed: number; late: number; waited: Record<string, number | undefined> } }) {
   const sum: Record<string, number> = {}; for (const [k, s] of Object.entries(log.waited)) sum[k] = s ?? 0; for (const c of calls) if (c.status !== 'departed') for (const [k, s] of Object.entries(c.waited)) sum[k] = (sum[k] ?? 0) + (s ?? 0);
   const rows = Object.entries(sum).filter((r) => r[1] >= 60).sort((a, b) => b[1] - a[1]), top = rows[0]?.[1] ?? 1;
   return <div className="space-y-3">{rows.length ? <ul className="space-y-2">{rows.map(([k, s]) => <li key={k}><div className="num mb-1 flex justify-between text-sm"><span>{t('ship.reason.' + k)}</span><b>{fmt(s / 3600, 1)} h</b></div><Bar f={(s / top) * 0.79} tone="ok" /></li>)}</ul> : <p className="text-mute">{t('calls.noDelay')}</p>}<Facts rows={[[t('calls.departed'), fmt(log.departed)], [t('calls.lateCount'), fmt(log.late)]]} /></div>;

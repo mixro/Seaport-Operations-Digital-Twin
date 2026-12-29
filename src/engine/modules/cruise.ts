@@ -55,7 +55,7 @@ function people(ctx: Ctx, s: CruiseState) {
   const g = [1, 2].filter((k) => k <= s.gates && !ctx.fault('gangway.out', `GW-${k}`)).length, gate = s.open ? (g * C.gangway) / 3600 : 0; const phase = s.left + n['o.kerb']! + n['o.luggage']! + n['o.passport']! + walking(s, 'o.') > s.out * 0.985 || n['o.ship']! < 5; const share = n['o.ship']! > 0 && n['i.walk']! > 0 ? 0.5 : 1;
   if (now > s.begun + 1500 && power) send('o.ship', 'o.passport', ready(s, 'g1', gate * share, n['o.ship']!), 95, g); void phase;
   const cnt = (k: number) => (power && !down ? (k * C.passport) / 3600 : power ? (k * C.passport) / 4 / 3600 : 0);
-  send('o.passport', 'o.luggage', ready(s, 'p1', cnt(s.toOut), n['o.passport']!), 45);
+  send('o.passport', 'o.luggage', ready(s, 'p1', cnt(s.toOut) * ctx.num('lift.flow', 1), n['o.passport']!), 45);
   const off = Math.min(s.bags.ship, power && !belt ? (s.crews * C.luggage) / 60 : 0); if (now > s.begun + 900) { s.bags.ship -= off; s.bags.hall += off; } const take = ready(s, 'l1', Math.min(n['o.luggage']! / 240, s.bags.hall / 1.3), n['o.luggage']!), got = Math.min(s.bags.hall, take * 1.3); s.bags.hall -= got; send('o.luggage', 'o.kerb', take, 60);
   if (n['o.luggage']! + n['o.passport']! + n['o.ship']! + walking(s, 'o.') === 0) s.bags.hall = s.bags.ship = 0;
   // Onto the ship: bag drop, security, check-in, passport, shops, gangway.

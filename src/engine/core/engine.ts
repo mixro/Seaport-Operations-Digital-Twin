@@ -79,8 +79,9 @@ export class Engine {
       set: (k, v, cause) => { if (self.state.bus[k] !== v || self.pending.has(k)) self.pending.set(k, v); if (cause !== undefined) self.state.causes[k] = cause; },
       point(id, value, quality = 'good', cause) {
         const st = self.state;
+        const old = st.points[id], via = old && self.points.get(id)?.controller;
+        if (via && st.bus['ctl.' + via] === false) return; // its system is down: screens keep the last value, which becomes stale
         if (cause !== undefined) st.causes[id] = cause;
-        const old = st.points[id];
         if (self.faultIndex.size) {
           if (self.faultIndex.has('sensor.lost|' + id)) return; // the last value stays and becomes stale
           if (old && self.faultIndex.has('sensor.stuck|' + id)) { old.at = st.time; return; }

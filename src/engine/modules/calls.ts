@@ -158,7 +158,8 @@ function minute(ctx: Ctx, s: CallsState) {
   for (const c of s.calls) if (c.status === 'announced' && c.eta - now < 1700 && !s.calls.some((o) => o !== c && o.body && underway(o) && o.body.y < -17600 && Math.abs(o.body.x) < 300)) { c.legs = [seaLeg()]; c.leg = 0; c.body = still(0, SEA, 0); c.body.u = 6; c.body.vy = 6; status(ctx, c, 'inbound'); }
   // The harbour master gives the channel to one ship at a time: first those that leave, then the longest planned.
   for (const c of s.calls) if (c.status === 'complete' && now >= c.ready) { status(ctx, c, 'waitSail'); }
-  let given = s.calls.some((c) => c.granted), wants = false; const dig = (why: Reason | null): Reason | null => { if (why || !ctx.flag('dredge.channel')) return why; wants = true; return 'dredge'; }; // the dredger moves aside when a ship wants to pass
+  let given = s.calls.some((c) => c.granted) || (!ctx.flag('it.vts', true) && now % 1800 >= 60), wants = false; // without the traffic system ships are cleared by voice, one each half hour
+   const dig = (why: Reason | null): Reason | null => { if (why || !ctx.flag('dredge.channel')) return why; wants = true; return 'dredge'; }; // the dredger moves aside when a ship wants to pass
   for (const c of s.calls.filter((q) => q.status === 'waitSail' && !q.granted).sort((a, b) => a.start + a.dur - b.start - b.dur)) {
     const why = given ? 'channel' : dig(exit(ctx, s, c)); if (why) { waiting(ctx, c, why, 60, ['fog', 'wind', 'wave'].includes(why) ? env : undefined); continue; }
     given = true; c.granted = true; c.wait = null; takePilot(ctx, s, c); c.pilot = true; callTugs(ctx, s, c); c.event = ctx.emit('vts.clear', c.ship, { call: c.id }, c.event || undefined);

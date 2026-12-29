@@ -16,8 +16,8 @@ export const water: Module<WaterState> = {
     const powered = ctx.flag('power.WTR', true);
     for (const i of [0, 1] as const) {
       const id = `WTR-P${i + 1}`;
-      const trip = ctx.fault('pump.trip', id) > 0;
-      if (trip && s.ready[i]) { s.ready[i] = false; s.run[i] = false; const e = ctx.emit('pump.tripped', id, {}, ctx.faultEvent('pump.trip', id)); ctx.point(`${id}.RUN`, false, 'good', e); ctx.point('WTR.PRESS', s.pressure, 'good', e); }
+      const trip = ctx.fault('pump.trip', id) > 0 || ctx.flag('stop.' + id) || ctx.flag('work.' + id);
+      if (trip && s.ready[i]) { s.ready[i] = false; s.run[i] = false; const e = ctx.emit('pump.tripped', id, {}, ctx.faultEvent('pump.trip', id) ?? ctx.causeOf('stop.' + id)); ctx.point(`${id}.RUN`, false, 'good', e); ctx.point('WTR.PRESS', s.pressure, 'good', e); }
       if (!trip && !s.ready[i]) s.ready[i] = true;
     }
     // Duty and standby: the healthy lead pump runs, the second helps when the first is not enough.

@@ -102,7 +102,7 @@ export function gate(ctx: Ctx, s: TerminalState) {
       v.why = ''; g.lanes[i] = { veh: v.id, done: 0 }; send(v, { k: 'booth', lane: i, dir: 'in' }); v.todo = todo;
     }
     else if (st.k === 'booth') {
-      const l = g.lanes[st.dir === 'in' ? st.lane : n + st.lane]!; if (!l.done) { const slow = (ctx.fault('gate.ocr', 'GATEHOUSE') ? 2.6 : 1) * (ctx.fault('customs.system', 'CUSTOMS') ? 1.6 : 1) * (st.dir === 'in' ? ctx.num('sec.lane', 1) : 1); l.done = now + Math.max(40, st.dir === 'in' ? r.normal(140, 35) : r.normal(55, 12)) * slow; continue; } if (now < l.done) continue;
+      const l = g.lanes[st.dir === 'in' ? st.lane : n + st.lane]!; if (!l.done) { const slow = (ctx.fault('gate.ocr', 'GATEHOUSE') ? 2.6 : 1) * (ctx.fault('customs.system', 'CUSTOMS') ? 1.6 : 1) * (st.dir === 'in' ? ctx.num('sec.lane', 1) : 1) * ctx.num('it.gate', 1); l.done = now + Math.max(40, st.dir === 'in' ? r.normal(140, 35) : r.normal(55, 12)) * slow; continue; } if (now < l.done) continue;
       if (st.dir === 'out') { g.visits.push([now, now - v.inAt]); v.todo = [{ k: 'leave' }]; v.served = true; continue; }
       if (v.drop) { const b = s.boxes[v.drop]!; if (b.said !== undefined) { ctx.emit('gate.weight', 'BOX-' + b.id, { said: b.said, real: b.weight }); delete b.said; } }
       v.served = true;
