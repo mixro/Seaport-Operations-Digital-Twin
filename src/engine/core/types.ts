@@ -39,7 +39,7 @@ export interface LoopDef {
 export interface LoopState { auto: boolean; sp: number; out: number; i: number; kp: number; ti: number; scheduled: boolean }
 
 export interface FaultDef { type: string; target: string; system: string; severity: boolean; quiet?: boolean }
-export interface FaultState { id: string; type: string; target: string; severity: number; at: SimTime; event: number; hidden: boolean }
+export interface FaultState { id: string; type: string; target: string; severity: number; at: SimTime; event: number; hidden: boolean; /** alarms that do not come while this fault is there, for exercises: the student has to look for the evidence */ mute?: string[] }
 
 export interface ScheduledItem { at: SimTime; seq: number; module: string; kind: string; data?: Json; cause?: number }
 export interface Upcoming { at: SimTime; kind: string; asset: string; label: string }

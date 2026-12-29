@@ -43,6 +43,10 @@
 | Tsunami waves | The first wave may not be the last or the largest, and the danger may last for hours or days | [US National Weather Service](https://www.weather.gov/safety/tsunami-during) | 2026-12-29 |
 | Fire of a car battery | In one well-known case it lit again and again for more than four hours, with nearly 30,000 gallons (about 110 m³) of water | [Popular Science](https://www.popsci.com/story/technology/electric-vehicle-battery-tesla-fire/) | 2026-12-29 |
 | Broken mooring lines | The whole mooring deck counts as a danger area | [Skuld on snap-back zones](https://www.skuld.com/topics/ship/safety/the-continued-dangers-of-snap-back-zones/) | 2026-12-29 |
+| Verified gross mass | Needed since 1 July 2016. A packed container without it must not be loaded | [Hapag-Lloyd on VGM](https://www.hapag-lloyd.com/en/services-information/cargo-fleet/vgm/overview-vgm.html) | 2026-12-29 |
+| Inert gas on tankers | At most 5 % oxygen in the gas that is supplied, at most 8 % in the tanks | [IMO resolution MSC.367(93)](https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.367%2893%29.pdf) | 2026-12-29 |
+| Sulphur in ship fuel | 0.50 % since 1 January 2020, 0.10 % in emission control areas; exhaust cleaners are accepted instead | [IMO 2020](https://imo.org/en/MediaCentre/HotTopics/Pages/Sulphur-2020.aspx) | 2026-12-29 |
+| Load of a terminal | The risk of congestion rises above about 70 % of the capacity and becomes serious above 80 %. The curve of extra moves in the yard laboratory is our own | [Trans.info on a World Bank report](https://trans.info/en/world-bank-container-terminals-capacity-congestion-514704) | 2026-12-29 |
 
 Foam rates of 4.1 l/min/m² (fixed) and 6.5 (from trucks) are teaching values after NFPA 11. We could not open the standard to confirm them. Also without a source: fire growth, answer times of the teams, detector delays, size of drains and pits, muddy water from dredging, silt growth, storm damage, sewage plant values, and the height and timing of the tsunami.
 
@@ -55,3 +59,5 @@ Teaching estimates of phase 8 without a source: heat and size of the cooling pla
 Teaching estimates of phase 9 without a source: damping of the swing and wind force on a container, how far from the middle twist locks still fit, all ship forces, tug and thruster response times, safe approach speeds, the 8.2 knot limit inside the breakwaters, and the points and weights inside the scores beyond the order that the specification asks for (safety, accuracy, time).
 
 Teaching estimates of phase 10 without a source: the good times for each answer, the prices of a waiting ship, a damaged container and a safety event, the time until the crew has new mooring lines, how long a ship stays aground, the work after a fallen stack, and the lengths of the planned faults.
+
+Teaching estimates of phase 11 without a source: the good times and points of shifts, the numbers in the laboratories for ship balance, mooring, yard and power peaks, and the 85 % rule for busy gate lanes. The queue laboratory uses the usual formula for chance arrivals at several lanes (Erlang C).

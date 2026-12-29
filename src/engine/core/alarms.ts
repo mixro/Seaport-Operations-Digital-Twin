@@ -4,7 +4,9 @@ export const freshAlarm = (): AlarmState => ({ active: false, since: 0, pendingS
 type Emit = (type: string, asset: string, data?: Record<string, Json>, cause?: number) => number;
 
 export function stepAlarms(defs: AlarmDef[], st: EngineState, emit: Emit) {
+  const mute = st.faults.flatMap((f) => f.mute ?? []);
   for (const d of defs) {
+    if (mute.length && mute.includes(d.code)) continue;
     const r = st.points[d.point], a = st.alarms[d.code]!;
     if (!r || r.q === 'bad') continue;
     const band = a.active ? d.deadband : 0;

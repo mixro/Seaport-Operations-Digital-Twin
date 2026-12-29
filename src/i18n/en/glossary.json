@@ -1,0 +1,690 @@
+{
+ "glos": {
+  "draught": {
+   "t": "Draught",
+   "m": "draught",
+   "k": "ship",
+   "l": "/learning?tab=labs&lab=tide",
+   "d": "How deep the ship lies in the water, measured from the surface down to its lowest point."
+  },
+  "ukc": {
+   "t": "Under-keel clearance (UKC)",
+   "m": "under-keel clearance,UKC",
+   "k": "ship",
+   "l": "/channel",
+   "d": "The water between the lowest point of the ship and the seabed."
+  },
+  "squat": {
+   "t": "Squat",
+   "m": "squat",
+   "k": "ship",
+   "l": "/learning?tab=labs&lab=squat",
+   "d": "The sinking of a moving ship. Faster and shallower means more squat."
+  },
+  "freeboard": {
+   "t": "Freeboard",
+   "m": "freeboard",
+   "k": "ship",
+   "l": "3d:quay",
+   "d": "The height from the water up to the main deck."
+  },
+  "trim": {
+   "t": "Trim",
+   "m": "trim",
+   "k": "ship",
+   "l": "/cranes",
+   "d": "The difference between the draught at the bow and at the stern."
+  },
+  "list": {
+   "t": "List",
+   "m": "list stays,list of the ship",
+   "k": "ship",
+   "l": "/cranes",
+   "d": "A steady lean of the ship to one side, because the weight is not equal."
+  },
+  "gm": {
+   "t": "Metacentric height (GM)",
+   "m": "GM,metacentric height",
+   "k": "ship",
+   "l": "/learning?tab=labs&lab=balance",
+   "d": "A value in metres for the stability of a ship. Too small is unsafe, too large makes hard rolling."
+  },
+  "ballast": {
+   "t": "Ballast water",
+   "m": "ballast water,ballast",
+   "k": "ship",
+   "l": "/cranes",
+   "d": "Sea water in tanks that keeps the ship upright and deep enough."
+  },
+  "bow": {
+   "t": "Bow",
+   "m": "bow",
+   "k": "ship",
+   "l": "3d:quay",
+   "d": "The front of the ship."
+  },
+  "stern": {
+   "t": "Stern",
+   "m": "stern",
+   "k": "ship",
+   "l": "3d:quay",
+   "d": "The back of the ship."
+  },
+  "port_side": {
+   "t": "Port side and starboard",
+   "m": "port side,starboard",
+   "k": "ship",
+   "l": "3d:quay",
+   "d": "Port side is the left side when you look to the front. Starboard is the right side."
+  },
+  "hold": {
+   "t": "Hold",
+   "m": "open holds,the holds,hold of",
+   "k": "ship",
+   "l": "3d:bulk",
+   "d": "The large room inside a ship for cargo."
+  },
+  "hatch": {
+   "t": "Hatch",
+   "m": "hatches,hatch",
+   "k": "ship",
+   "l": "/bulk",
+   "d": "The cover over a hold. It keeps rain and waves out."
+  },
+  "master": {
+   "t": "Master",
+   "m": "master",
+   "k": "ship",
+   "l": "/pilotage",
+   "d": "The captain. The master is always responsible for the ship."
+  },
+  "teu": {
+   "t": "TEU",
+   "m": "TEU",
+   "k": "port",
+   "l": "/yard",
+   "d": "Twenty-foot equivalent unit. The room of one 20 ft container. A 40 ft container counts as 2 TEU."
+  },
+  "vgm": {
+   "t": "Verified gross mass (VGM)",
+   "m": "VGM,verified gross mass",
+   "k": "port",
+   "l": "/yard",
+   "d": "The checked weight of a packed container. Without it a container may not go on board."
+  },
+  "reefer": {
+   "t": "Reefer",
+   "m": "reefers,reefer",
+   "k": "port",
+   "l": "3d:BLK-F1",
+   "d": "A container with its own cooling machine. It needs a socket."
+  },
+  "sts": {
+   "t": "STS crane",
+   "m": "STS cranes,STS crane,STS",
+   "k": "port",
+   "l": "3d:STS-3",
+   "d": "Ship-to-shore crane, also called quay crane. It lifts containers between ship and quay."
+  },
+  "rtg": {
+   "t": "RTG",
+   "m": "RTG",
+   "k": "port",
+   "l": "3d:RTG-5",
+   "d": "Rubber-tyred gantry crane. It moves containers in the yard."
+  },
+  "rmg": {
+   "t": "RMG",
+   "m": "RMG",
+   "k": "port",
+   "l": "3d:RMG-1",
+   "d": "Rail-mounted gantry crane. Here it loads the trains."
+  },
+  "spreader": {
+   "t": "Spreader",
+   "m": "spreader",
+   "k": "port",
+   "l": "3d:STS-3",
+   "d": "The frame under the crane that holds a container at its four corners."
+  },
+  "twist": {
+   "t": "Twist lock",
+   "m": "twist locks,twist lock",
+   "k": "port",
+   "l": "/controls",
+   "d": "A turning lock in each corner of the spreader or between containers."
+  },
+  "trolley": {
+   "t": "Trolley",
+   "m": "trolley",
+   "k": "port",
+   "l": "3d:STS-3",
+   "d": "The wagon that runs along the crane beam and carries the hoist."
+  },
+  "boom": {
+   "t": "Oil boom",
+   "m": "a boom,the boom,booms",
+   "k": "safety",
+   "l": "/fire?tab=oil",
+   "d": "A floating barrier that keeps oil in one place."
+  },
+  "skimmer": {
+   "t": "Skimmer",
+   "m": "skimmer",
+   "k": "safety",
+   "l": "/fire?tab=oil",
+   "d": "A machine that takes oil off the water."
+  },
+  "bay": {
+   "t": "Bay, row and tier",
+   "m": "bay",
+   "k": "port",
+   "l": "/yard",
+   "d": "The address of a container: along the block, across the block, and the height."
+  },
+  "block": {
+   "t": "Block",
+   "m": "block F1,block H1",
+   "k": "port",
+   "l": "3d:yard",
+   "d": "A group of container rows with one yard crane."
+  },
+  "rehandle": {
+   "t": "Rehandle",
+   "m": "extra moves,rehandle",
+   "k": "port",
+   "l": "/learning?tab=labs&lab=yard",
+   "d": "A move of a container only because it stands on another one."
+  },
+  "berth": {
+   "t": "Berth",
+   "m": "berths,berth",
+   "k": "port",
+   "l": "/calls",
+   "d": "The place at the quay where one ship lies."
+  },
+  "quay": {
+   "t": "Quay",
+   "m": "quay",
+   "k": "port",
+   "l": "3d:quay",
+   "d": "The wall and the area where ships are loaded and unloaded."
+  },
+  "portcall": {
+   "t": "Port call",
+   "m": "port call",
+   "k": "port",
+   "l": "/calls",
+   "d": "One visit of a ship, from arrival to departure."
+  },
+  "eta": {
+   "t": "ETA",
+   "m": "ETA",
+   "k": "port",
+   "l": "/calls",
+   "d": "Estimated time of arrival."
+  },
+  "jit": {
+   "t": "Just-in-time arrival",
+   "m": "just-in-time arrival,just in time",
+   "k": "port",
+   "l": "/calls",
+   "d": "A ship slows down at sea and arrives when its berth is free."
+  },
+  "anchorage": {
+   "t": "Anchorage",
+   "m": "anchorage",
+   "k": "port",
+   "l": "/vts",
+   "d": "A safe place outside the port where ships wait on their anchors."
+  },
+  "pilot": {
+   "t": "Pilot",
+   "m": "pilots,pilot",
+   "k": "port",
+   "l": "/pilotage",
+   "d": "A person who knows the local water and advises the master."
+  },
+  "tug": {
+   "t": "Tug",
+   "m": "tugs,tug",
+   "k": "port",
+   "l": "3d:TUG-1",
+   "d": "A small, strong boat that pushes and pulls large ships."
+  },
+  "vts": {
+   "t": "VTS",
+   "m": "VTS",
+   "k": "port",
+   "l": "/vts",
+   "d": "Vessel traffic service. It watches the ships, informs them and organises the traffic."
+  },
+  "fender": {
+   "t": "Fender",
+   "m": "fenders,fender",
+   "k": "port",
+   "l": "3d:quay",
+   "d": "A soft buffer between ship and quay."
+  },
+  "bollard": {
+   "t": "Bollard",
+   "m": "bollard",
+   "k": "port",
+   "l": "3d:quay",
+   "d": "A strong post on the quay for the mooring lines."
+  },
+  "spring": {
+   "t": "Spring line",
+   "m": "spring line,springs",
+   "k": "port",
+   "l": "/pilotage",
+   "d": "A line along the ship that stops it from moving forward or back."
+  },
+  "breast": {
+   "t": "Breast line",
+   "m": "breast lines,breast line",
+   "k": "port",
+   "l": "/pilotage",
+   "d": "A line across that holds the ship close to the quay."
+  },
+  "snap": {
+   "t": "Snap-back",
+   "m": "snap-back zone,snap-back",
+   "k": "safety",
+   "l": "/pilotage",
+   "d": "The dangerous way of a line that breaks under load."
+  },
+  "tending": {
+   "t": "Tending lines",
+   "m": "tends the lines,tend the lines,tending",
+   "k": "port",
+   "l": "/pilotage",
+   "d": "Making the lines tighter or looser when tide and cargo move the ship."
+  },
+  "tide": {
+   "t": "Tide",
+   "m": "tide",
+   "k": "sea",
+   "l": "/weather",
+   "d": "The regular rise and fall of the sea."
+  },
+  "spring_tide": {
+   "t": "Spring tide",
+   "m": "spring tide",
+   "k": "sea",
+   "l": "/weather",
+   "d": "The time near full or new moon with the largest difference between high and low water."
+  },
+  "neap": {
+   "t": "Neap tide",
+   "m": "neap tide",
+   "k": "sea",
+   "l": "/weather",
+   "d": "The time near half moon with the smallest difference between high and low water."
+  },
+  "datum": {
+   "t": "Chart datum",
+   "m": "chart datum",
+   "k": "sea",
+   "l": "/weather",
+   "d": "The zero level for depths on sea charts. The water is rarely lower."
+  },
+  "silt": {
+   "t": "Silt",
+   "m": "silt",
+   "k": "sea",
+   "l": "/channel",
+   "d": "Fine mud that settles on the seabed."
+  },
+  "dredger": {
+   "t": "Dredger",
+   "m": "dredger",
+   "k": "sea",
+   "l": "/channel",
+   "d": "A ship that takes mud and sand from the seabed."
+  },
+  "turbidity": {
+   "t": "Turbidity",
+   "m": "turbidity",
+   "k": "sea",
+   "l": "/channel",
+   "d": "How cloudy the water is. Its unit is NTU."
+  },
+  "scour": {
+   "t": "Scour",
+   "m": "scour",
+   "k": "sea",
+   "l": "/channel",
+   "d": "A hole in the seabed, washed out by currents or propellers."
+  },
+  "breakwater": {
+   "t": "Breakwater",
+   "m": "breakwater",
+   "k": "sea",
+   "l": "3d:entrance",
+   "d": "A long wall in the sea that stops waves."
+  },
+  "gust": {
+   "t": "Gust",
+   "m": "gusts,gust",
+   "k": "sea",
+   "l": "/weather",
+   "d": "A short, strong push of wind."
+  },
+  "squall": {
+   "t": "Squall",
+   "m": "squall",
+   "k": "sea",
+   "l": "/weather",
+   "d": "A sudden strong wind of some minutes, often with rain."
+  },
+  "buoy": {
+   "t": "Buoy",
+   "m": "buoys,buoy",
+   "k": "sea",
+   "l": "/weather",
+   "d": "A floating mark that shows the channel or a danger."
+  },
+  "sigwave": {
+   "t": "Significant wave height",
+   "m": "significant wave height",
+   "k": "sea",
+   "l": "/weather",
+   "d": "The average height of the highest third of the waves."
+  },
+  "hopper": {
+   "t": "Hopper",
+   "m": "hopper",
+   "k": "port",
+   "l": "3d:UNL-1",
+   "d": "A funnel that takes grain from the grab and lets it flow evenly onto the belt."
+  },
+  "chute": {
+   "t": "Chute",
+   "m": "chute",
+   "k": "port",
+   "l": "/bulk",
+   "d": "A closed slide where grain falls from one belt to the next."
+  },
+  "interlock": {
+   "t": "Interlock",
+   "m": "interlock",
+   "k": "tech",
+   "l": "/bulk",
+   "d": "A rule in the controller that stops a machine when another part is not ready."
+  },
+  "esd": {
+   "t": "ESD",
+   "m": "ESD,emergency stop",
+   "k": "safety",
+   "l": "/liquid",
+   "d": "Emergency shutdown. It stops pumps and closes valves in a safe order."
+  },
+  "inert": {
+   "t": "Inert gas",
+   "m": "inert gas",
+   "k": "safety",
+   "l": "/liquid",
+   "d": "A gas with very little oxygen. It keeps vapour from burning."
+  },
+  "surge": {
+   "t": "Pressure wave",
+   "m": "pressure wave",
+   "k": "tech",
+   "l": "/learning?tab=labs&lab=surge",
+   "d": "A fast rise of pressure when moving liquid is stopped suddenly. Engineers call it surge."
+  },
+  "vru": {
+   "t": "Vapour recovery unit (VRU)",
+   "m": "VRU,vapour recovery",
+   "k": "tech",
+   "l": "3d:VRU",
+   "d": "A plant that turns fuel vapour back into liquid."
+  },
+  "bund": {
+   "t": "Bund",
+   "m": "bund",
+   "k": "safety",
+   "l": "3d:liquid",
+   "d": "A wall around tanks that holds the liquid after a leak."
+  },
+  "bunker": {
+   "t": "Bunker",
+   "m": "bunkering,bunker",
+   "k": "port",
+   "l": "/services",
+   "d": "Fuel for ships."
+  },
+  "roro": {
+   "t": "Ro-ro",
+   "m": "ro-ro",
+   "k": "port",
+   "l": "/cruise",
+   "d": "Roll on, roll off: vehicles drive on and off the ship."
+  },
+  "gangway": {
+   "t": "Gangway",
+   "m": "gangways,gangway",
+   "k": "port",
+   "l": "3d:GW-1",
+   "d": "A bridge for people between ship and land."
+  },
+  "muster": {
+   "t": "Muster point",
+   "m": "muster point",
+   "k": "safety",
+   "l": "/fire",
+   "d": "A safe place where people meet and are counted."
+  },
+  "isps": {
+   "t": "ISPS Code",
+   "m": "ISPS Code",
+   "k": "safety",
+   "l": "/security",
+   "d": "International Ship and Port Facility Security Code. Rules for security on ships and in ports."
+  },
+  "imdg": {
+   "t": "IMDG Code",
+   "m": "IMDG Code,IMDG",
+   "k": "safety",
+   "l": "/yard",
+   "d": "International Maritime Dangerous Goods Code. Rules for dangerous goods at sea."
+  },
+  "seal": {
+   "t": "Seal",
+   "m": "seal number,seal and",
+   "k": "safety",
+   "l": "/gate",
+   "d": "A lock with a number on the container door. A broken seal shows that it was opened."
+  },
+  "customs": {
+   "t": "Customs",
+   "m": "customs",
+   "k": "port",
+   "l": "3d:CUSTOMS",
+   "d": "The office that checks goods at the border and collects taxes."
+  },
+  "ocr": {
+   "t": "OCR",
+   "m": "OCR",
+   "k": "tech",
+   "l": "/gate",
+   "d": "Optical character recognition. Cameras read numbers and letters."
+  },
+  "tos": {
+   "t": "TOS",
+   "m": "TOS",
+   "k": "tech",
+   "l": "/it",
+   "d": "Terminal operating system. It plans each container and each move."
+  },
+  "plc": {
+   "t": "PLC",
+   "m": "PLC",
+   "k": "tech",
+   "l": "/it",
+   "d": "Programmable logic controller. A small, tough computer that controls a machine."
+  },
+  "scada": {
+   "t": "SCADA",
+   "m": "SCADA",
+   "k": "tech",
+   "l": "/it",
+   "d": "Supervisory control and data acquisition. The screens of the control room."
+  },
+  "setpoint": {
+   "t": "Setpoint",
+   "m": "setpoint",
+   "k": "tech",
+   "l": "/water",
+   "d": "The value that a controller tries to hold."
+  },
+  "deadband": {
+   "t": "Deadband",
+   "m": "deadband",
+   "k": "tech",
+   "l": "/alarms",
+   "d": "A small gap between alarm on and alarm off, so that it does not flicker."
+  },
+  "pi": {
+   "t": "PI controller",
+   "m": "PI loop,PI controller",
+   "k": "tech",
+   "l": "/water",
+   "d": "A controller that reacts to the error now (P) and to the error over time (I)."
+  },
+  "n1": {
+   "t": "N-1",
+   "m": "N-1",
+   "k": "tech",
+   "l": "/power",
+   "d": "A design rule: the network still works when any one part fails."
+  },
+  "transformer": {
+   "t": "Transformer",
+   "m": "transformers,transformer",
+   "k": "tech",
+   "l": "3d:SS-M",
+   "d": "A machine without moving parts that changes the voltage."
+  },
+  "substation": {
+   "t": "Substation",
+   "m": "substations,substation",
+   "k": "tech",
+   "l": "3d:SS-M",
+   "d": "A building with switches and transformers that feeds one area."
+  },
+  "powerfactor": {
+   "t": "Power factor",
+   "m": "power factor,cos φ",
+   "k": "tech",
+   "l": "/power",
+   "d": "The part of the current that does real work. 1 is the best value."
+  },
+  "harmonics": {
+   "t": "Harmonics",
+   "m": "harmonics",
+   "k": "tech",
+   "l": "/power",
+   "d": "Extra waves on the voltage, made by electronic drives. THD measures them."
+  },
+  "shore": {
+   "t": "Shore power",
+   "m": "shore power",
+   "k": "tech",
+   "l": "3d:SP-C",
+   "d": "Electricity from land, so that a ship can stop its engines at the quay."
+  },
+  "ups": {
+   "t": "UPS",
+   "m": "UPS",
+   "k": "tech",
+   "l": "/power",
+   "d": "Uninterruptible power supply. A battery for important computers."
+  },
+  "soc": {
+   "t": "State of charge (SOC)",
+   "m": "SOC,state of charge",
+   "k": "tech",
+   "l": "/power",
+   "d": "How full a battery is, in percent."
+  },
+  "peak": {
+   "t": "Peak power",
+   "m": "peaks,peak power",
+   "k": "tech",
+   "l": "/learning?tab=labs&lab=peak",
+   "d": "The highest use of electricity in a short time. It often decides the price."
+  },
+  "regen": {
+   "t": "Regeneration",
+   "m": "regeneration,gives power back",
+   "k": "tech",
+   "l": "/cranes",
+   "d": "A falling load drives the motor, and the motor gives electricity back."
+  },
+  "condition": {
+   "t": "Condition-based maintenance",
+   "m": "condition-based maintenance",
+   "k": "tech",
+   "l": "/assets",
+   "d": "Repair when measurements show wear, not by the calendar."
+  },
+  "lockout": {
+   "t": "Lock and tag",
+   "m": "lock and tag,personal lock",
+   "k": "safety",
+   "l": "/assets",
+   "d": "Each worker locks the switch with a personal lock before touching a machine."
+  },
+  "permit": {
+   "t": "Permit to work",
+   "m": "permit",
+   "k": "safety",
+   "l": "/assets",
+   "d": "A paper that allows dangerous work after the dangers were checked."
+  },
+  "chiller": {
+   "t": "Chiller",
+   "m": "chillers,chiller",
+   "k": "tech",
+   "l": "/water?tab=climate",
+   "d": "A machine that makes cold water for cooling rooms."
+  },
+  "outfall": {
+   "t": "Outfall and tide gate",
+   "m": "tide gates,outfalls,tide gate",
+   "k": "tech",
+   "l": "/water?tab=drain",
+   "d": "The place where a drain meets the sea. The gate stops sea water from coming in."
+  },
+  "glare": {
+   "t": "Glare",
+   "m": "glare",
+   "k": "tech",
+   "l": "/energy",
+   "d": "Light that blinds people or animals."
+  },
+  "co2": {
+   "t": "CO₂",
+   "m": "CO₂",
+   "k": "tech",
+   "l": "/energy",
+   "d": "Carbon dioxide, a gas that warms the climate."
+  },
+  "stale": {
+   "t": "Stale value",
+   "m": "stale",
+   "k": "tech",
+   "l": "/it",
+   "d": "A value that did not get an update for too long. It can be wrong."
+  },
+  "chartoff": {
+   "t": "Lashing",
+   "m": "lashings,lashed,lash",
+   "k": "port",
+   "l": "/cranes",
+   "d": "Rods and straps that hold cargo on the ship."
+  }
+ }
+}

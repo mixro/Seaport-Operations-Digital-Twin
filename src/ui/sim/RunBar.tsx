@@ -7,7 +7,8 @@ import { command, control, useTwin, useView } from '@/store/twin';
 import { fmt } from '../format';
 import { Icon } from '../icons';
 
-export const useStory = () => useView<StoryView | null>('story') ?? null;
+/** Lessons, exercises and shifts are not scenarios of the Simulation Center. */
+export const useStory = () => { const v = useView<StoryView | null>('story'); return !v || v.id === 'learn' ? null : v; };
 /** Name of the scenario, unless the person wants to find it out. */
 export const useName = () => { const v = useStory(), secret = useRun((s) => s.secret); return !v ? '' : secret && !v.over ? t('sim.secret') : t(`scn.${v.id}.t`); };
 export const clock = (s: number) => { const m = Math.max(0, Math.floor(s / 60)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };

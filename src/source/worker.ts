@@ -2,10 +2,10 @@
 import { createSession } from '@/engine';
 import { PARAMS } from '@/seed/params';
 import type { Session, SavedSession } from '@/engine/core/recorder';
-import type { CommandResult, Snapshot } from '@/engine/core/types';
+import type { Command, CommandResult, SimEvent, Snapshot } from '@/engine/core/types';
 import type { Box, Place, YardState } from '@/engine/modules/yard';
 import type { DriveState } from '@/engine/modules/drive';
-import { debrief, ordersOf } from '@/engine/scenario';
+import { debrief, ordersFor, ordersOf, type Order } from '@/engine/scenario';
 import type { StoryState } from '@/engine/modules/story';
 import type { BoxFilter, Call, Reply, RunControl } from './TwinSource';
 
@@ -74,6 +74,12 @@ function control(c: RunControl) {
   if (c.rewind) { session.rewind(c.rewind.to, c.rewind.keep); running = false; full = true; owed = 0; goal = null; settle(); }
   snap();
 }
+function give(list: Order[], by: Command['by']): CommandResult { let last: CommandResult = { ok: false, reason: 'refuse.noScenario' }; for (const o of list) { const r = session.command({ by, ...o }); if (r.ok || !last.ok) last = r; } snap(); return last; }
+/** From the last known cause of a reading or a machine back to the first cause. */
+function chain(key: string): SimEvent[] {
+  const { events, state } = session.engine, find = (id?: number) => { if (!id) return undefined; let lo = 0, hi = events.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1, d = events[m]!.id - id; if (!d) return events[m]; if (d < 0) lo = m + 1; else hi = m - 1; } return undefined; };
+  const out: SimEvent[] = []; let e = find(state.causes[key]) ?? find(state.faults.find((f) => f.target === key)?.event); while (e && out.length < 12) { out.push(e); e = find(e.cause); } return out;
+}
 function call(m: Call): unknown {
   switch (m.fn) {
     case 'command': { const r = session.command(m.args[0]); snap(); return r; }
@@ -84,7 +90,9 @@ function call(m: Call): unknown {
     case 'find': return findBoxes(m.args[0]);
     case 'cells': { const w = yardOf().ships[m.args[0]]; return w ? Int32Array.from(w.cells) : null; }
     case 'start': begin(createSession(m.args[0])); session.engine.runTo(m.args[0].scenario?.from ?? PARAMS.start); settle(); running = true; snap(); return;
-    case 'order': { let last: CommandResult = { ok: false, reason: 'refuse.noScenario' }; for (const o of ordersOf(m.args[0], session.engine.state)) { const r = session.command({ by: m.args[1], ...o }); if (r.ok || !last.ok) last = r; } snap(); return last; }
+    case 'order': return give(ordersOf(m.args[0], session.engine.state), m.args[1]);
+    case 'act': return give(ordersFor(m.args[0], session.engine.state), m.args[1]);
+    case 'why': return chain(m.args[0]);
     case 'debrief': { const s = storyOf(); return s?.id ? debrief(session.engine.events, session.engine.commands, s, session.options) : null; }
     case 'save': return session.save();
     case 'load': { const s = m.args[0] as SavedSession; if (s.format !== 'meridian-session' || s.version !== 1) throw new Error('format'); begin(createSession(s.options, s)); running = false; snap(); }

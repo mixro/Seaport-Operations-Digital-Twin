@@ -17,7 +17,7 @@ export function createSimulatedSource(): TwinSource {
   return {
     subscribe(on) { listeners.add(on); if (latest) on({ ...latest, full: true }); return () => listeners.delete(on); },
     command: (c) => ask('command', c), control: (c) => ask('control', c), trend: (a, b, c) => ask('trend', a, b, c),
-    events: (a, b) => ask('events', a, b), boxes: () => ask('boxes'), find: (f) => ask('find', f), cells: (c) => ask('cells', c), start: (o) => ask('start', o), order: (k, by) => ask('order', k, by), debrief: () => ask('debrief'), save: () => ask('save'), load: (s) => ask('load', s),
+    events: (a, b) => ask('events', a, b), boxes: () => ask('boxes'), find: (f) => ask('find', f), cells: (c) => ask('cells', c), start: (o) => ask('start', o), order: (k, by) => ask('order', k, by), act: (c, by) => ask('act', c, by), why: (k) => ask('why', k), debrief: () => ask('debrief'), save: () => ask('save'), load: (s) => ask('load', s),
     normal(o, on) { const w = new Worker(new URL('./normal.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<NormalRun>) => { on(e.data); if (e.data.done) w.terminate(); }; w.postMessage(o); return () => w.terminate(); },
     dispose() { worker.terminate(); listeners.clear(); },
   };

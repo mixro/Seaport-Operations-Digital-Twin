@@ -1,9 +1,11 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Quality } from '@/engine/core/types';
 import { t } from '@/i18n';
 import { usePrefs } from '@/store/prefs';
 import { Icon } from '../icons';
 
+/** Pages of the 18 systems: each ends with an explanation in three levels. */
+const SYSTEM = new Set(['calls', 'pilotage', 'weather', 'channel', 'cranes', 'yard', 'gate', 'bulk', 'liquid', 'cruise', 'power', 'services', 'water', 'fire', 'security', 'it', 'energy', 'assets']), Know = lazy(() => import('../learn/Know'));
 const PageCtx = createContext<{ id: string; add: (s: string) => void }>({ id: '', add: () => {} });
 
 export function Page({ id, title, children, tools }: { id: string; title: string; children: ReactNode; tools?: ReactNode }) {
@@ -18,6 +20,7 @@ export function Page({ id, title, children, tools }: { id: string; title: string
         {([[true, 'collapseAll', 'fold'], [false, 'expandAll', 'unfold']] as const).map(([v, k, icon]) => <button key={k} className="btn max-sm:px-2.5" title={t('common.' + k)} onClick={() => closeAll([...list], v)}><Icon name={icon} size={16} /><span className="max-sm:sr-only">{t('common.' + k)}</span></button>)}
       </div>
       {children}
+      {SYSTEM.has(id) && <div className="mt-3"><Section id="know" title={t('common.howItWorks')} span={12}><Suspense fallback={null}><Know id={id as 'calls'} /></Suspense></Section></div>}
       <p className="mt-4 text-sm text-mute">{t('app.limits')}</p>
     </PageCtx.Provider>
   );
@@ -59,8 +62,9 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
     </dialog>
   );
 }
-export const Seg = <T extends string>({ options, value, onChange, label }: { options: { v: T; text: string }[]; value: T; onChange: (v: T) => void; label: string }) => (
-  <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">{options.map((o) => <button key={o.v} aria-pressed={value === o.v} className={`btn ${value === o.v ? 'btn-on' : ''}`} onClick={() => onChange(o.v)}>{o.text}</button>)}</div>
+const near = (e: HTMLElement | null) => { const p = e?.parentElement; if (e && p && p.scrollWidth > p.clientWidth) p.scrollLeft = e.offsetLeft - (p.clientWidth - e.offsetWidth) / 2; };
+export const Seg = <T extends string>({ options, value, onChange, label, row }: { options: { v: T; text: string }[]; value: T; onChange: (v: T) => void; label: string; /** one row that slides sideways on a phone */ row?: boolean }) => (
+  <div role="group" aria-label={label} className={`flex gap-1.5 ${row ? 'max-sm:noscroll max-sm:-mx-3 max-sm:overflow-x-auto max-sm:px-3 sm:flex-wrap' : 'flex-wrap'}`}>{options.map((o) => <button key={o.v} aria-pressed={value === o.v} ref={row && value === o.v ? near : undefined} className={`btn ${row ? 'shrink-0' : ''} ${value === o.v ? 'btn-on' : ''}`} onClick={() => onChange(o.v)}>{o.text}</button>)}</div>
 );
 export function Bar({ f, tone }: { f: number; tone?: 'ok' | 'warn' | 'crit' }) {
   const c = tone ?? (f >= 1 ? 'crit' : f >= 0.8 ? 'warn' : 'ok');

@@ -28,4 +28,4 @@ export function WindArrow({ x, y, from, speed }: { x: number; y: number; from: n
 }
 /** Parts of one long page. The choice is in the address, so a link can lead to a part. */
 export function useTab<T extends string>(list: readonly T[]): [T, (v: T) => void] { const [q, set] = useSearchParams(), v = q.get('tab') as T; return [list.includes(v) ? v : list[0]!, (x) => set(x === list[0] ? {} : { tab: x }, { replace: true })]; }
-export const Tabs = <T extends string>({ list, prefix, value, onChange }: { list: readonly T[]; prefix: string; value: T; onChange: (v: T) => void }) => <div className="mb-3"><Seg label={t(prefix + 's')} value={value} onChange={onChange} options={list.map((v) => ({ v, text: t(`${prefix}.${v}`) }))} /></div>;
+export const Tabs = <T extends string>({ list, prefix, value, onChange }: { list: readonly T[]; prefix: string; value: T; onChange: (v: T) => void }) => <div className="mb-3"><Seg row={list.length > 5} label={t(prefix + 's')} value={value} onChange={onChange} options={list.map((v) => ({ v, text: t(`${prefix}.${v}`) }))} /></div>;

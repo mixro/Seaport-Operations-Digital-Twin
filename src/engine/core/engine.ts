@@ -219,13 +219,13 @@ export class Engine {
       const c = event();
       for (const f of gone) { this.emit('fault.cleared', f.target, { fault: f.type }, c); }
     } else if (verb === 'inject') {
-      const v = cmd.value as { type: string; severity?: number };
+      const v = cmd.value as { type: string; severity?: number; mute?: string[] };
       const sensor = v.type.startsWith('sensor.') && this.points.has(cmd.target);
       if (!sensor && !this.cat.faults.some((f) => f.type === v.type && f.target === cmd.target)) return refuse('refuse.noFault', { fault: String(v.type) });
       if (this.state.faults.some((f) => f.type === v.type && f.target === cmd.target)) return refuse('refuse.already');
       const c = event();
       const id = this.emit('fault.start', cmd.target, { fault: v.type, ...(cmd.hidden ? { hidden: true } : {}) }, c);
-      this.state.faults.push({ id: `F${id}`, type: v.type, target: cmd.target, severity: clamp(v.severity ?? 1, 0.05, 1), at: this.state.time, event: id, hidden: !!cmd.hidden });
+      this.state.faults.push({ id: `F${id}`, type: v.type, target: cmd.target, severity: clamp(v.severity ?? 1, 0.05, 1), at: this.state.time, event: id, hidden: !!cmd.hidden, ...(v.mute ? { mute: v.mute } : {}) });
       this.state.causes[cmd.target] = id;
     } else return refuse('refuse.unknown', { action: cmd.action });
     this.indexFaults();

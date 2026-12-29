@@ -713,6 +713,10 @@
   }
  },
  "pick": {
+  "gen": {
+   "t": "Start the generators",
+   "why": "They feed the most important users until the grid is back."
+  },
   "ack": {
    "t": "Accept the alarms",
    "why": "Shows the others that somebody has seen the alarm and is working on it."

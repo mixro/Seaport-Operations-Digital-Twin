@@ -20,7 +20,7 @@ const BUILT: Partial<Record<PageId, ComponentType>> = {
   fire: lazy(() => import('./ui/pages/FirePage')), security: lazy(() => import('./ui/pages/SecurityPage')),
   it: lazy(() => import('./ui/pages/ItPage')), energy: lazy(() => import('./ui/pages/EnergyPage')), assets: lazy(() => import('./ui/pages/AssetsPage')), reports: lazy(() => import('./ui/pages/ReportsPage')),
   controls: lazy(() => import('./ui/pages/ControlsPage')),
-  power: lazy(() => import('./ui/pages/PowerPage')), water: lazy(() => import('./ui/pages/WaterPage')), simulation: lazy(() => import('./ui/pages/SimulationPage')), admin: lazy(() => import('./ui/pages/AdminPage')),
+  power: lazy(() => import('./ui/pages/PowerPage')), water: lazy(() => import('./ui/pages/WaterPage')), learning: lazy(() => import('./ui/pages/LearningPage')), simulation: lazy(() => import('./ui/pages/SimulationPage')), admin: lazy(() => import('./ui/pages/AdminPage')),
 };
 connect();
 keepResults();

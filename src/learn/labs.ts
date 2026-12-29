@@ -1,0 +1,37 @@
+import { tideAt } from '@/engine/modules/environment';
+import { surge } from '@/engine/modules/liquid';
+import { PARAMS } from '@/seed/params';
+import type { LabId } from '@/seed/learn';
+
+/** Small models with one or a few sliders. They use the same formulas as the port where the port has one. */
+export interface Knob { id: string; min: number; max: number; step: number; at: number; unit: string }
+export interface Out { id: string; v: number; unit: string; digits: number; bad?: boolean }
+export interface Curve { x: number[]; y: number[]; xl: string; yl: string; mark?: number; limit?: number; top?: number }
+export interface Lab { knobs: Knob[]; run(k: Record<string, number>): { out: Out[]; ok: boolean; curve: Curve } }
+const G = 9.81, K = (id: string, min: number, max: number, step: number, at: number, unit = ''): Knob => ({ id, min, max, step, at, unit }), O = (id: string, v: number, unit: string, digits = 1, bad = false): Out => ({ id, v, unit, digits, bad });
+const range = (a: number, b: number, n = 80) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n), rad = (d: number) => (d * Math.PI) / 180, day = PARAMS.start - 6 * 3600;
+const line = (x: number[], f: (x: number) => number, xl: string, yl: string, o: Partial<Curve> = {}): Curve => ({ x, y: x.map(f), xl, yl, ...o });
+/** Average number of trucks that wait, with chance arrivals and several lanes (Erlang C). */
+export function waiting(perHour: number, lanes: number, minutes: number): number { const a = (perHour * minutes) / 60, r = a / lanes; if (r >= 1) return Infinity; let term = 1, sum = 1; for (let i = 1; i < lanes; i++) { term *= a / i; sum += term; } const last = (term * a) / lanes / (1 - r); return ((last / (sum + last)) * r) / (1 - r); }
+/** Swing in metres that stays after a trolley start with an even ramp. */
+export const swing = (rope: number, ramp: number, v: number) => { const w = Math.sqrt(G / rope); return ((2 * v) / ramp / (w * w)) * Math.abs(Math.sin((w * ramp) / 2)); };
+const DEEP = 14, SHELF = 16.5;
+const squat = (v: number, cb: number, narrow: number) => (cb * v * v) / (narrow ? 50 : 100);
+const digs = (fill: number, tiers: number) => { const f = fill / 100; return Math.max(0, (tiers * f - 1) / 2) * (1 + 2 * Math.max(0, f - 0.8)); };
+const gmOf = (w: number, h: number) => 12.4 - (12000 * 9 + w * h) / (12000 + w);
+const peakAt = (t: number, n: number, at: number) => { let p = 5; for (let i = 0; i < n; i++) { const q = (((t - Math.floor(i / at) * 30) % 120) + 120) % 120; p += q < 28 ? 1.5 : q < 60 ? 0.3 : q < 85 ? -0.4 : 0.2; } return p; };
+const net = (k: Record<string, number>) => range(0, 240, 120).map((t) => { const p = peakAt(t, k.cranes!, k.together!); return p > 7 ? Math.max(7, p - k.battery!) : p; });
+
+export const LAB: Record<LabId, Lab> = {
+  tide: { knobs: [K('hour', 0, 24, 0.5, 11, 'h'), K('T', 11, 15, 0.1, 14.5, 'm'), K('spring', 0, 1, 1, 1)], run(k) { const at = day + (k.spring ? 0 : 8) * 86400, f = (h: number) => DEEP + tideAt(at + h * 3600) - k.T!, u = f(k.hour!); return { out: [O('level', tideAt(at + k.hour! * 3600), 'm'), O('under', u, 'm', 1, u < 1.5)], ok: k.T! >= 14.5 && u >= 1.5, curve: line(range(0, 24), f, 'hour', 'under', { mark: k.hour, limit: 1.5 }) }; } },
+  squat: { knobs: [K('v', 2, 14, 0.5, 11, 'kn'), K('T', 10, 15, 0.5, 14, 'm'), K('cb', 0.6, 0.85, 0.05, 0.7), K('narrow', 0, 1, 1, 1)], run(k) { const f = (v: number) => SHELF - k.T! - squat(v, k.cb!, k.narrow!), u = f(k.v!); return { out: [O('squat', squat(k.v!, k.cb!, k.narrow!), 'm', 2), O('under', u, 'm', 2, u < 1)], ok: k.T! >= 14 && u >= 1 && f(k.v! + 0.5) < 1, curve: line(range(0, 14), f, 'v', 'under', { mark: k.v, limit: 1 }) }; } },
+  sway: { knobs: [K('rope', 10, 40, 1, 20, 'm'), K('ramp', 2, 14, 0.5, 4, 's'), K('v', 1, 4, 0.5, 3, 'm/s')], run(k) { const w = Math.sqrt(G / k.rope!), a = k.v! / k.ramp!, s = swing(k.rope!, k.ramp!, k.v!), f = (t: number) => (a / (w * w)) * (t < k.ramp! ? 1 - Math.cos(w * t) : Math.cos(w * (t - k.ramp!)) - Math.cos(w * t)); return { out: [O('period', (2 * Math.PI) / w, 's'), O('swing', s, 'm', 2, s >= 0.2)], ok: k.rope === 20 && s < 0.2, curve: line(range(0, 40, 200), f, 'time', 'swing', { mark: k.ramp, limit: 0 }) }; } },
+  balance: { knobs: [K('w', 1000, 3000, 250, 3000, 't'), K('h', 4, 28, 1, 24, 'm'), K('off', -6, 6, 0.5, 2, 'm')], run(k) { const gm = gmOf(k.w!, k.h!), l = gm > 0.05 ? (Math.atan((k.w! * k.off!) / ((12000 + k.w!) * gm)) * 180) / Math.PI : 45 * Math.sign(k.off! || 1); return { out: [O('gm', gm, 'm', 2, gm < 1 || gm > 3), O('list', l, '°', 1, Math.abs(l) >= 1)], ok: k.w === 3000 && gm >= 1 && gm <= 3 && Math.abs(l) < 1, curve: line(range(4, 28), (h) => gmOf(k.w!, h), 'h', 'gm', { mark: k.h, limit: 1 }) }; } },
+  mooring: { knobs: [K('wind', 5, 30, 1, 20, 'm/s'), K('lines', 4, 16, 1, 6), K('up', 0, 60, 5, 45, '°'), K('side', 0, 60, 5, 30, '°')], run(k) { const f = (n: number) => ((0.5 * 1.2 * n * n * 9000) / 1000 / (k.lines! * 800 * Math.cos(rad(k.up!)) * Math.cos(rad(k.side!)))) * 100, u = f(k.wind!); return { out: [O('push', (0.5 * 1.2 * k.wind! ** 2 * 9000) / 1000, 'kN', 0), O('load', u, '%', 0, u >= 50)], ok: k.wind! >= 20 && u < 50, curve: line(range(0, 30), f, 'wind', 'load', { mark: k.wind, limit: 50, top: 150 }) }; } },
+  yard: { knobs: [K('fill', 20, 100, 1, 90, '%'), K('tiers', 2, 6, 1, 4)], run(k) { const f = (q: number) => digs(q, k.tiers!), u = f(k.fill!); return { out: [O('high', (k.tiers! * k.fill!) / 100, '', 1), O('extra', u, '', 2, u >= 1)], ok: k.tiers! >= 4 && u < 1 && f(k.fill! + 1) >= 1, curve: line(range(20, 100), f, 'fill', 'extra', { mark: k.fill, limit: 1 }) }; } },
+  queue: { knobs: [K('trucks', 20, 200, 5, 100, '/h'), K('lanes', 1, 12, 1, 5), K('min', 1, 6, 0.5, 3, 'min')], run(k) { const f = (n: number, l = k.lanes!) => Math.min(60, waiting(n, l, k.min!)), u = f(k.trucks!), busy = (k.trucks! * k.min!) / 60 / k.lanes!; return { out: [O('busy', busy * 100, '%', 0, busy >= 0.95), O('queue', u, '', 1, u >= 5), O('wait', (u / k.trucks!) * 60, 'min', 1)], ok: k.trucks! >= 100 && k.min! >= 3 && u < 5 && (k.lanes === 1 || f(k.trucks!, k.lanes! - 1) >= 5), curve: line(range(10, 200, 95), (n) => f(n), 'trucks', 'queue', { mark: k.trucks, limit: 5, top: 60 }) }; } },
+  surge: { knobs: [K('close', 1, 40, 0.5, 4, 's'), K('q', 200, 2400, 100, 2400, 'm³/h')], run(k) { const base = 0.6 + 1.5 * (k.q! / 2400) ** 2, f = (s: number) => base + surge(k.q!, s, 750), u = f(k.close!); return { out: [O('wave', surge(k.q!, k.close!, 750), 'bar'), O('total', u, 'bar', 1, u >= 10)], ok: k.q === 2400 && u < 10 && f(k.close! - 0.5) >= 10, curve: line(range(1, 40, 156), f, 'close', 'total', { mark: k.close, limit: 10 }) }; } },
+  peak: { knobs: [K('cranes', 1, 6, 1, 6), K('together', 1, 6, 1, 6), K('battery', 0, 3, 0.5, 0, 'MW')], run(k) { const y = net(k), top = Math.max(...y), late = Math.max(0, Math.ceil(k.cranes! / k.together!) - 1) * 30; return { out: [O('top', top, 'MW', 1, top >= 9), O('mean', y.reduce((a, v) => a + v, 0) / y.length, 'MW', 1), O('late', late, 's', 0)], ok: k.cranes === 6 && top < 9, curve: { x: range(0, 240, 120), y, xl: 'time', yl: 'power', limit: 9 } }; } },
+};
+/** One solution of each task, as changes from the start. The guide shows it when a student asks for help. */
+export const SOLVED: Record<LabId, Record<string, number>> = { tide: { hour: 13.5 }, squat: { v: 10 }, sway: { ramp: 9 }, balance: { h: 21, off: 0 }, mooring: { lines: 9 }, yard: { fill: 74 }, queue: { lanes: 6 }, surge: { close: 11 }, peak: { together: 2, battery: 0.5 } };

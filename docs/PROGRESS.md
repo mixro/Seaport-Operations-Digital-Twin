@@ -16,6 +16,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 | 8. Services and control | 2026-12-29 | Cooling of four buildings and a cold store with two chillers, where all heat is balanced. 11 lifts and four escalators with real motion, rescue and power failure. 15 IT systems with their dependencies, spare copies in two server rooms, two network switches, clocks and positions. A failed terminal system gives old positions, wrong boxes, slower cranes and gate, and records to correct. An exercise for harmful software with six defence steps. Mast lights that follow the work. Electricity, diesel, cost and CO₂ by user, call and container move, and tractors from diesel to electric. 49 wearing parts, work orders with people, spares, access, weather, permits and safe isolation; a worn rope stops its crane before the limit. Daily records with reports, CSV and print. A new Overview as a control centre with one shared status calculation. Workshop vans, lift cabins, chillers and dimmed lights in 3D |
 | 9. Take the controls | 2026-12-29 | Four hands-on stations inside the running port: quay crane, yard crane, ship berthing and traffic desk. Swinging load with wind, contact and twist-lock interlocks; ship with engine, rudder, bow thruster, tugs, wind and shallow water; calls, passing distance and message markers at the desk. Practice and test, three help levels, score for safety, accuracy and time, results in the reports and in the browser. Keyboard, game controller, mouse and two touch sticks. The automatic operator takes over at any moment. |
 | 10. Simulation Center | 2026-12-29 | 58 scenarios in six groups, each with stages, an explanation and answers; own date, time, tide, traffic, yard filling, weather and extra faults; automatic and guided mode, next stage, end, reset; live view with stages, 3D, key figures, affected systems, time line, events and readings; comparison with a normal run of the same seed in a second worker; rewind, replay and a different decision with the earlier try kept; debrief with cause chain, reaction times and a better response; a surprise scenario; new faults: grounding, hard landing, broken lines, fallen stack, few workers, closed railway, failed overfill switch |
+| 11. Learning | 2026-12-29 | A Learning Center with five ways to learn and three explanation levels. 22 guided lessons that check what the student really did in the port, with a guide beside every page. 24 find-the-fault exercises in three levels, eight safe repairs, seven shifts, four team cases with codes, seven journeys, nine laboratories, 108 quiz questions, 98 words with pop-up help. Skill map, weak topics, suggested lesson, result file and printed summary. Instructor view with hidden faults, codes, class table, CSV and large text. A Why? button on alarms, delays and every reading |
 
 ## Decisions
 
@@ -88,6 +89,14 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - A new decision after a rewind deletes the later orders. The figures of the earlier try stay for comparison, up to four tries.
 - When the ordinary blocks are full, a container goes to any block with room. Before, the yard could stop completely.
 
+- Each lesson, exercise and shift starts a fresh port with a fixed seed, so every student sees the same port and a test can prove that it can be completed.
+- A lesson step is done when the engine reports the order, event or reading, not when a button of the guide is pressed. "Show me" does the step for the student and is counted.
+- From level 2 of find-the-fault the faulty machine raises no alarm of its own (`mute` of a fault). Its effects on other systems stay real.
+- The Why? button is locked while a hidden fault is not yet answered.
+- Codes for students are packed text with a check sum. They hide an answer from a quick look only.
+- The long learning texts load only when somebody learns.
+- Marks: skill of a system is lesson 40, quiz 30, faults and repairs 20, laboratory 10. A hint costs 10 points, a wrong try 15.
+
 ## How to add a system
 
 1. Parameters in `src/seed/params.ts`; points, alarms, loops and faults in `src/seed/catalogue.ts`.
@@ -142,3 +151,8 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Dredging after a storm takes longer than its scenario. The scenario ends when the first load goes to sea.
 - Fallen containers are drawn as a group beside the block, not at the place of each container.
 - Roles are for practice. A site that runs only in the browser cannot give real security.
+- Learning marks are kept in one browser. Students can change them, so they are not good enough for a graded exam. The app says so.
+- The team exercise uses codes that students copy to each other. There is no connection between computers.
+- Lessons and exercises are tested with the seed that they use. With another seed the instructor should try the exercise first.
+- Laboratories are small models beside the port. Stability, mooring force and queues in them are simplified more than in the port itself.
+- Quizzes, lessons and the glossary were written for this app. No teacher has reviewed them yet.

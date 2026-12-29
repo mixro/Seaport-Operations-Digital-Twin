@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { t } from '@/i18n';
 import { usePrefs } from '@/store/prefs';
@@ -9,13 +9,17 @@ import { Icon } from './icons';
 import { RunBar, RunLink } from './sim/RunBar';
 import { NAV, PAGES, pathOf } from './nav';
 import { Priority } from './components/Alarms';
+import { useNow } from '@/store/learn';
+
+const Coach = lazy(() => import('./learn/Coach'));
 
 export function Shell() {
   const [menu, setMenu] = useState(false);
-  const small = usePrefs((s) => s.menuSmall), theme = usePrefs((s) => s.theme);
+  const small = usePrefs((s) => s.menuSmall), big = usePrefs((s) => s.big), coach = useNow((s) => !!s.now), theme = usePrefs((s) => s.theme);
   const ready = useTwin((s) => !!s.snap); const loc = useLocation(); const main = useRef<HTMLElement>(null);
   useEffect(() => { setMenu(false); main.current?.scrollTo(0, 0); }, [loc.pathname]);
   useEffect(() => { const q = matchMedia('(prefers-color-scheme: dark)'); const f = () => document.documentElement.classList.toggle('dark', theme === 'auto' ? q.matches : theme === 'dark'); f(); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, [theme]);
+  useEffect(() => { document.documentElement.classList.toggle('big', big); }, [big]);
   useEffect(() => { if (!menu) return; const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [menu]);
   return (
     <div className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] lg:grid-cols-[auto_minmax(0,1fr)] lg:grid-rows-[auto_auto_minmax(0,1fr)]">
@@ -23,7 +27,7 @@ export function Shell() {
       <Header onMenu={() => setMenu(true)} />
       <nav aria-label={t('bar.menu')} className={`noscroll hidden overflow-y-auto border-r border-line bg-panel lg:row-span-2 lg:block ${small ? 'w-14' : 'w-60'}`}><Menu small={small} /></nav>
       {loc.pathname === '/simulation' ? <RunBar /> : <SpeedBar />}
-      <main id="main" ref={main} tabIndex={-1} className="overflow-y-auto overflow-x-hidden p-3 outline-none lg:p-4">{ready ? <Outlet /> : <p className="grid h-full place-items-center text-mute">{t('app.loading')}</p>}</main>
+      <div className="flex min-h-0 min-w-0 flex-col lg:flex-row"><main id="main" ref={main} tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-3 outline-none lg:p-4">{ready ? <Outlet /> : <p className="grid h-full place-items-center text-mute">{t('app.loading')}</p>}</main>{ready && coach && <Suspense fallback={null}><Coach /></Suspense>}</div>
       <PhoneBar onMore={() => setMenu(true)} />
       {menu && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setMenu(false)}><nav aria-label={t('bar.menu')} className="h-full w-72 max-w-[85vw] overflow-y-auto bg-panel" onClick={(e) => e.stopPropagation()}><div className="flex items-center justify-between p-2 pl-4"><b>{t('app.full')}</b><button autoFocus className="btn" aria-label={t('common.close')} onClick={() => setMenu(false)}><Icon name="close" /></button></div><Menu small={false} /></nav></div>}
       <Toast />
