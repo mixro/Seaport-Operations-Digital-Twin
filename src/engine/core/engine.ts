@@ -38,7 +38,7 @@ export class Engine {
       faults: [], queue: [], causes: {}, nextEvent: 1, nextSeq: 1, mod: {},
     };
     this.ctx = this.makeCtx();
-    if (from) { this.restore(from.state); this.events = from.events; this.commands = from.commands; return; }
+    if (from) { this.restore(from.state); this.events = from.events; this.commands = from.commands; for (const m of modules) if (!(m.id in this.state.mod)) this.state.mod[m.id] = m.create(this.ctx) as Json; /* a file saved before this part existed */ return; }
     for (const l of cat.loops) this.state.loops[l.id] = { auto: true, sp: l.sp, out: l.start ?? l.outMin, i: l.start ?? 0, kp: l.kp, ti: l.ti, scheduled: !!l.schedule };
     for (const a of cat.alarms) this.state.alarms[a.code] = freshAlarm();
     this.emit('sim.start', 'PORT', { seed: options.seed, scenario: options.scenario?.id ?? 'normal' });
@@ -70,6 +70,8 @@ export class Engine {
     const self = this;
     return {
       get time() { return self.state.time; },
+      scenario: self.options.scenario,
+      eventsAfter: (id) => { let i = self.events.length; while (i > 0 && self.events[i - 1]!.id > id) i--; return self.events.slice(i); },
       rng(name) {
         let r = self.rngs.get(name);
         if (!r) { r = new Rng((self.state.rng[name] ??= seedStream(self.state.seed, name))); self.rngs.set(name, r); }
@@ -212,7 +214,7 @@ export class Engine {
 
   private faultCommand(verb: string, cmd: Command, event: () => number): CommandResult | void {
     if (verb === 'clear') {
-      const gone = this.state.faults.filter((f) => cmd.target === '*' || f.id === cmd.target);
+      const gone = this.state.faults.filter((f) => cmd.target === '*' || f.id === cmd.target || `${f.type}|${f.target}` === cmd.target);
       this.state.faults = this.state.faults.filter((f) => !gone.includes(f));
       const c = event();
       for (const f of gone) { this.emit('fault.cleared', f.target, { fault: f.type }, c); }

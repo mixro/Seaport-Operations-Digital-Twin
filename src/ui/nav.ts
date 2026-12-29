@@ -13,4 +13,4 @@ export const PHASE: Partial<Record<PageId, number>> = {
   learning: 11,
 };
 export const pathOf = (p: PageId) => (p === 'overview' ? '/' : '/' + p);
-export const phasesDone = 9;
+export const phasesDone = 10;

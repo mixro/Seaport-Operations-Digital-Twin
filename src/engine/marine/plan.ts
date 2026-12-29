@@ -13,18 +13,22 @@ export const planned = (c: Call) => !atBerth(c) && !['outbound', 'departed', 're
 export const ends = (c: Call, now: SimTime) => (c.times.depart.a ? c.times.depart.a : Math.max(now + 1200, (c.times.berth.a ?? c.start) + c.dur));
 
 /** Makes the calls of one day. Each trade has its own rhythm over the week, and ships are early or late. */
-export function makeDay(rng: Rng, day: SimTime, n: () => number, busy: Set<string>): Call[] {
-  const out: Call[] = [], wd = Math.floor(day / DAY) % 7;
-  const add = (kind: ShipKind, hour: number) => {
+function maker(rng: Rng, day: SimTime, n: () => number, busy: Set<string>, out: Call[]) {
+  return (kind: ShipKind, hour: number) => {
     const free = FLEET.filter((s) => s.kind === kind && !busy.has(s.id)); if (!free.length) return; const ship = rng.pick(free); busy.add(ship.id); const t = SHIP_TYPES[kind], tr = TRADE[kind], b = BERTHS.find((q) => q.id === tr.berth)!;
     const due = Math.round((day + hour * HOUR) / 900) * 900, late = rng.chance(0.12) ? rng.range(4, 14) * HOUR : rng.normal(0, 1.6) * HOUR; const work = Math.round(tr.work * rng.range(0.8, 1.2)), dur = Math.round((work / tr.rate) * HOUR + 2.6 * HOUR);
     const x = b.id === 'CT' ? (kind === 'feeder' ? 660 : kind === 'large' ? 210 : 190) : (b.x0 + b.x1) / 2, tin = Math.round(t.T * rng.range(...tr.tin) * 10) / 10, tout = Math.round(t.T * rng.range(...tr.tout) * 10) / 10;
     out.push({ id: `CALL-${n()}`, ship: ship.id, kind, berth: b.id, x, status: 'announced', due, eta: Math.round(due + late), start: due + TRANSIT, dur, pin: false, work, done: 0, cranes: tr.cranes, tin, tout, T: tin, times: { pbp: { e: due, r: due }, berth: { e: due + TRANSIT }, start: {}, end: {}, depart: { r: due + TRANSIT + dur } }, wait: null, waited: {}, hold: false, jit: false, saved: 0, extra: 0, anchor: -1, prio: kind === 'cruise' ? 2 : kind === 'large' ? 1 : 0, body: null, legs: [], leg: 0, granted: false, pilot: false, tugs: [], dead: false, slow: false, moor: null, event: 0, ready: 0, hours: { anchor: 0, berth: 0 }, fuel: 0 });
   };
+}
+export function makeDay(rng: Rng, day: SimTime, n: () => number, busy: Set<string>): Call[] {
+  const out: Call[] = [], wd = Math.floor(day / DAY) % 7, add = maker(rng, day, n, busy, out);
   if (wd === 2) add('large', rng.range(3, 9)); if (wd === 0 || wd === 1 || wd === 4 || wd === 5) add('medium', rng.range(4, 20)); if (wd !== 3 || rng.chance(0.5)) add('feeder', rng.range(0, 24)); if (rng.chance(0.09)) add('feeder', rng.range(0, 24));
   if (wd === 6) add('bulk', rng.range(0, 24)); if (wd === 3 && rng.chance(0.83)) add('tanker', rng.range(0, 24)); if (wd === 1) add('car', rng.range(5, 15)); if (wd === 4 && rng.chance(0.44)) add('car', rng.range(5, 15)); if (rng.chance(0.58)) add('general', rng.range(0, 24)); if (wd === 6 || (wd === 3 && rng.chance(0.73))) add('cruise', rng.range(4.5, 6.5));
   return out;
 }
+/** Extra ships of a busy season. `k` is the part that comes on top of the usual traffic. */
+export function moreCalls(rng: Rng, day: SimTime, n: () => number, busy: Set<string>, k: number): Call[] { const out: Call[] = [], add = maker(rng, day, n, busy, out); if (rng.chance(k * 0.9)) add('medium', rng.range(0, 24)); if (rng.chance(k * 1.2)) add('feeder', rng.range(0, 24)); if (rng.chance(k * 0.8)) add('general', rng.range(0, 24)); return out; }
 export const span = (c: Call, x = c.x) => { const h = SHIP_TYPES[c.kind].L / 2; return [x - h, x + h] as const; };
 const clash = (a: Call, ax: number, as: number, ae: number, b: Call, bs: number, be: number) => a.berth === b.berth && as < be + TURNROUND && bs < ae + TURNROUND && (() => { const [p, q] = span(a, ax), [r, s] = span(b); return p < s + GAP && r < q + GAP; })();
 export type Fault = 'length' | 'depth' | 'taken' | 'cranes' | 'past' | 'tide' | 'type';

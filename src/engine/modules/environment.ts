@@ -5,7 +5,7 @@ import { PARAMS as P } from '@/seed/params';
 
 export const PRESETS = ['auto', 'clear', 'haze', 'rain', 'fog', 'windy', 'squall', 'storm', 'swell'] as const;
 export type Preset = (typeof PRESETS)[number];
-interface Storm { at: SimTime; half: number; wind: number; rain: number; bias: number; event?: number; told: boolean }
+interface Storm { at: SimTime; half: number; wind: number; rain: number; bias: number; event?: number; /** the order that made it */ from?: number; told: boolean }
 export interface EnvState {
   preset: Preset; storms: Storm[];
   wind: number; noise: number; fast: number; dir: number; dirNoise: number;
@@ -63,8 +63,8 @@ export const environment: Module<EnvState> = {
       t += Math.max(1.2 * 86400, r.exp((14 / P.weather.stormsPer14Days) * 86400));
       storms.push({ at: Math.round(t), half: r.range(2, 6) * 3600, wind: r.range(15, 27), rain: r.range(8, 45), bias: r.normal(0, 0.8), told: false });
     }
-    const s: EnvState = {
-      preset: 'auto', storms, wind: P.weather.calmWind, noise: 0, fast: 0, dir: 215, dirNoise: 0, vis: 14000, rain: 0, hs: P.weather.swell,
+    const run = ctx.scenario, s: EnvState = {
+      preset: 'auto', storms: run?.setup.calm ? storms.filter((x) => x.at > run.from + (run.hours + 60) * 3600) : storms, wind: P.weather.calmWind, noise: 0, fast: 0, dir: 215, dirNoise: 0, vis: 14000, rain: 0, hs: P.weather.swell,
       temp: P.weather.airTemp - 3, cloud: 0.25, fog: 0, tideTrim: 0, lastTide: tideAt(ctx.time - 1), rising: true,
     };
     publish(ctx, s);
@@ -77,7 +77,7 @@ export const environment: Module<EnvState> = {
       s.dirNoise = s.dirNoise * 0.99 + r.normal(0, 1.4);
       const h = localHour(ctx.time);
       const st = storm(s.storms, ctx.time);
-      if (s.preset === 'auto') for (const x of s.storms) if (!x.told && ctx.time > x.at - 2 * x.half) { x.told = true; x.event = ctx.emit('weather.storm', 'SEA', { wind: Math.round(x.wind) }); ctx.set('env.cause', x.event, x.event); }
+      if (s.preset === 'auto') for (const x of s.storms) if (!x.told && ctx.time > x.at - 2 * x.half) { x.told = true; x.event = ctx.emit('weather.storm', 'SEA', { wind: Math.round(x.wind) }, x.from); ctx.set('env.cause', x.event, x.event); }
       let goal: { wind: number; vis: number; rain: number; hs: number; cloud: number };
       if (s.preset === 'auto') {
         // Fog forms on calm, humid mornings and burns off with the sun.
@@ -103,6 +103,11 @@ export const environment: Module<EnvState> = {
     s.lastTide = tide;
   },
   commands: {
+    /** A storm at a chosen time, so that the forecast shows it and the port can prepare. */
+    storm(ctx, s, cmd, event) {
+      const v = cmd.value as { hours?: number; wind?: number; rain?: number; half?: number }, at = Math.round(ctx.time + clamp(Number(v?.hours) || 6, 0.5, 72) * 3600), half = clamp(Number(v?.half) || 3, 0.5, 8) * 3600;
+      s.preset = 'auto'; s.storms = [...s.storms.filter((x) => Math.abs(x.at - at) > 30 * 3600), { at, half, wind: clamp(Number(v?.wind) || 24, 8, 32), rain: clamp(Number(v?.rain ?? 20), 0, 60), bias: 0, told: false }].sort((a, b) => a.at - b.at); const e = event(); s.storms.find((x) => x.at === at)!.from = e; ctx.set('env.cause', e, e);
+    },
     preset(ctx, s, cmd, event) {
       if (!PRESETS.includes(cmd.value as Preset)) return refuse('refuse.unknown', { action: String(cmd.value) });
       s.preset = cmd.value as Preset;

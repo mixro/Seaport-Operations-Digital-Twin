@@ -1,20 +1,20 @@
 import { create } from 'zustand';
 import type { Command, CommandResult, EngineOptions, Json, Reading, SimEvent, Snapshot } from '@/engine/core/types';
 import type { SavedSession } from '@/engine/core/recorder';
-import type { BoxFilter, RunControl, TwinSource } from '@/source/TwinSource';
+import type { BoxFilter, NormalRun, RunControl, TwinSource } from '@/source/TwinSource';
 import { createSimulatedSource } from '@/source/SimulatedSource';
 import { t } from '@/i18n';
 import { usePrefs } from './prefs';
 
-interface TwinStore { snap: Snapshot | null; events: SimEvent[]; toast: { key: string; vars?: Record<string, string | number>; bad: boolean; n: number } | null }
-export const useTwin = create<TwinStore>(() => ({ snap: null, events: [], toast: null }));
+interface TwinStore { snap: Snapshot | null; events: SimEvent[]; /** settings of the present run */ options: EngineOptions | null; toast: { key: string; vars?: Record<string, string | number>; bad: boolean; n: number } | null }
+export const useTwin = create<TwinStore>(() => ({ snap: null, events: [], options: null, toast: null }));
 
 let source: TwinSource | null = null;
 export function connect() {
   if (source) return;
   source = createSimulatedSource();
   source.subscribe((snap) => useTwin.setState((s) => ({
-    snap,
+    snap, options: snap.options ?? s.options,
     events: snap.full ? snap.events : snap.events.length ? [...s.events, ...snap.events].slice(-4000) : s.events,
   })));
 }
@@ -43,6 +43,9 @@ export function simNow(): number {
   const rate = s.achieved > 0 ? Math.min(s.speed, Math.max(1, s.achieved)) : s.speed;
   return s.time + Math.min(0.6, Math.max(0, (performance.timeOrigin + performance.now() - s.wall) / 1000)) * rate;
 }
+export const order = async (k: string): Promise<CommandResult> => { const r = await src().order(k, usePrefs.getState().role); if (r.ok) say('sim.sent', { what: t(`pick.${k}.t`) }); else say(r.reason, r.vars, true); return r; };
+export const debriefNow = () => src().debrief();
+export const normalRun = (o: EngineOptions, on: (n: NormalRun) => void) => src().normal(o, on);
 export const saveRun = () => src().save();
 export const loadRun = (s: SavedSession) => src().load(s);
 

@@ -28,6 +28,7 @@ export function eventText(e: SimEvent, hide = true): string {
   const flatKey = 'event.' + e.type, key = has(flatKey) ? flatKey : 'event.' + e.type.replace('.', '_');
   const vars: Record<string, string | number | undefined> = { ...d, asset: assetName(e.asset) };
   if (d.code) vars.alarm = t(`alarms.${d.code}.name`);
+  if (e.type === 'sim.stage') vars.stage = t(`scn.${d.id}.s.${d.stage}`);
   if (d.fault) vars.fault = t('fault.' + d.fault);
   if (d.by) vars.by = t('role.' + d.by);
   vars.ship = assetName(String(d.ship ?? e.asset)); if (d.reason) vars.reason = t('ship.reason.' + d.reason).toLowerCase();

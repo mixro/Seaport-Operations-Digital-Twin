@@ -21,7 +21,7 @@ export interface LiqParcel { product: Product; total: number; left: number }
 export interface LiquidState {
   job: (ShipJob & { parcels: LiqParcel[]; k: number; step: LiqStep; doneSteps: LiqStep[]; since: SimTime; checks: Partial<Record<(typeof CHECKS)[number], boolean>>; tpm: number }) | null;
   auto: boolean; tanks: Tank[]; to: number; autoTo: boolean; rate: number; want: number; close: number; /** seconds that the valve needs */ valve: number; peak: { bar: number; at: SimTime; T: number; q: number }; bar: number; drift: number; esd: 0 | 1 | 2; esdWhy: string; esdAt: SimTime; esdEvent: number; arms: number; /** 0 parked to 1 on the ship */ spill: number; lel: number; ligh: boolean; hot: boolean; vru: { kg: number; lost: number };
-  lorries: Lorry[]; seq: number; order: SimTime; sum: { start: number; landed: number; pipe: number; trucks: number; nTrucks: number; loss: number }; pipe: number; stuck: number; cause: number | undefined;
+  lorries: Lorry[]; seq: number; order: SimTime; sum: { start: number; landed: number; pipe: number; trucks: number; nTrucks: number; loss: number }; pipe: number; /** m³ that ran over into the bund */ over?: number; stuck: number; cause: number | undefined;
 }
 const VOL = (h: number) => h * L.area; const LVL = (v: number) => v / L.area;
 export const liqStock = (s: LiquidState) => s.tanks.reduce((a, t) => a + t.v, 0);
@@ -67,7 +67,7 @@ function safety(ctx: Ctx, s: LiquidState) {
   const why = ctx.faultEvent('ship.drift', 'JETTY') ?? ctx.causeOf('env.cause'); if (s.arms > 0.9) { if (s.drift > L.move.esd2) esd(ctx, s, 2, 'drift', why); else if (s.drift > L.move.esd1) esd(ctx, s, 1, 'drift', why); }
   const g = ctx.fault('gas.leak', 'JETTY') && !ctx.flag('safe.gasShut') ? 1 : 0; if (ctx.flag('safe.liquid') && !s.esd) esd(ctx, s, 1, 'fire', ctx.causeOf('safe.liquid')); s.lel += ((g ? 55 : 0) - s.lel) * 0.012; if (g && s.lel > 40) esd(ctx, s, 1, 'gas', ctx.faultEvent('gas.leak', 'JETTY'));
   const gauge = ctx.fault('gauge.stuck', 'TK-FILL') > 0; if (gauge && s.stuck < 0) s.stuck = s.to; if (!gauge) s.stuck = -1;
-  if (s.rate > 0) s.tanks.forEach((t, i) => { if (LVL(t.v) >= L.trip) esd(ctx, s, 1, 'level', ctx.faultEvent('gauge.stuck', 'TK-FILL') ?? undefined); void i; });
+  if (s.rate > 0) s.tanks.forEach((t, i) => { if (LVL(t.v) >= L.trip && !ctx.fault('trip.fail', 'TK-FILL')) esd(ctx, s, 1, 'level', ctx.faultEvent('gauge.stuck', 'TK-FILL') ?? undefined); void i; });
   const storm = ctx.num('env.rain') > 18 && ctx.num('env.gust') > 13; s.ligh = storm || ctx.fault('lightning.near', 'JETTY') > 0; if (ctx.fault('valve.shut', 'JETTY') && s.rate > 1) { s.close = Math.min(s.close, 2); esd(ctx, s, 1, 'valve', ctx.faultEvent('valve.shut', 'JETTY')); }
   if (!ctx.flag('pwr.SS-1.essential', true) && s.rate > 1) esd(ctx, s, 1, 'power', ctx.causeOf('pwr.SS-1.essential'));
   if (s.esd && s.auto) { const age = ctx.time - s.esdAt; if (age > 1800 && !holds(ctx, s)) { const two = s.esd === 2, j = s.job; s.esd = 0; s.esdWhy = ''; if (j && [...FLOW, 'lineup'].includes(j.step)) enter(ctx, s, two ? 'arms' : 'lineup'); } }
@@ -100,6 +100,9 @@ function ship(ctx: Ctx, s: LiquidState) {
   const goal = !flow ? 0 : j.step === 'slow' ? L.rate.slow : j.step === 'topping' ? Math.min(L.rate.top, s.want) : s.want; const dq = s.esd ? L.rate.full / Math.max(1, s.close) : 12; s.rate = s.rate < goal ? Math.min(goal, s.rate + 6) : Math.max(goal, s.rate - dq); s.valve = clamp(s.valve + (flow ? 1 / 20 : -1 / Math.max(1, s.close)), 0, 1);
   const m = Math.min(s.rate / 3600, p.left, VOL(L.height) - T.v); if (m > 0) { p.left = p.left - m < 0.0005 ? 0 : p.left - m; const real = p.left === 0 && m > 0 ? m : m; T.temp = (T.temp * T.v + 29.5 * real) / (T.v + real); T.v += real; s.sum.landed += real; if (T.product === 'diesel') s.vru.kg += real * 0.05; }
   if (p.left <= 0.0005 && j.k < j.parcels.length - 1) { s.sum.landed += 0; p.left = 0; j.k++; s.rate = 0; enter(ctx, s, 'lineup'); }
+  if (T.v >= VOL(L.height) - 0.01 && s.rate > 1 && p.left > 0) { // the tank runs over into its bund
+    const o = Math.min(s.rate / 3600, p.left); p.left -= o; s.sum.landed += o; s.sum.loss += o; if (!s.over) ctx.emit('tank.over', `TK-${s.to + 1}`, {}, ctx.faultEvent('trip.fail', 'TK-FILL') ?? ctx.faultEvent('gauge.stuck', 'TK-FILL')); s.over = (s.over ?? 0) + o; if (s.over > 45) esd(ctx, s, 1, 'gas', ctx.faultEvent('trip.fail', 'TK-FILL')); // the gas detectors in the bund
+  }
   s.bar += ((s.rate > 0 ? linePressure(s.rate, PRODUCTS[p.product].rho, LVL(T.v)) : s.arms > 0.9 ? 1.2 : 0) - s.bar) * 0.3;
   const vol = j.parcels.reduce((a, q) => a + q.total - q.left, 0); if (!j.end) j.done = Math.max(j.done, Math.min(j.work * 0.9995, vol * j.tpm));
   const stop: Reason | null = hold ? 'hold' : j.end ? null : away || (j.step === 'leak' && false) ? 'wind' : s.esd || s.ligh || ctx.fault('vru.out', 'VRU') || (j.step === 'slow' && ctx.fault('quality.off', 'JETTY')) ? 'safety' : FLOW.includes(j.step) && !room ? 'store' : j.step === 'checklist' && gust > P.limits.tankerConnect ? 'wind' : null; j.stop = stop; j.cause = stop === 'wind' ? ctx.causeOf('env.cause') : s.esdEvent || ctx.faultEvent('vru.out', 'VRU') || ctx.causeOf('env.cause');

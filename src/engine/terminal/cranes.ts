@@ -46,7 +46,7 @@ export function stopped(ctx: Ctx, s: TerminalState, c: Crane): boolean {
   if (!c.lift && (ctx.flag('stop.' + c.id) || ctx.flag('work.' + c.id))) { quiet(c); c.state = 'service'; return true; }
   if (c.kind === 'sts') { if (ctx.fault('sts.spreader', c.id) || c.state === 'stuck') { if (c.state !== 'stuck' && c.phase >= 4) { c.state = 'stuck'; s.stuck = 0; } if (c.state === 'stuck') { quiet(c); return true; } } }
   if (c.kind === 'sts' && ctx.fault('crane.fail', c.id)) { quiet(c); c.state = 'fault'; return true; } if (c.kind === 'sts' && ctx.flag('quay.railWork')) { quiet(c); c.state = 'safety'; return true; }
-  if (c.lift && c.phase > 0) return false; if (c.kind === 'sts' && c.call && ctx.get('safe.ship') === c.call) { c.state = 'safety'; return true; } if (c.pinned || (c.kind === 'sts' && ctx.flag('plan.cranes'))) { c.state = 'pinned'; return true; } if (c.halt) { c.state = 'stopped'; return true; }
+  if (c.lift && c.phase > 0) return false; if (c.kind === 'sts' && c.call && (ctx.get('safe.ship') === c.call || ctx.get('mar.snap') === c.call)) { c.state = 'safety'; return true; } if (c.pinned || (c.kind === 'sts' && ctx.flag('plan.cranes'))) { c.state = 'pinned'; return true; } if (c.halt) { c.state = 'stopped'; return true; }
   if (ctx.num('env.gust') > PARAMS.limits.craneStop) { c.state = 'wind'; return true; } if (c.state === 'wind' && ctx.num('env.gust') > PARAMS.limits.craneStop - 2) return true; return false;
 }
 const locking = (ctx: Ctx, fine: number) => DRIVE.lock + Math.round(ctx.rng('cranes').range(2, fine));

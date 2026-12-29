@@ -63,7 +63,7 @@ const release = (s: UpkeepState, o: Order) => { const v = s.vans.find((q) => q.o
 function advance(ctx: Ctx, s: UpkeepState, o: Order) {
   const d = partDef(o.key), now = ctx.time, age = now - o.since;
   if (o.step === 'new') {
-    if (now % 60) return; const st = s.stock[d.spare]!; if (st.have < 1 || ctx.fault('spare.missing', d.spare)) { o.wait = 'spare'; return; } if (s.busy[d.trade] + d.men > crews(now)[d.trade]) { o.wait = 'people'; return; } const a = access(ctx, o); if (a) { o.wait = a; return; } if (o.kind === 'planned' && !day(now) && d.trade !== 'elec') { o.wait = 'shift'; return; } const v = marine(o) ? null : s.vans.find((q) => !q.order && hypot(q.x - HOME[0], q.y - HOME[1]) < 30); if (!marine(o) && !v) { o.wait = 'van'; return; }
+    if (now % 60) return; const st = s.stock[d.spare]!; if (st.have < 1 || ctx.fault('spare.missing', d.spare)) { o.wait = 'spare'; return; } if (s.busy[d.trade] + d.men > crews(now)[d.trade] - (ctx.fault('staff.short', 'PORT') > 0.4 ? 2 : 0)) { o.wait = 'people'; return; } const a = access(ctx, o); if (a) { o.wait = a; return; } if (o.kind === 'planned' && !day(now) && d.trade !== 'elec') { o.wait = 'shift'; return; } const v = marine(o) ? null : s.vans.find((q) => !q.order && hypot(q.x - HOME[0], q.y - HOME[1]) < 30); if (!marine(o) && !v) { o.wait = 'van'; return; }
     st.have--; s.busy[d.trade] += d.men; o.crew = v?.id ?? 'boat'; if (v) { v.order = o.id; v.way = streetWay([v.x, v.y], spot(ctx, o.asset)); v.k = 1; } to(ctx, o, 'travel'); return;
   }
   if (o.step === 'travel') { const v = s.vans.find((q) => q.order === o.id); if (v ? v.k >= v.way.length : age > W.travel) to(ctx, o, 'permit'); return; }

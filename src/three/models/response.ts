@@ -4,8 +4,9 @@ import type { DrainsState } from '@/engine/modules/drains';
 import type { SafetyView } from '@/engine/modules/safety';
 import type { Craft, Walker } from '@/engine/modules/security';
 import type { SpillView } from '@/engine/modules/spill';
+import type { YardView } from '@/engine/modules/yard';
 import { BOOMS, CAMS, DOORS, DRAINS, FENCE, LANES, PROTECT, RAIN, type UnitKind } from '@/seed/safety';
-import { QUAY as Q, STS, TANKS, type P2 } from '@/seed/site';
+import { QUAY as Q, STS, TANKS, YARD, type P2 } from '@/seed/site';
 import { Builder } from '../builder';
 import { MAT, shared } from '../materials';
 import { waveHeight } from '../water';
@@ -46,11 +47,12 @@ function still(): Group {
   const R0 = PROTECT[0]; for (let i = 0; i < 2600; i++) { const y = R0.y1 - 2 - r() * r() * (R0.y1 - R0.y0 - 6), x = R0.x0 + 4 + r() * (R0.x1 - R0.x0 - 12) * (1 - 0.35 * r()), h = 4.3 + r() * 1.5, a = r() * 6.28, c = ['#7d8a4a', '#8f9656', '#6d7d42', '#a39a62'][i % 4]!; reed.at(x, y, 0, a); for (let k = 0; k < 7; k++) { const o = (r() - 0.5) * 2.4, p = (r() - 0.5) * 2.4, e = (r() - 0.3) * 1.1, top = h * (0.75 + 0.3 * r()), tip = [o + e, p + e * 0.5, top], mid = top * 0.55; reed.quad([o - 0.09, p, -3], [o + 0.09, p, -3], [o + 0.13 + e * 0.35, p, mid], [o - 0.05 + e * 0.35, p, mid], c).quad([o - 0.05 + e * 0.35, p, mid], [o + 0.13 + e * 0.35, p, mid], tip, tip, k % 3 ? c : '#8a6a3c').quad([o + 0.13 + e * 0.35, p, mid], [o - 0.05 + e * 0.35, p, mid], tip, tip, c).quad([o + 0.09, p, -3], [o - 0.09, p, -3], [o - 0.05 + e * 0.35, p, mid], [o + 0.13 + e * 0.35, p, mid], c); } } reed.at(0, 0);
   for (const [q, m, sh] of [[b, MAT.paint, true], [pave, MAT.ground, false], [reed, MAT.dry, false]] as const) { const x = new Mesh(q.build(), m); x.castShadow = sh; x.receiveShadow = true; g.add(x); } return g;
 }
+const FELL = ['#a8442f', '#2f5f86', '#c98f2b', '#4f7f57', '#7d8589'];
 const LAND: Record<string, [number, number, number, number]> = { 'DR-1': [262, 236, 131, 174], 'DR-2': [524, 236, 131, 174], 'DR-3': [735, 236, 90, 174], 'DR-4': [-315, 240, 245, 178], 'DR-5': [-1080, 270, 340, 205], 'DR-6': [1100, 250, 260, 188] };
 const B = new Box3(), V = new Vector3(), L = new Vector3(), R = new Ray(), UP = new Vector3(0, 1, 0);
 /** Teams, boats, fire, smoke, water, oil, booms and flood water. It draws what the engine says. */
 export class Response {
-  group = new Group(); moved = false; private g = new Glide(); private at = -1; private wall = 0; private step = 1000; private v: { s: SafetyView; o: SpillView; d: DrainsState; c: SecView; g: DredgeView } | null = null; private puffs = new Puffs(); private films = new Films(); private t = 0; private kind = new Map<string, string>(); private m: Record<string, Many>;
+  group = new Group(); moved = false; private g = new Glide(); private at = -1; private wall = 0; private step = 1000; private v: { s: SafetyView; o: SpillView; d: DrainsState; c: SecView; g: DredgeView; y: Pick<YardView, 'fallen'> } | null = null; private puffs = new Puffs(); private films = new Films(); private t = 0; private kind = new Map<string, string>(); private m: Record<string, Many>;
   constructor() {
     const g = this.group; g.name = 'response'; const mk = (n: string, geo: ConstructorParameters<typeof Many>[1], max: number) => new Many(n, geo, max, g);
     this.m = { fire: mk('fire-engines', engine('ladder'), 6), foam: mk('foam-truck', engine('tank'), 2), haz: mk('leak-team', engine('box'), 2), med: mk('ambulances', ambulance(), 3), guard: mk('guard-cars', van(), 3), rescue: mk('rescue-boat', rescue(), 1), patrol: mk('patrol-boat', patrol(), 1), skimmer: mk('skimmers', skimmer(), 2), craft: mk('unknown-boat', small(), 4), dredger: mk('dredger', dredger(), 1), bars: mk('response-bars', cube(), 600), cones: mk('cones', cone(), 160), rings: mk('life-rings', ring(), 2), people: mk('response-people', person(), 40) };
@@ -59,7 +61,7 @@ export class Response {
   reset() { this.at = -1; }
   read(s: Snapshot, wall: number) {
     if (s.time === this.at || !s.views.safety) return; const jump = this.at < 0 || s.time < this.at || s.time - this.at > 130, dt = jump ? 1 : s.time - this.at; this.step = jump ? 1 : Math.min(1500, Math.max(120, wall - this.wall)); this.wall = wall; this.at = s.time;
-    const w = (this.v = { s: s.views.safety as SafetyView, o: s.views.spill as SpillView, d: s.views.drains as DrainsState, c: s.views.security as SecView, g: s.views.dredge as DredgeView }), g = this.g; g.begin(jump); this.kind.clear();
+    const w = (this.v = { s: s.views.safety as SafetyView, o: s.views.spill as SpillView, d: s.views.drains as DrainsState, c: s.views.security as SecView, g: s.views.dredge as DredgeView, y: s.views.yard as YardView }), g = this.g; g.begin(jump); this.kind.clear();
     const put = (id: string, kind: string, x: number, y: number, h: number, more = 0) => { this.kind.set(id, kind); g.set(id, [x, y, Math.PI / 2 - h, more], 60 + dt * 18, [2]); };
     for (const u of w.s.units) put(u.id, u.kind === 'boat' ? 'rescue' : u.kind, u.x, u.y, u.h); for (const u of w.c.teams) put(u.id, u.id.startsWith('PATROL') ? 'patrol' : 'guard', u.x, u.y, u.h);
     for (const b of w.o.boats) put(b.id, 'skimmer', b.x, b.y, b.h, b.load); for (const c of w.c.craft) put(c.id, 'craft', c.x, c.y, c.h); put('DRG-1', 'dredger', w.g.ship.x, w.g.ship.y, w.g.ship.h, w.g.ship.load); g.end();
@@ -84,6 +86,8 @@ export class Response {
     // Rain water: pools on the ground, gates in the quay wall, water that runs out
     for (const d of v.d.list) { const q = DRAINS.find((x) => x.id === d.id)!; if (d.stand > 0.004) { const [x, y, w, h] = LAND[d.id]!; this.films.add('flood', x, y, Q + 0.12 + d.stand * 0.6, w, h, d.stand); } m.bars!.add(q.x, -0.72, RAIN.sill + 1.1 + d.gate * 2.1, 0, '#c9a227', 2.7, 0.12, 2.2); if (d.out > 0.02 && tide < RAIN.sill + 1.6) for (let i = 0; i < 10; i++) { const f = ((t * 1.3 + i / 10) % 1) ** 1, z = RAIN.sill + 0.7 - 5 * f * f; if (z > tide) this.puffs.add(q.x + Math.sin(i * 9) * 0.8, -1 - f * 3.2, z, 0.8 + f, 0.72, 0.78, 0.8, 0.55); } }
     v.c.fence.forEach((on, i) => { if (!on) return; const l = FENCE[i]!.line; for (let k = 0; k <= 8; k++) if (n < max && flash) lamp(n++, [l[0]![0] + ((l[1]![0] - l[0]![0]) * k) / 8, Q + 3.4, -(l[0]![1] + ((l[1]![1] - l[0]![1]) * k) / 8)], '#ff2a1a', 6); });
+    // containers of a fallen stack: they lie beside the block until a crane takes them away
+    if (v.y.fallen) { const b = YARD.block(v.y.fallen.block); for (let i = 0; i < v.y.fallen.left; i++) { const r = (k: number) => (Math.sin((i + 1) * 12.9 + k * 7.7) * 43758.5) % 1; m.bars!.add(b.x + 96 + (i % 5) * 7.2 + r(1) * 1.5, b.y - 2.6 - Math.floor(i / 5) * 2.2 + r(2) * 0.8, Q + 0.1 + Math.floor(i / 5) * 1.5, 0.35 * r(3) + (i % 3 === 0 ? 0.7 : 0), FELL[i % FELL.length], 6.06, 2.44, 2.59, i % 5 === 2 || i > 4 ? 0.28 : 0); } for (let k = 0; k < 8; k++) m.cones!.add(b.x + 88 + k * 7, b.y - 9, Q); }
     DOORS.forEach((d, i) => { const bad = v.c.doors[i] === 'forced'; m.bars!.add(d.at[0] + 1.6, d.at[1] - 0.2, Q + 1.24, 0, bad ? '#ff3a24' : '#2fd06a', 0.12, 0.05, 0.08); if (bad && flash && n < max) lamp(n++, [d.at[0], Q + 3, -(d.at[1] - 0.4)], '#ff2a1a', 7); }); CAMS.forEach((c, i) => { if (n < max) lamp(n++, [c.at[0], Q + 7.3, -c.at[1]], v.c.cams[i] ? '#19ff6a' : '#ff2a1a', 1.2); });
     for (const x of Object.values(m)) x.done(); this.puffs.done(); this.films.done(); return n;
   }

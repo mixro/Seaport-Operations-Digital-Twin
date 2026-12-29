@@ -1,0 +1,26 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const watch = (p: Page) => { const errors: string[] = []; p.on('pageerror', (e) => errors.push(e.message)); return errors; };
+const choose = async (p: Page, name: string) => { await p.goto('/simulation'); await p.locator('#pick li').getByRole('button', { name: new RegExp('^' + name) }).click({ timeout: 20_000 }); await expect(p.locator('#set')).toContainText(name); };
+const start = async (p: Page) => { await p.getByRole('button', { name: 'Start this scenario' }).click(); await expect(p).toHaveURL(/tab=run/, { timeout: 20_000 }); };
+const bar = (p: Page, name: string) => p.getByRole('toolbar', { name: 'Scenario controls' }).getByRole('button', { name, exact: true });
+test('a scenario runs in guided mode, stops at each stage, and gives a debrief', async ({ page }) => {
+  const errors = watch(page); await page.setViewportSize({ width: 1440, height: 900 }); await choose(page, 'The power grid fails'); await expect(page.locator('#pick li')).toHaveCount(58); await bar(page, 'Guided').click(); await start(page); await bar(page, '×300').click();
+  await expect(page.getByText('Stopped at a stage')).toBeVisible({ timeout: 40_000 }); await expect(page.locator('#stages [aria-current=step]')).toContainText('The port has no power'); await page.locator('#orders').getByRole('button', { name: 'Use the battery now' }).click(); await expect(page.locator('#orders')).toContainText('given after 0:30');
+  await bar(page, 'Next stage').click(); await expect(page.locator('#stages')).toContainText('The generators feed the important users'); await expect(page.locator('#figures')).toContainText('Quay crane moves'); await expect(page.locator('#systems')).toContainText('Electrical power');
+  await bar(page, 'End run').click(); await expect(page).toHaveURL(/tab=result/); await expect(page.locator('#sum')).toContainText('1 of 3 answers in time', { timeout: 20_000 }); await expect(page.locator('#what')).toContainText('Whole grid fails'); await expect(page.locator('#answers')).toContainText('in time'); await expect(page.locator('#did')).toContainText('Your first order came');
+  await expect(page.locator('#compare tbody tr').first()).not.toContainText('–', { timeout: 30_000 }); expect(errors).toEqual([]);
+});
+test('going back from the debrief keeps the first try for comparison', async ({ page }) => {
+  const errors = watch(page); await page.setViewportSize({ width: 1280, height: 900 }); await choose(page, 'Fog in the entrance'); await start(page); await bar(page, 'Next stage').click(); await expect(page.locator('#stages [aria-current=step]')).toContainText('Fog alarm', { timeout: 30_000 }); await bar(page, 'Next stage').click(); await expect(page.locator('#stages [aria-current=step]')).toContainText('wait for the fog', { timeout: 30_000 });
+  await bar(page, 'End run').click(); await page.locator('#answers').getByRole('button', { name: 'Go back to this stage' }).first().click(); await expect(page).toHaveURL(/tab=run/, { timeout: 20_000 }); await page.locator('#orders').getByRole('button', { name: 'Close the channel' }).click(); await bar(page, 'Next stage').click(); await expect(page.locator('#results')).toContainText('Try 1', { timeout: 20_000 });
+  await expect(page.locator('header')).toContainText('Closed'); await bar(page, 'Reset').click(); await expect(page.locator('#stages')).toContainText('not yet'); await expect(bar(page, 'Start')).toBeEnabled({ timeout: 20_000 }); expect(errors).toEqual([]);
+});
+test('a surprise stays secret, and other pages lead back to the run', async ({ page }) => {
+  const errors = watch(page); await page.setViewportSize({ width: 390, height: 844 }); await page.goto('/simulation'); await page.getByRole('button', { name: 'Surprise me' }).click({ timeout: 20_000 }); await expect(page.locator('#set')).toContainText('stays secret'); await start(page); await expect(page.locator('#stages')).toContainText('Not known yet'); await page.getByRole('link', { name: 'Drive' }).click(); await page.getByRole('link', { name: /A surprise/ }).click(); await expect(page.locator('#stages')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.getElementById('main')!.scrollWidth <= innerWidth)).toBe(true); expect(errors).toEqual([]);
+});
+test('own settings: another date, more ships and an extra fault', async ({ page }) => {
+  const errors = watch(page); await page.setViewportSize({ width: 1280, height: 900 }); await page.goto('/simulation'); await page.getByRole('button', { name: 'Free run' }).click({ timeout: 20_000 }); await page.locator('#set input[type=date]').fill('2027-03-20'); await page.getByLabel('Start time').selectOption('9'); await page.getByLabel('Ship traffic').selectOption('1.4'); await page.getByRole('button', { name: 'Add a fault' }).click(); await page.locator('#set li select').selectOption('sts.trip|STS-4'); await page.getByLabel('after, minutes').fill('10'); await start(page);
+  await expect(page.locator('header')).toContainText('Sat 20 Mar'); await bar(page, '×100').click(); await expect(page.locator('#events')).toContainText('STS crane 4', { timeout: 30_000 }); expect(errors).toEqual([]);
+});

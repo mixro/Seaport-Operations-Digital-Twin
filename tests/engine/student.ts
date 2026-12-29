@@ -10,7 +10,7 @@ export const D = (e: Engine) => mod<DriveState>(e, 'drive');
 
 export function levers(d: DriveState): number[] {
   const r = d.rig!, f = d.field!, y = loadY(r, HAND[f.kind].pivot), free = f.spots.filter((q) => q.ok).sort((a, b) => Math.abs(a.x - r.x) * 3 + Math.abs(a.y - y) - Math.abs(b.x - r.x) * 3 - Math.abs(b.y - y)), g = f.aim ?? closest(f, r.x, y) ?? free[0]; if (!g) return hold(0, 0, 0, 0);
-  const dy = g.y - y, dx = g.x - r.x, high = r.h > f.top - 1.3, over = Math.abs(dy) < 0.45 && Math.abs(dx) < 0.45;
+  const dy = g.y - y, dx = g.x - r.x, high = r.h > f.top - (f.kind === 'rtg' ? 0.3 : 1.3), over = Math.abs(dy) < 0.45 && Math.abs(dx) < 0.45;
   if (r.down) { if (over && !r.held) return hold(0, 0, 0, KEY.lock); if (over && r.held && (f.aim?.k === 'drop' || (!f.aim && f.spots.length))) return hold(0, 0, 0, KEY.unlock); return hold(0, 100, 0, 0); }
   if (over && r.still) return hold(0, -100, 0, 0);
   if (Math.abs(dy) < 3 && Math.abs(dx) < 2) return hold(0, !over && r.h < g.h + 0.6 ? 100 : 0, 0, 0);

@@ -1,8 +1,12 @@
-import type { Command, CommandResult, Json, Quality, ScheduledItem, SimTime, Upcoming, Value } from './types';
+import type { Command, CommandResult, Json, Quality, ScenarioSetup, ScheduledItem, SimEvent, SimTime, Upcoming, Value } from './types';
 import type { Rng } from './rng';
 
 export interface Ctx {
   readonly time: SimTime;
+  /** How this run was set up, when it is a scenario. */
+  readonly scenario?: ScenarioSetup;
+  /** Events after this id, oldest first. */
+  eventsAfter(id: number): SimEvent[];
   rng(stream: string): Rng;
   /** Shared quantities. Reads give the value from the end of the last step, so module order cannot matter. */
   get(key: string): Value | undefined;

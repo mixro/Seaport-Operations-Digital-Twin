@@ -1,5 +1,6 @@
 import { CATALOGUE } from '@/seed/catalogue';
 import type { EngineOptions } from './core/types';
+import { Engine } from './core/engine';
 import { Session, type SavedSession } from './core/recorder';
 import { environment } from './modules/environment';
 import { books } from './modules/books';
@@ -27,7 +28,10 @@ import { safety } from './modules/safety';
 import { security } from './modules/security';
 import { spill } from './modules/spill';
 import { yard } from './modules/yard';
+import { story } from './modules/story';
 import type { Module } from './core/module';
 
-export const MODULES = [environment, aids, drive, calls, water, yard, bulk, cargo, liquid, roro, cruise, services, drains, spill, dredge, nature, plan, security, safety, climate, lifts, it, upkeep, power, energy, books] as unknown as Module[];
+export const MODULES = [environment, aids, drive, calls, water, yard, bulk, cargo, liquid, roro, cruise, services, drains, spill, dredge, nature, plan, security, safety, climate, lifts, it, upkeep, power, energy, books, story] as unknown as Module[];
+/** An engine without memory, for a run that nobody rewinds. */
+export const createEngine = (options: EngineOptions) => new Engine(CATALOGUE, MODULES, options);
 export const createSession = (options: EngineOptions, saved?: SavedSession) => new Session(CATALOGUE, MODULES, options, saved);

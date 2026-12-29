@@ -345,22 +345,6 @@
   "networkText": "The value travels with its time. If it stops arriving, the screen keeps the last value and marks it as stale.",
   "screenText": "Now: {value}, {quality}, {source}."
  },
- "sim": {
-  "title": "Simulation Center",
-  "run": "Run",
-  "seed": "Seed",
-  "seedHint": "The same seed always gives the same port.",
-  "start": "Start a new run",
-  "rewind": "Rewind and replay",
-  "rewindHint": "Go back, then watch the same story again or decide differently.",
-  "back": "Go back {n}",
-  "keep": "Repeat my later actions",
-  "faults": "Faults",
-  "active": "Active faults",
-  "none": "No active faults.",
-  "more": "Scenarios, comparison and debrief arrive with phase 10.",
-  "at": "since {time}"
- },
  "admin": {
   "title": "Administration",
   "role": "Role",

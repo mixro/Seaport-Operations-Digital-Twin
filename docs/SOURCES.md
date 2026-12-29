@@ -39,6 +39,10 @@
 | Answer to harmful software | Find and isolate the reached systems first, then decide the order of recovery. The later steps and all times are our own simple order | [CISA response checklist](https://cisa.gov/ransomware-response-checklist) | 2026-12-29 |
 | Message markers of the traffic desk | Instruction, advice, warning, information, question, answer, request and intention, each spoken before the message. The desk accepts more than one marker where the phrases allow it | [IMO SMCP, resolution A.918(22), Netherlands regulator](https://puc.overheid.nl/nsi/doc/PUC_1843_14/1) | 2026-12-29 |
 | Speed of a ship at the fenders | New advice prefers measured values of the same port and pilots. Our 0.10 m/s limit is a teaching value | [TU Delft on PIANC WG 211](https://repository.tudelft.nl/record/uuid:5711c272-d704-4495-836a-3640a2d626e2) | 2026-12-29 |
+| Arriving just in time | Mean fuel saving of 14.16 % over the whole voyage, 5.90 % when only the last 24 hours are slowed | [IMO on the GreenVoyage2050 study](https://www.imo.org/en/mediacentre/pages/whatsnew-1718.aspx) | 2026-12-29 |
+| Tsunami waves | The first wave may not be the last or the largest, and the danger may last for hours or days | [US National Weather Service](https://www.weather.gov/safety/tsunami-during) | 2026-12-29 |
+| Fire of a car battery | In one well-known case it lit again and again for more than four hours, with nearly 30,000 gallons (about 110 m³) of water | [Popular Science](https://www.popsci.com/story/technology/electric-vehicle-battery-tesla-fire/) | 2026-12-29 |
+| Broken mooring lines | The whole mooring deck counts as a danger area | [Skuld on snap-back zones](https://www.skuld.com/topics/ship/safety/the-continued-dangers-of-snap-back-zones/) | 2026-12-29 |
 
 Foam rates of 4.1 l/min/m² (fixed) and 6.5 (from trucks) are teaching values after NFPA 11. We could not open the standard to confirm them. Also without a source: fire growth, answer times of the teams, detector delays, size of drains and pits, muddy water from dredging, silt growth, storm damage, sewage plant values, and the height and timing of the tsunami.
 
@@ -49,3 +53,5 @@ The specification lists its own sources in section 12.
 Teaching estimates of phase 8 without a source: heat and size of the cooling plants, lift speeds, times to switch over or start servers, extra time for work by radio and paper, share of wrong boxes, life, price and delivery time of parts, repair times, light levels, diesel use of cranes, trucks and tugs, and the 14 synthetic days of the reports.
 
 Teaching estimates of phase 9 without a source: damping of the swing and wind force on a container, how far from the middle twist locks still fit, all ship forces, tug and thruster response times, safe approach speeds, the 8.2 knot limit inside the breakwaters, and the points and weights inside the scores beyond the order that the specification asks for (safety, accuracy, time).
+
+Teaching estimates of phase 10 without a source: the good times for each answer, the prices of a waiting ship, a damaged container and a safety event, the time until the crew has new mooring lines, how long a ship stays aground, the work after a fallen stack, and the lengths of the planned faults.

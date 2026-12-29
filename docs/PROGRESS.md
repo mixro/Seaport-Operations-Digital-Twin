@@ -15,6 +15,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 | 7. Safety and environment | 2026-12-29 | Ten fire zones with a cause and effect table where an order counts only when the plant answers. Ring main, electric and diesel fire pumps, foam, a water reserve for fire. Fires in a tank, ship, warehouse and vehicle yard, gas, a leak of dangerous goods, a person in the water, a broken crane boom and a collision, with teams that drive on the roads and stand upwind. Oil as particles that drift, evaporate and strand, four booms and two skimmers. Six drain areas with outfall gates, pumps, first-rain tanks, a separator and flooding; a sewage plant. Storm plan, tsunami plan. Security levels and six kinds of events. A dredger that cuts silt, stops for muddy water and moves aside for ships; wear of quays and breakwaters. Air, noise, sea water and birds. All of it in 3D |
 | 8. Services and control | 2026-12-29 | Cooling of four buildings and a cold store with two chillers, where all heat is balanced. 11 lifts and four escalators with real motion, rescue and power failure. 15 IT systems with their dependencies, spare copies in two server rooms, two network switches, clocks and positions. A failed terminal system gives old positions, wrong boxes, slower cranes and gate, and records to correct. An exercise for harmful software with six defence steps. Mast lights that follow the work. Electricity, diesel, cost and CO₂ by user, call and container move, and tractors from diesel to electric. 49 wearing parts, work orders with people, spares, access, weather, permits and safe isolation; a worn rope stops its crane before the limit. Daily records with reports, CSV and print. A new Overview as a control centre with one shared status calculation. Workshop vans, lift cabins, chillers and dimmed lights in 3D |
 | 9. Take the controls | 2026-12-29 | Four hands-on stations inside the running port: quay crane, yard crane, ship berthing and traffic desk. Swinging load with wind, contact and twist-lock interlocks; ship with engine, rudder, bow thruster, tugs, wind and shallow water; calls, passing distance and message markers at the desk. Practice and test, three help levels, score for safety, accuracy and time, results in the reports and in the browser. Keyboard, game controller, mouse and two touch sticks. The automatic operator takes over at any moment. |
+| 10. Simulation Center | 2026-12-29 | 58 scenarios in six groups, each with stages, an explanation and answers; own date, time, tide, traffic, yard filling, weather and extra faults; automatic and guided mode, next stage, end, reset; live view with stages, 3D, key figures, affected systems, time line, events and readings; comparison with a normal run of the same seed in a second worker; rewind, replay and a different decision with the earlier try kept; debrief with cause chain, reaction times and a better response; a surprise scenario; new faults: grounding, hard landing, broken lines, fallen stack, few workers, closed railway, failed overfill switch |
 
 ## Decisions
 
@@ -78,6 +79,15 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - With less than 50 safety points the total score cannot be higher than safety.
 - Results are in the engine state of the run and also in this browser (`src/store/results.ts`).
 
+- A scenario is a list of planned events, stages and good answers (`src/seed/scenarios.ts`). It changes nothing in the port directly: it sends the same faults and commands that a person can send.
+- A stage is reached when an event happens or a reading passes a value, not at a fixed minute. So another seed, date or answer moves the stages, and some may not be reached then.
+- With the settings that the scenario brings, all stages of all 58 scenarios are reached with seed 2027. This is tested. Other seeds and dates are not tested one by one.
+- The normal run has the same seed, date, traffic and yard filling. Only the planned events are missing. Storms that a seed brings by itself are switched off in both.
+- The key figures count from the start of the run. Costs use teaching prices for a waiting ship, a damaged container and a safety event (`PRICE`).
+- "I answer myself" switches off the automatic answers of the systems in that scenario. Safety interlocks in the machines always stay on.
+- A new decision after a rewind deletes the later orders. The figures of the earlier try stay for comparison, up to four tries.
+- When the ordinary blocks are full, a container goes to any block with room. Before, the yard could stop completely.
+
 ## How to add a system
 
 1. Parameters in `src/seed/params.ts`; points, alarms, loops and faults in `src/seed/catalogue.ts`.
@@ -126,4 +136,9 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - A hard landing or a touch costs points, but it does not damage the container, the crane or the ship.
 - The traffic desk asks one thing at a time in text. There is no voice, and masters always follow a clear message.
 - The touch sticks and the game controller were tested in a browser with simulated input, not on a real phone or with a real controller.
+- In a scenario, a person at the Simulation Center chooses from a short list of orders. All other orders are on the pages of each system and count in the debrief as orders, not as good or late answers.
+- The debrief text for a better response is written for each scenario. It does not calculate the best possible answer.
+- A run of several days needs some minutes at the highest speed, and the normal run beside it needs a second processor core.
+- Dredging after a storm takes longer than its scenario. The scenario ends when the first load goes to sea.
+- Fallen containers are drawn as a group beside the block, not at the place of each container.
 - Roles are for practice. A site that runs only in the browser cannot give real security.

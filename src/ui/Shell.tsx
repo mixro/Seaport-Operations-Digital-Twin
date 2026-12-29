@@ -6,6 +6,7 @@ import { portStatus } from '@/store/status';
 import { control, useTwin } from '@/store/twin';
 import { dayName, fmt, hhmm, span, utcTime } from './format';
 import { Icon } from './icons';
+import { RunBar, RunLink } from './sim/RunBar';
 import { NAV, PAGES, pathOf } from './nav';
 import { Priority } from './components/Alarms';
 
@@ -21,7 +22,7 @@ export function Shell() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-panel focus:p-2">{t('app.skip')}</a>
       <Header onMenu={() => setMenu(true)} />
       <nav aria-label={t('bar.menu')} className={`noscroll hidden overflow-y-auto border-r border-line bg-panel lg:row-span-2 lg:block ${small ? 'w-14' : 'w-60'}`}><Menu small={small} /></nav>
-      <SpeedBar />
+      {loc.pathname === '/simulation' ? <RunBar /> : <SpeedBar />}
       <main id="main" ref={main} tabIndex={-1} className="overflow-y-auto overflow-x-hidden p-3 outline-none lg:p-4">{ready ? <Outlet /> : <p className="grid h-full place-items-center text-mute">{t('app.loading')}</p>}</main>
       <PhoneBar onMore={() => setMenu(true)} />
       {menu && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setMenu(false)}><nav aria-label={t('bar.menu')} className="h-full w-72 max-w-[85vw] overflow-y-auto bg-panel" onClick={(e) => e.stopPropagation()}><div className="flex items-center justify-between p-2 pl-4"><b>{t('app.full')}</b><button autoFocus className="btn" aria-label={t('common.close')} onClick={() => setMenu(false)}><Icon name="close" /></button></div><Menu small={false} /></nav></div>}
@@ -72,6 +73,7 @@ export function SpeedBar() {
   useEffect(() => { const bad = running && seeking === null && achieved > 0 && achieved < speed * 0.7; if (!bad) { setSlow(0); return; } const h = setTimeout(() => setSlow(achieved), 2500); return () => clearTimeout(h); }, [running, seeking, achieved, speed]);
   return (
     <div className="noscroll flex min-w-0 items-center gap-1.5 overflow-x-auto border-b border-line bg-panel px-3 py-1.5" role="toolbar" aria-label={t('bar.speed')}>
+      <RunLink />
       <button className={`btn shrink-0 ${running ? '' : 'btn-on'}`} onClick={() => void control({ running: !running })}><Icon name={running ? 'pause' : 'play'} size={16} />{t(running ? 'bar.pause' : 'bar.play')}</button>
       <button className="btn shrink-0" onClick={() => void control({ step: 1 })} aria-label={t('bar.step')} title={t('bar.step')}><Icon name="step" size={16} /></button>
       <span className="mx-1 h-6 w-px shrink-0 bg-line" />

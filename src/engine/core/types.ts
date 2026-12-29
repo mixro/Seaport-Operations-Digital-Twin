@@ -60,7 +60,8 @@ export interface EngineState {
   mod: Record<string, Json>;
 }
 export interface EngineOptions { seed: number; start?: SimTime; scenario?: ScenarioSetup }
-export interface ScenarioSetup { id: string; commands: { after: number; cmd: Command }[] }
+/** What a run starts with. `from` is the end of the warm-up, `hours` the planned length after it. */
+export interface ScenarioSetup { id: string; hours: number; from: SimTime; setup: { /** part of the usual ship traffic */ traffic?: number; /** yard filling in % at the start, when higher than usual */ dens?: number; /** no storms of its own during the run */ calm?: boolean }; /** a person answers, not the automatic systems */ hand?: boolean; faults: string[]; commands: { after: number; cmd: Command }[] }
 
 export interface Snapshot {
   time: SimTime; seed: number; running: boolean; speed: number; achieved: number; seeking: SimTime | null; /** looks for work for a hands-on station */ waiting?: boolean;
@@ -75,5 +76,5 @@ export interface Snapshot {
   views: Record<string, unknown>;
   history: { from: SimTime; to: SimTime };
   /** Containers that got a new place since the last snapshot, and those that left the port. Empty when full is true. */
-  cargo: { put: Box[]; gone: number[] };
+  /** the settings of this run, sent with a full snapshot */ options?: EngineOptions; guided?: boolean; staging?: boolean; replaying?: boolean; cargo: { put: Box[]; gone: number[] };
 }
