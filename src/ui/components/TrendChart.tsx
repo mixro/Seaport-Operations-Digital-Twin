@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { t } from '@/i18n';
 import type { TrendData } from '@/source/TwinSource';
 import { trend, useTwin } from '@/store/twin';
 import { fmt, hhmm, pointDefs, pointName } from '../format';
 
+const unitOf = (id: string) => { const d = pointDefs.get(id); return d?.unit || (d && !d.kind.startsWith('D') ? '' : 'on/off'); };
 export function useTrend(ids: string[], hours: number): TrendData | null {
   const key = ids.join(',');
   const slot = useTwin((s) => (s.snap ? Math.floor(s.snap.time / 60) : 0));
@@ -19,14 +20,14 @@ export function TrendChart({ ids, hours = 6, height = 150, limits }: { ids: stri
   const groups = useMemo(() => {
     const g: { unit: string; size: number; ids: string[] }[] = [];
     // The same unit can still mean very different sizes, such as tide and visibility in metres.
-    for (const id of ids) { const unit = pointDefs.get(id)?.unit || 'on/off', size = Math.max(1, ...(data?.v[id] ?? []).filter((x) => !Number.isNaN(x)).map(Math.abs)); const f = g.find((x) => x.unit === unit && x.size / size < 25 && size / x.size < 25); if (f) f.ids.push(id); else g.push({ unit, size, ids: [id] }); }
+    for (const id of ids) { const unit = unitOf(id), size = Math.max(1, ...(data?.v[id] ?? []).filter((x) => !Number.isNaN(x)).map(Math.abs)); const f = g.find((x) => x.unit === unit && x.size / size < 25 && size / x.size < 25); if (f) f.ids.push(id); else g.push({ unit, size, ids: [id] }); }
     return g;
   }, [ids, data]);
   if (!data || data.t.length < 2) return <p className="py-6 text-center text-sm text-mute">{t('trends.wait')}</p>;
   return <div className="space-y-3">{groups.map((g) => <One key={g.ids[0]} unit={g.unit} ids={g.ids} all={ids} data={data} height={height} limits={limits} />)}</div>;
 }
 function nice(lo: number, hi: number) {
-  if (hi - lo < 1e-6) { lo -= 0.5; hi += 0.5; }
+  if (hi - lo < 1e-6) { if (lo === 0) hi = 1; else { lo -= 0.5; hi += 0.5; } }
   const raw = (hi - lo) / 3, p = Math.pow(10, Math.floor(Math.log10(raw))), s = [1, 2, 2.5, 5, 10].map((m) => m * p).find((x) => x >= raw)!;
   const a = Math.floor(lo / s) * s, out: number[] = [];
   for (let y = a; y < hi + s * 0.999; y += s) out.push(Math.round(y / s) * s);
@@ -34,7 +35,9 @@ function nice(lo: number, hi: number) {
 }
 function One({ unit, ids, all, data, height, limits }: { unit: string; ids: string[]; all: string[]; data: TrendData; height: number; limits?: { y: number; text: string }[] }) {
   const [at, setAt] = useState<number | null>(null);
-  const W = 640, H = height, L = 46, R = 10, T = 10, B = 22;
+  // The drawing is as wide as its box, so the text keeps its size on every screen.
+  const [W, setW] = useState(640), box = useCallback((el: SVGSVGElement | null) => { if (!el) return; const o = new ResizeObserver(([e]) => { const w = Math.round(e!.contentRect.width); if (w > 0) setW(Math.max(280, w)); }); o.observe(el); return () => o.disconnect(); }, []);
+  const H = height, L = 46, R = 10, T = 10, B = 22;
   const vals = ids.flatMap((id) => data.v[id] ?? []).filter((v) => !Number.isNaN(v)).concat(limits?.map((l) => l.y) ?? []);
   if (!vals.length) return null;
   const { ticks, digits } = nice(Math.min(...vals), Math.max(...vals));
@@ -45,10 +48,10 @@ function One({ unit, ids, all, data, height, limits }: { unit: string; ids: stri
   return (
     <figure>
       <figcaption className="mb-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
-        {ids.map((id) => { const n = all.indexOf(id); return <span key={id} className="num"><svg width="20" height="8" className="mr-1 inline" aria-hidden="true"><path d="M0 4h20" stroke={`var(--c${n + 1})`} strokeWidth="2.5" strokeDasharray={DASH[n]} /></svg>{pointName(id)} <b>{Number.isNaN(data.v[id]?.[i] ?? NaN) ? '–' : fmt(data.v[id]![i]!, pointDefs.get(id)?.digits ?? 1)}</b> {unit}</span>; })}
+        {ids.map((id) => { const n = all.indexOf(id); return <span key={id} className="num"><svg width="20" height="8" className="mr-1 inline" aria-hidden="true"><path d="M0 4h20" stroke={`var(--c${n + 1})`} strokeWidth="2.5" strokeDasharray={DASH[n]} /></svg>{pointName(id, all.some((x) => x !== id && pointName(x) === pointName(id)))} <b>{Number.isNaN(data.v[id]?.[i] ?? NaN) ? '–' : fmt(data.v[id]![i]!, pointDefs.get(id)?.digits ?? 1)}</b> {unit}</span>; })}
         <span className="num ml-auto text-mute">{hhmm(data.t[i] ?? t1)}</span>
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={ids.map((x) => pointName(x)).join(', ')}
+      <svg ref={box} viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={ids.map((x) => pointName(x)).join(', ')}
         onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(), x = t0 + ((((e.clientX - r.left) / r.width) * W - L) / (W - L - R)) * (t1 - t0); let b = 0; data.t.forEach((q, k) => { if (Math.abs(q - x) < Math.abs(data.t[b]! - x)) b = k; }); setAt(b); }} onPointerLeave={() => setAt(null)}>
         {ticks.map((y) => <g key={y}><path d={`M${L} ${Y(y)}H${W - R}`} stroke="var(--line)" /><text x={L - 6} y={Y(y) + 4} textAnchor="end" fontSize="12" fill="var(--mute)">{fmt(y, digits)}</text></g>)}
         {labels.map((x, k) => <text key={k} x={X(x)} y={H - 5} textAnchor={k === 0 ? 'start' : k === 4 ? 'end' : 'middle'} fontSize="12" fill="var(--mute)">{hhmm(x)}</text>)}

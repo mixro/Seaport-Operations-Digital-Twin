@@ -76,11 +76,12 @@ export class Engine {
       get: (k) => self.state.bus[k],
       num: (k, d = 0) => { const v = self.state.bus[k]; return typeof v === 'number' ? v : d; },
       flag: (k, d = false) => { const v = self.state.bus[k]; return typeof v === 'boolean' ? v : d; },
-      set: (k, v, cause) => { self.pending.set(k, v); if (cause !== undefined) self.state.causes[k] = cause; },
+      set: (k, v, cause) => { if (self.state.bus[k] !== v || self.pending.has(k)) self.pending.set(k, v); if (cause !== undefined) self.state.causes[k] = cause; },
       point(id, value, quality = 'good', cause) {
         const st = self.state;
+        const old = st.points[id], via = old && self.points.get(id)?.controller;
+        if (via && st.bus['ctl.' + via] === false) return; // its system is down: screens keep the last value, which becomes stale
         if (cause !== undefined) st.causes[id] = cause;
-        const old = st.points[id];
         if (self.faultIndex.size) {
           if (self.faultIndex.has('sensor.lost|' + id)) return; // the last value stays and becomes stale
           if (old && self.faultIndex.has('sensor.stuck|' + id)) { old.at = st.time; return; }
@@ -89,6 +90,7 @@ export class Engine {
         }
         if (old) { old.v = value; old.q = quality; old.at = st.time; } else st.points[id] = { v: value, q: quality, at: st.time };
       },
+      peek: <T,>(id: string) => self.state.mod[id] as unknown as T | undefined,
       reading: (id) => self.state.points[id]?.v,
       emit: (t, a, d, c) => self.emit(t, a, d, c),
       causeOf: (k) => self.state.causes[k],
@@ -101,8 +103,8 @@ export class Engine {
         while (lo < hi) { const mid = (lo + hi) >> 1; if (q[mid]!.at <= it.at) lo = mid + 1; else hi = mid; }
         q.splice(lo, 0, it);
       },
-      fault: (t, a) => self.faultIndex.get(t + '|' + a)?.severity ?? 0,
-      faultEvent: (t, a) => self.faultIndex.get(t + '|' + a)?.event,
+      fault: (t, a) => (self.faultIndex.size ? self.faultIndex.get(t + '|' + a)?.severity ?? 0 : 0),
+      faultEvent: (t, a) => (self.faultIndex.size ? self.faultIndex.get(t + '|' + a)?.event : undefined),
       loop(id, pv, dt, enabled = true) {
         const def = self.loops.get(id)!, st = self.state.loops[id]!;
         if (st.scheduled && def.schedule) {

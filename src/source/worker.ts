@@ -3,13 +3,28 @@ import { createSession } from '@/engine';
 import { PARAMS } from '@/seed/params';
 import type { Session, SavedSession } from '@/engine/core/recorder';
 import type { Snapshot } from '@/engine/core/types';
-import type { Call, Reply, RunControl } from './TwinSource';
+import type { Box, Place, YardState } from '@/engine/modules/yard';
+import type { BoxFilter, Call, Reply, RunControl } from './TwinSource';
 
 const post = (m: Reply) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(m);
 const TICK = 40, BUDGET = 32, SNAP = 200;
 let session: Session, running = true, speed = 1, goal: number | null = null;
 let owed = 0, last = performance.now(), lastSnap = 0, sentEvent = 0, full = true, achieved = 0, doneSteps = 0, meter = performance.now();
 
+const yardOf = () => session.engine.state.mod.yard as unknown as YardState;
+/** The place of each container as the app knows it. The engine writes a new place as a new list, so comparing them is quick. */
+const known = new Map<number, Place>();
+function cargo(all: boolean): Snapshot['cargo'] {
+  const boxes = yardOf().boxes, put: Box[] = [], gone: number[] = []; let n = 0; if (all) known.clear();
+  for (const id in boxes) { const b = boxes[id]!; n++; if (known.get(b.id) !== b.at) { known.set(b.id, b.at); if (!all) put.push(b); } }
+  if (known.size !== n) for (const id of known.keys()) if (!boxes[id]) { known.delete(id); gone.push(id); }
+  return { put, gone };
+}
+function findBoxes(f: BoxFilter): Box[] {
+  const all = yardOf().boxes; if (f.ids) return f.ids.flatMap((i) => all[i] ?? []); const out: Box[] = [], max = f.max ?? 400;
+  for (const id in all) { const b = all[id]!; if (f.block !== undefined ? b.at[0] === 'yard' && b.at[1] === f.block : f.ship !== undefined ? b.at[0] === 'ship' && b.at[1] === f.ship && b.at[2] === f.bay : f.digits !== undefined ? id.includes(f.digits) : f.want === 'held' ? b.cus === 'hold' : f.want === 'noWeight' ? !b.vgm : f.want === 'reefer' ? b.type === 'reefer' && b.at[0] === 'yard' : f.want === 'dg' && b.type === 'dg' && b.at[0] === 'yard') { out.push(b); if (out.length >= max) break; } }
+  return out;
+}
 function begin(s: Session) { session = s; owed = 0; goal = null; full = true; }
 function snap(now = performance.now()) {
   const e = session.engine, st = e.state;
@@ -18,7 +33,7 @@ function snap(now = performance.now()) {
   const s: Snapshot = {
     time: st.time, seed: st.seed, running, speed, achieved, seeking: goal, wall: performance.timeOrigin + now,
     points: st.points, alarms: st.alarms, loops: st.loops, faults: st.faults, events: fresh, full,
-    upcoming: e.upcoming(), views: e.views(), history: { from: session.earliest, to: st.time },
+    upcoming: e.upcoming(), views: e.views(), history: { from: session.earliest, to: st.time }, cargo: cargo(full),
   };
   full = false; lastSnap = now; post({ snap: s });
 }
@@ -51,6 +66,9 @@ function call(m: Call): unknown {
     case 'control': return control(m.args[0]);
     case 'trend': return session.trends.query(...m.args);
     case 'events': return session.engine.events.filter((e) => e.at >= m.args[0] && e.at <= m.args[1]).slice(-5000);
+    case 'boxes': return Object.values(yardOf().boxes);
+    case 'find': return findBoxes(m.args[0]);
+    case 'cells': { const w = yardOf().ships[m.args[0]]; return w ? Int32Array.from(w.cells) : null; }
     case 'start': begin(createSession(m.args[0])); session.engine.runTo(PARAMS.start); running = true; snap(); return;
     case 'save': return session.save();
     case 'load': { const s = m.args[0] as SavedSession; if (s.format !== 'meridian-session' || s.version !== 1) throw new Error('format'); begin(createSession(s.options, s)); running = false; snap(); }

@@ -11,9 +11,14 @@ import Soon from './ui/pages/Soon';
 import { connect } from './store/twin';
 
 const BUILT: Partial<Record<PageId, ComponentType>> = {
-  overview: Overview,
+  overview: Overview, port3d: lazy(() => import('./ui/pages/Port3D')),
   alarms: lazy(() => import('./ui/pages/AlarmsPage')), trends: lazy(() => import('./ui/pages/TrendsPage')), weather: lazy(() => import('./ui/pages/WeatherPage')),
-  water: lazy(() => import('./ui/pages/WaterPage')), simulation: lazy(() => import('./ui/pages/SimulationPage')), admin: lazy(() => import('./ui/pages/AdminPage')),
+  calls: lazy(() => import('./ui/pages/CallsPage')), vts: lazy(() => import('./ui/pages/VtsPage')), pilotage: lazy(() => import('./ui/pages/PilotagePage')), channel: lazy(() => import('./ui/pages/ChannelPage')),
+  cranes: lazy(() => import('./ui/pages/CranesPage')), yard: lazy(() => import('./ui/pages/YardPage')), gate: lazy(() => import('./ui/pages/GatePage')),
+  bulk: lazy(() => import('./ui/pages/BulkPage')), liquid: lazy(() => import('./ui/pages/LiquidPage')), cruise: lazy(() => import('./ui/pages/CruisePage')), services: lazy(() => import('./ui/pages/ServicesPage')),
+  fire: lazy(() => import('./ui/pages/FirePage')), security: lazy(() => import('./ui/pages/SecurityPage')),
+  it: lazy(() => import('./ui/pages/ItPage')), energy: lazy(() => import('./ui/pages/EnergyPage')), assets: lazy(() => import('./ui/pages/AssetsPage')), reports: lazy(() => import('./ui/pages/ReportsPage')),
+  power: lazy(() => import('./ui/pages/PowerPage')), water: lazy(() => import('./ui/pages/WaterPage')), simulation: lazy(() => import('./ui/pages/SimulationPage')), admin: lazy(() => import('./ui/pages/AdminPage')),
 };
 connect();
 const router = createBrowserRouter([{ element: <Shell />, children: [

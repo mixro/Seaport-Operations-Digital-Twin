@@ -10,6 +10,8 @@ export interface Ctx {
   flag(key: string, fallback?: boolean): boolean;
   set(key: string, value: Value, cause?: number): void;
   point(id: string, value: Value, quality?: Quality, cause?: number): void;
+  /** Another module's state, to read only. Each module changes only its own. */
+  peek<T>(module: string): T | undefined;
   reading(id: string): Value | undefined;
   emit(type: string, asset: string, data?: Record<string, Json>, cause?: number): number;
   causeOf(key: string): number | undefined;

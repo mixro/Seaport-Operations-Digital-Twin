@@ -1,7 +1,7 @@
 /** Teaching values. Change them here, not in the engine. docs/SOURCES.md says where each checked value comes from. */
 export const PARAMS = {
   start: Date.UTC(2027, 2, 15, 3, 0, 0) / 1000, // 06:00 local
-  warmUp: 300,
+  warmUp: 3600,
   localOffset: 3 * 3600,
   tide: {
     meanLevel: 1.9, // metres above chart datum

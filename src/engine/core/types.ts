@@ -1,3 +1,4 @@
+import type { Box } from '../terminal/types';
 export type SimTime = number; // whole UTC seconds
 export type Quality = 'good' | 'uncertain' | 'bad' | 'stale';
 export type Source = 'simulated' | 'calculated' | 'manual';
@@ -73,4 +74,6 @@ export interface Snapshot {
   upcoming: Upcoming[];
   views: Record<string, unknown>;
   history: { from: SimTime; to: SimTime };
+  /** Containers that got a new place since the last snapshot, and those that left the port. Empty when full is true. */
+  cargo: { put: Box[]; gone: number[] };
 }

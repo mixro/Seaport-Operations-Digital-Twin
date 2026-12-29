@@ -17,7 +17,7 @@ export function createSimulatedSource(): TwinSource {
   return {
     subscribe(on) { listeners.add(on); if (latest) on({ ...latest, full: true }); return () => listeners.delete(on); },
     command: (c) => ask('command', c), control: (c) => ask('control', c), trend: (a, b, c) => ask('trend', a, b, c),
-    events: (a, b) => ask('events', a, b), start: (o) => ask('start', o), save: () => ask('save'), load: (s) => ask('load', s),
+    events: (a, b) => ask('events', a, b), boxes: () => ask('boxes'), find: (f) => ask('find', f), cells: (c) => ask('cells', c), start: (o) => ask('start', o), save: () => ask('save'), load: (s) => ask('load', s),
     dispose() { worker.terminate(); listeners.clear(); },
   };
 }

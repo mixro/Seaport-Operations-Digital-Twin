@@ -28,5 +28,11 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); 
 }
 @keyframes flow { to { stroke-dashoffset: -24; } }
 .flow { stroke-dasharray: 10 14; animation: flow var(--t, 1s) linear infinite; }
-@media (prefers-reduced-motion: reduce) { *, .flow { animation: none !important; transition: none !important; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 1.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) { *, .flow, .spin { animation: none !important; transition: none !important; } }
 @media (pointer: coarse) { .btn, .field { min-height: 44px; } }
+.radar-sweep { animation: sweep 6s linear infinite; }
+@keyframes sweep { from { transform: rotate(18deg); } to { transform: rotate(-18deg); } }
+@media (prefers-reduced-motion: reduce) { .radar-sweep { animation: none; } }
+@media print { nav, header, .no-print, [role=toolbar], section > div > .btn { display: none !important; } html, body, #root, #root > div, main { display: block !important; height: auto !important; overflow: visible !important; } section { break-inside: avoid; border-color: #999 !important; } :root, .dark { color-scheme: light; } }

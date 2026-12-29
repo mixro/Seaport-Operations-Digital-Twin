@@ -1,29 +1,32 @@
 import { clamp, cos, TAU } from '../core/math';
 import { refuse, type Module } from '../core/module';
 import { PARAMS } from '@/seed/params';
+import { FIRE as F } from '@/seed/safety';
 import { localHour } from './environment';
 
 const W = PARAMS.water;
 /** Drinking water: city main, inlet valve, ground tank, two variable-speed pumps, port network. All volumes in m³. */
-export interface WaterState { volume: number; speed: number; run: [boolean, boolean]; ready: [boolean, boolean]; lead: 0 | 1; valve: number; inTotal: number; outTotal: number; lossTotal: number; start: number; pressure: number; want: number }
+export interface WaterState { volume: number; speed: number; run: [boolean, boolean]; ready: [boolean, boolean]; lead: 0 | 1; valve: number; inTotal: number; outTotal: number; lossTotal: number; fireTotal: number; start: number; pressure: number; want: number }
 
 export const water: Module<WaterState> = {
   id: 'water', period: 1,
-  create: () => { const v = W.tank * 0.8; return { volume: v, speed: 60, run: [true, false], ready: [true, true], lead: 0, valve: 40, inTotal: 0, outTotal: 0, lossTotal: 0, start: v, pressure: W.sp, want: 0 }; },
+  create: () => { const v = W.tank * 0.8; return { volume: v, speed: 60, run: [true, false], ready: [true, true], lead: 0, valve: 40, inTotal: 0, outTotal: 0, lossTotal: 0, fireTotal: 0, start: v, pressure: W.sp, want: 0 }; },
   step(ctx, s, dt) {
     const r = ctx.rng('water');
     const powered = ctx.flag('power.WTR', true);
     for (const i of [0, 1] as const) {
       const id = `WTR-P${i + 1}`;
-      const trip = ctx.fault('pump.trip', id) > 0;
-      if (trip && s.ready[i]) { s.ready[i] = false; s.run[i] = false; const e = ctx.emit('pump.tripped', id, {}, ctx.faultEvent('pump.trip', id)); ctx.point(`${id}.RUN`, false, 'good', e); ctx.point('WTR.PRESS', s.pressure, 'good', e); }
+      const trip = ctx.fault('pump.trip', id) > 0 || ctx.flag('stop.' + id) || ctx.flag('work.' + id);
+      if (trip && s.ready[i]) { s.ready[i] = false; s.run[i] = false; const e = ctx.emit('pump.tripped', id, {}, ctx.faultEvent('pump.trip', id) ?? ctx.causeOf('stop.' + id)); ctx.point(`${id}.RUN`, false, 'good', e); ctx.point('WTR.PRESS', s.pressure, 'good', e); }
       if (!trip && !s.ready[i]) s.ready[i] = true;
     }
     // Duty and standby: the healthy lead pump runs, the second helps when the first is not enough.
+    // The lower part of the tank belongs to the fire pumps, so the drinking water pumps stop above it.
+    const keep = F.reserve;
     const lead = s.ready[s.lead] ? s.lead : ((1 - s.lead) as 0 | 1);
     const other = (1 - lead) as 0 | 1;
-    s.run[lead] = powered && s.ready[lead] && s.volume > 40;
-    s.run[other] = powered && s.ready[other] && s.volume > 40 && (s.run[other] ? s.speed > 45 : s.speed > 97);
+    s.run[lead] = powered && s.ready[lead] && s.volume > keep;
+    s.run[other] = powered && s.ready[other] && s.volume > keep && (s.run[other] ? s.speed > 45 : s.speed > 97);
     const running = +s.run[0] + +s.run[1];
 
     const h = localHour(ctx.time);
@@ -41,13 +44,14 @@ export const water: Module<WaterState> = {
     const main = ctx.fault('supply.lost', 'WTR-IN') ? 0 : 1;
     s.valve = ctx.loop('WTR.LC', (s.volume / W.tank) * 100, dt);
     const inflow = (s.valve / 100) * W.intakeMax * main;
-    const move = running || s.pressure > 0.2 ? 1 : 0;
+    const move = running || (s.pressure > 0.2 && s.volume > 40) ? 1 : 0;
     const out = Math.min(served * move, (s.volume * 3600) / dt), leak = Math.min(lost * move, Math.max(0, (s.volume * 3600) / dt - out));
-    s.volume += ((inflow - out - leak) * dt) / 3600;
+    const fire = Math.min((ctx.num('fire.draw') / 60000) * dt, s.volume); // litres a minute that the fire pumps take
+    s.volume += ((inflow - out - leak) * dt) / 3600 - fire; s.fireTotal += fire;
     s.inTotal += (inflow * dt) / 3600; s.outTotal += (out * dt) / 3600; s.lossTotal += (leak * dt) / 3600;
     const kw = running * W.pumpKw * n * n * n;
     ctx.set('load.WTR', powered ? kw + 12 : 0);
-    ctx.set('water.pressure', s.pressure);
+    ctx.set('water.pressure', s.pressure); ctx.set('water.volume', s.volume);
     if (burst) ctx.point('WTR.OUT', out + leak, 'good', ctx.faultEvent('pipe.burst', 'WTR-NET'));
     ctx.point('WTR.LEVEL', (s.volume / W.tank) * 100, 'good', main ? undefined : ctx.faultEvent('supply.lost', 'WTR-IN')); ctx.point('WTR.PRESS', s.pressure); ctx.point('WTR.IN', inflow); ctx.point('WTR.OUT', out + leak);
     ctx.point('WTR.SPEED', running ? s.speed : 0); ctx.point('WTR.VALVE', s.valve); ctx.point('WTR.KW', kw);
@@ -59,5 +63,5 @@ export const water: Module<WaterState> = {
       s.lead = (cmd.value - 1) as 0 | 1; event();
     },
   },
-  view: (_ctx, s) => ({ volume: s.volume, tank: W.tank, run: s.run, ready: s.ready, lead: s.lead, balance: s.volume - (s.start + s.inTotal - s.outTotal - s.lossTotal), inTotal: s.inTotal, outTotal: s.outTotal, lossTotal: s.lossTotal }),
+  view: (_ctx, s) => ({ volume: s.volume, tank: W.tank, run: s.run, ready: s.ready, lead: s.lead, balance: s.volume - (s.start + s.inTotal - s.outTotal - s.lossTotal - s.fireTotal), inTotal: s.inTotal, outTotal: s.outTotal, lossTotal: s.lossTotal, fireTotal: s.fireTotal, reserve: F.reserve }),
 };

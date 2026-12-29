@@ -32,7 +32,7 @@ export function PointTable({ ids }: { ids: string[] }) {
   return <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-mute"><th className="cell font-medium">{t('common.name')}</th><th className="cell font-medium">{t('common.value')}</th><th className="cell font-medium">{t('common.quality')}</th><th className="cell hidden font-medium sm:table-cell">{t('common.source')}</th><th className="cell hidden font-medium md:table-cell">{t('common.point')}</th></tr></thead><tbody>{ids.map((id) => <Row key={id} id={id} />)}</tbody></table></div>;
 }
 function Row({ id }: { id: string }) {
-  const r = usePoint(id), d = pointDefs.get(id)!; const many = /\d/.test(d.asset);
+  const r = usePoint(id), d = pointDefs.get(id)!; const many = /\d|^SP-/.test(d.asset) || d.system === 'it' || d.system === 'climate';
   return <tr><td className="cell">{pointName(id, many)}</td><td className="cell whitespace-nowrap"><Reading id={id} plain /></td><td className="cell">{r && <QualityMark q={r.q} text />}</td><td className="cell hidden sm:table-cell">{t('source.' + d.source)}</td><td className="cell hidden font-mono text-xs md:table-cell">{id} <span className="text-mute">{d.kind}</span></td></tr>;
 }
 const loops = new Map<string, LoopDef>(CATALOGUE.loops.map((l) => [l.id, l]));
@@ -53,11 +53,11 @@ export function LoopPanel({ id }: { id: string }) {
     {tune && <form className="mt-2 flex flex-wrap items-end gap-2 border-t border-line pt-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); void command(id, 'loop.tune', { kp: Number(f.get('kp')), ti: Number(f.get('ti')) }); }}><label className="text-sm text-mute">{t('common.gain')}<input name="kp" className="field num block w-24" type="number" step="any" defaultValue={l.kp} /></label><label className="text-sm text-mute">{t('common.integral')}<input name="ti" className="field num block w-24" type="number" step="any" defaultValue={l.ti} /></label><button className="btn">{t('common.apply')}</button></form>}
   </div>;
 }
-export function FaultPanel({ system }: { system: string }) {
-  const active = useTwin((s) => s.snap?.faults); const defs = CATALOGUE.faults.filter((f) => f.system === system);
+export function FaultPanel({ system, only }: { system: string; only?: (type: string) => boolean }) {
+  const active = useTwin((s) => s.snap?.faults); const defs = CATALOGUE.faults.filter((f) => f.system === system && (!only || only(f.type)));
   const [sev, setSev] = useState(60);
   return <div className="space-y-2">
     {defs.some((d) => d.severity) && <label className="flex items-center gap-2 text-sm text-mute">{t('common.severity')} <input type="range" min={10} max={100} value={sev} onChange={(e) => setSev(+e.target.value)} className="flex-1 accent-(--accent)" /><span className="num w-10 text-right">{sev}%</span></label>}
-    <ul className="divide-y divide-line">{defs.map((d) => { const on = active?.find((f) => f.type === d.type && f.target === d.target && !f.hidden); return <li key={d.type + d.target} className="flex items-center gap-2 py-1.5"><span className="min-w-0 flex-1">{t('fault.' + d.type)}<span className="block text-sm text-mute">{assetName(d.target)}</span></span>{on ? <button className="btn border-crit text-crit" onClick={() => void command(on.id, 'fault.clear')}><Icon name="check" size={16} />{t('common.clear')}</button> : <button className="btn" onClick={() => void command(d.target, 'fault.inject', { type: d.type, severity: d.severity ? sev / 100 : 1 })}>{t('common.inject')}</button>}</li>; })}</ul>
+    <ul className="grid gap-x-6 grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))]">{defs.map((d) => { const on = active?.find((f) => f.type === d.type && f.target === d.target && !f.hidden); return <li key={d.type + d.target} className="flex items-center gap-2 border-b border-line py-1.5"><span className="min-w-0 flex-1">{t('fault.' + d.type)}<span className="block text-sm text-mute">{assetName(d.target)}</span></span>{on ? <button className="btn border-crit text-crit" onClick={() => void command(on.id, 'fault.clear')}><Icon name="check" size={16} />{t('common.clear')}</button> : <button className="btn" onClick={() => void command(d.target, 'fault.inject', { type: d.type, severity: d.severity ? sev / 100 : 1 })}>{t('common.inject')}</button>}</li>; })}</ul>
   </div>;
 }

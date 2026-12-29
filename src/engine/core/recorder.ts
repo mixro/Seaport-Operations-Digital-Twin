@@ -23,8 +23,8 @@ export class Session {
   private shoot() {
     const e = this.engine;
     this.shots.push({ time: e.state.time, json: JSON.stringify(e.state), events: e.events.length, commands: e.commands.length });
-    // Every 15 min for 6 h, then one for each 3 h. Any moment in between is reached by running forward again.
-    this.shots = this.shots.filter((s, i) => i === 0 || e.state.time - s.time < 6 * 3600 || s.time % 10800 === 0);
+    // Every 15 min for 6 h, one for each 3 h for two days, then one for each 12 h, because each takes 2 to 3 MB. Any moment in between is reached by running forward again.
+    this.shots = this.shots.filter((s, i) => i === 0 || e.state.time - s.time < 6 * 3600 || s.time % (e.state.time - s.time < 172800 ? 10800 : 43200) === 0);
   }
   get earliest() { return this.shots[0]!.time; }
   get replaying() { return this.replay.length > 0; }

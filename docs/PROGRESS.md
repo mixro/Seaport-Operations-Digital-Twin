@@ -7,6 +7,13 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 | Phase | Finished | Notes |
 | --- | --- | --- |
 | 1. Foundation | 2026-12-28 | Engine core in a worker, seeded streams, event log with causes, commands with roles, PI loops, alarms, faults, recorder with rewind and replay, trends, tide and weather, drinking water station as the first full system, app shell for desktop and phone |
+| 2. The port in 3D | 2026-12-28 | Whole site at true scale, seabed, water with tide and waves, sky, day and night, fog, rain, about 10,000 numbered containers from the engine, cranes, tank farm, silos, jetty, buoys with light rhythms, first-person modes, rooms, X-ray, networks, find list, map, saved views and links |
+| 3. One complete port call | 2026-12-28 | Eight ship types and a fictional fleet, routes from sea to every berth, one-way channel, pilots, pilot boats and tugs, squat and keel clearance, tide windows, silt and surveys, mooring lines and fender energy, 14-day berth plan with drag and checks, four times for each step, just-in-time arrival, buoys with batteries, positions and both IALA regions, ships in 3D with follow and bridge cameras; pages for port calls, vessel traffic, pilots and tugs, channel |
+| 4. Container terminal | 2026-12-28 | Every container has one place at every second: ship, crane, vehicle, yard, train or inspection bay. Six quay cranes, 18 yard cranes and two rail cranes with real motion limits, 36 tractors and all trucks on a road network with junctions and queues, loading plans, hatch covers, stability, refrigerated and dangerous goods, truck gate with a park and lanes, four trains a day, level crossing, customs and verified weight. In 3D everything moves from the same state, with open cargo holds and the crane cabin view. Pages for ship and crane work, container yard, gate and rail |
+| 5. Electrical power | 2026-12-28 | Two 33 kV feeders, two 40 MVA transformers, an 11 kV ring with six substations and seven cables, breakers with interlocks, fault indicators, three generators, automatic transfer, load shedding and staged return, UPS, solar field, battery, tap changers, compensation and filter. Crane power comes from the mass and speed of each lift, with power given back. Two shore connections with eight steps and eleven conditions. In 3D the lamps, windows, engine smoke, shore cables, substations and the power layer follow the same state. Page with the live one-line diagram, ring exercise, generators, shore power, crane peaks, energy and emissions |
+| 6. Other terminals and services | 2026-12-28 | Grain ships with hatches, grab unloaders, three belts with interlocks, dust, silos, trucks and trains. General cargo with two mobile harbour cranes, 22 stacks, fork-lifts and trucks. Tankers with eleven transfer steps, checklist, pressure waves, two-stage emergency stop, 12 tanks, pipeline and trucks. Vehicles with a tidal ramp, driver groups, 5,328 parking places and transporters. Cruise passengers counted one by one through gangways, border, security, luggage and buses. Seven ship services with a bunker barge. One ship of each type completes its full work, and everything that comes and goes is balanced for seven days |
+| 7. Safety and environment | 2026-12-29 | Ten fire zones with a cause and effect table where an order counts only when the plant answers. Ring main, electric and diesel fire pumps, foam, a water reserve for fire. Fires in a tank, ship, warehouse and vehicle yard, gas, a leak of dangerous goods, a person in the water, a broken crane boom and a collision, with teams that drive on the roads and stand upwind. Oil as particles that drift, evaporate and strand, four booms and two skimmers. Six drain areas with outfall gates, pumps, first-rain tanks, a separator and flooding; a sewage plant. Storm plan, tsunami plan. Security levels and six kinds of events. A dredger that cuts silt, stops for muddy water and moves aside for ships; wear of quays and breakwaters. Air, noise, sea water and birds. All of it in 3D |
+| 8. Services and control | 2026-12-29 | Cooling of four buildings and a cold store with two chillers, where all heat is balanced. 11 lifts and four escalators with real motion, rescue and power failure. 15 IT systems with their dependencies, spare copies in two server rooms, two network switches, clocks and positions. A failed terminal system gives old positions, wrong boxes, slower cranes and gate, and records to correct. An exercise for harmful software with six defence steps. Mast lights that follow the work. Electricity, diesel, cost and CO₂ by user, call and container move, and tractors from diesel to electric. 49 wearing parts, work orders with people, spares, access, weather, permits and safe isolation; a worn rope stops its crane before the limit. Daily records with reports, CSV and print. A new Overview as a control centre with one shared status calculation. Workshop vans, lift cabins, chillers and dimmed lights in 3D |
 
 ## Decisions
 
@@ -17,6 +24,50 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - TypeScript stays on 6.0 until typescript-eslint supports 7.
 - Seed files are typed TypeScript in `src/seed`, separate from the engine. All shown text is in `src/i18n/en`.
 - Pages whose engine is not built yet say so and show no invented values (`PHASE` in `src/ui/nav.ts`).
+- 3D uses site axes (x east, y north, z up from chart datum); three.js gets X = x, Y = z, Z = -y. `World` (`src/three/world.ts`) reads snapshots and decides nothing about the port.
+- Static things are merged into a few meshes; containers and cranes are instanced. Draw calls are 34 to 72 with a full yard (limit 300).
+- The 3D page reads all containers once (`allBoxes`). After that each snapshot brings only the containers that have a new place (`cargo`). After a rewind or a new run it reads them all again.
+- The place of a container (`Box.at`) is always written as a new list, never changed in place, because the worker finds moved containers by comparing the lists.
+- Traffic: vehicles take a junction only when they can leave it. Vehicles for a yard lane need one of its tickets first, so nobody waits on the main roads. After ten minutes of waiting a vehicle is waved through; this happens 95 to 135 times in a simulated week (`log.waved`).
+- Yard rules that keep it from jamming: a block takes no new containers above 84 % so there is room to dig, a crane gives up a job when it has no free stack in reach and tries again two minutes later, and cranes in one row reserve enough distance for every crane between them.
+- Trucks for which the yard has no place wait in the truck park, and the rest wait outside the port.
+- Yard cranes work in fixed rows and do not change blocks between rows.
+- A run starts one hour before the student sees it, so that cranes and roads are already busy.
+- Full state copies for rewind take 2 to 3 MB each: every 15 minutes for six hours, every 3 hours for two days, then every 12 hours.
+- Waves and light rhythms run in real time and stop when the simulation is paused, because waves at x300 cannot be read.
+- The channel is one-way: the harbour master gives it to one ship at a time (`entry` and `exit` in `calls.ts`). Ships that leave go first.
+- Moving ships are kept apart by hull distance, not by the distance between their middles. The seven-day test checks it.
+- 3D ships glide between the last two snapshots, so they are drawn about a fifth of a second late.
+- At the start of a run ships already lie at the berths and at anchor, and one ship is in the channel when the plan allows it.
+- Power is the last module in a step. It reads what cranes, ships and pumps really do, and publishes one flag for each load group (`pwr.SS-n.short|essential|normal`). Other modules only look at their flag, so equipment without supply cannot work.
+- Two feeders run side by side, never joined: the coupler is open, and interlocks refuse to join two sources or to close the ring.
+- When the grid returns, generators stop before the grid takes over, with a gap shorter than one step. There is no synchronised return to the grid.
+- Shore power plans room on the transformer without counting solar power, because a cloud can take it away. That is why only one large ship is connected when one transformer is out.
+- When the national grid fails, the windows of the city go dark too.
+- Colours in the power layer: yellow for the grid, orange with short dashes for generators, grey dots for no voltage, red for a cable that carried a fault current.
+- Under water the view is clearer than in a real harbour, so that the wall and seabed can be studied.
+
+- Work at the smaller terminals drives the ship: `calls.ts` asks each terminal for the work done (`jobOf` in `src/engine/terminal/job.ts`), and the draught follows the cargo.
+- Belts are rows of cells, one for each second of travel, so grain arrives when it really would. Loss as dust and spillage is a stated part of the balance.
+- Trucks, buses and transporters of these terminals use their own one-way roads (`WAYS`), apart from the container trucks. A bridge carries the eastern roads over the main road.
+- At the start of a run a half-empty grain ship, and in most runs a tanker that has just arrived, lie at their berths, so that every terminal has something to show on the first day.
+- The barge may cross the basin only when no ship moves there, and no ship starts while it crosses. No bunkers are given at the tanker jetty.
+- The port gives very low sulphur fuel oil. LNG, methanol and ammonia are compared in a table, not simulated.
+- In 3D an invisible lid over each open hold keeps the sea from showing inside the ship (`DRY` in `ships.ts`).
+- `SEED=32 node scripts/shots3d.mjs …` takes pictures of another run, for example one with a car carrier at the start.
+
+- Guards and the patrol boat belong to the security module, all other teams to the safety module. One person or vehicle must never be in two states.
+- Incidents come from faults, or from a car battery that gets too hot. They end by the work of the teams, so clearing the fault does not put a fire out.
+- The storm plan starts 24 hours before the wind passes the crane limit. The alarm comes 12 hours before, so that a normal run starts without alarms.
+- The dredger never waits inside the lane that a ship wants. Before this rule the two could wait for each other for ever.
+- While a separator is full, its water stays in the first-rain tanks and the oil meter keeps its reading.
+- The words of the limits (`app.limits`) stand under every page and in the menu, and each alarm carries the word "simulated".
+- A system that is down sends no new values. Its points keep the last value and get the quality "stale", so screens, trends and alarms show the same thing.
+- Office, control and radio networks are separate. Harmful software reaches only the office network, and the app shows defence and recovery only.
+- Three parts start nearly worn, so that a first normal day shows planned repairs. Repairs wait for a free machine, a team, a part, daylight or wind.
+- Electricity is counted by user in the power module, and the parts add up to the load. Nothing is counted twice.
+- Reports start with 14 synthetic days. They are marked in the chart, the table and the CSV file. Days of the run are calculated.
+- The status of each system on the Overview, in the header and in 3D comes from one function (`src/store/status.ts`).
 
 ## How to add a system
 
@@ -29,4 +80,36 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 ## Known limits
 
 - Speed on a real graphics card and a real phone is not tested. The build machine has neither.
+- Silos are closed. A bar on the outside shows how full each one is. The bridge camera has no instruments until phase 9.
+- Far out at sea a container ship shows a usual deck load. Its real cargo appears when it enters the channel.
+- Lashing of containers, twin lifts of 40 ft containers and lifts for oversize cargo are left out. Yard vehicles do not overtake.
+- Quay cranes are drawn almost 22 m wide. Real ones are 26 to 27 m, but then two cranes could not work two bays apart when both handle 20 ft containers.
+- Stability uses a teaching formula with values that are normal for each ship size. It is not a loading computer.
+- The rules that keep dangerous goods apart are simplified. The IMDG Code has many more.
+- At very high speed the 3D view shows vehicles in straight lines between two snapshots, so they cut corners.
+- Ships follow planned routes by autopilot with a simple turning and drift model. A person can steer from phase 9 on. Ship-to-ship and bank effects are left out.
+- Squat uses a rule of thumb for teaching. Real ports use measured data and approved software.
+- Mooring load is one figure for each ship, not one for each line.
+- Silt growth, muddy water and wear of structures are teaching models, not surveys.
+- The network is solved once a second as a balanced load flow. Short dips, fault currents in amperes, relay curves and single phases are described in text, not calculated. Harmonics use one formula for the whole port.
+- Efficiency of crane drives, losses, costs, the size of the solar field and of the battery are teaching values.
+- Yard cranes and tractors: yard cranes are electric. Tractors burn diesel unless the energy page changes a share of them to electric. Their charging time is not simulated.
+- The shore cable meets the ship at the side of the hull. A connection room is not drawn.
+- Drain and product networks show only the route, in grey, until their phase.
+- The warehouse is a building only: no cargo is counted inside it. A piece of general cargo in 3D stands for about 20 tonnes.
+- Water, stores, waste, sewage and crew are counted for each ship, but their trucks are not driven one by one. The bunker barge is.
+- Passengers are counted as groups in the engine. The 3D view draws up to about 200 in each queue, and those on the gangways walk in a loop as long as the engine says that people are on the way.
+- The lifting table of the harbour crane, the pressure wave formula, the limits of the loading arms and the heating of a battery are simplified for teaching. They are not for use at a real terminal.
+- Containers in a flooded block are not moved out. The block closes, sockets switch off, and new containers go elsewhere.
+- Fires use one size between 0 and 1, not a heat or smoke calculation. Gas and smoke move with the wind in one direction.
+- Oil is a cloud of particles with the wind and a simple tide current. It does not mix into the water or sink.
+- The tsunami is a set change of the water level with a warning. It is not a wave calculation.
+- People in teams are counted, not simulated one by one. Injured people have no detail beyond found, saved or lost.
+- Security shows flow, staff, equipment health and the order of steps only. It names no detection limits.
+- Cars vanish through the stern door of the car carrier. Its decks are not drawn.
 - The trend history starts empty after a session file is opened.
+- Rooms have one temperature each. Moisture, fresh air rules and the refrigerant circuit are left out.
+- Technicians are counted by trade, not as single persons. Parts wear by work done only, not by weather or bad handling.
+- Port IT is a model of what depends on what. Messages are counted, not sent one by one.
+- Money has no currency. Prices are teaching values.
+- Roles are for practice. A site that runs only in the browser cannot give real security.

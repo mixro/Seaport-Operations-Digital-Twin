@@ -35,6 +35,7 @@ function Menu({ small }: { small: boolean }) {
     {NAV.map((g) => <div key={g.group}>{small ? <hr className="mx-3 my-1 border-line" /> : <div className="px-4 pt-3 pb-1 text-sm text-mute">{t('group.' + g.group)}</div>}
       {g.pages.map((p) => <NavLink key={p} to={pathOf(p)} end title={small ? t('page.' + p) : undefined} className={({ isActive }) => `mx-2 flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm max-lg:min-h-11 ${isActive ? 'bg-accent-soft font-semibold text-ink' : 'text-ink hover:bg-sunk'}`}><Icon name={p} size={18} />{small ? <span className="sr-only">{t('page.' + p)}</span> : t('page.' + p)}</NavLink>)}</div>)}
     <button className="mx-2 mt-2 hidden min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm text-mute hover:bg-sunk lg:flex" onClick={() => set({ menuSmall: !small })}><Icon name={small ? 'right' : 'left'} size={18} /><span className={small ? 'sr-only' : ''}>{t(small ? 'bar.big' : 'bar.small')}</span></button>
+    {!small && <p className="mx-4 mt-3 text-xs text-mute">{t('app.limits')}</p>}
   </div>;
 }
 function Header({ onMenu }: { onMenu: () => void }) {
@@ -51,6 +52,8 @@ function Header({ onMenu }: { onMenu: () => void }) {
         <span className={item}><b className="text-base">{hhmm(snap.time)}</b><span className="text-bar-mute">{t('bar.local')} · {utcTime(snap.time)} {t('bar.utc')} · {dayName(snap.time)}</span></span>
         <NavLink to="/alarms" className={item + ' rounded bg-white/10 px-2 py-1'} aria-label={t('bar.alarms')}>{st.counts.every((c) => !c) ? <>{t('bar.alarms')} <b>{t('bar.none')}</b></> : st.counts.map((c, i) => c > 0 && <span key={i} className="flex gap-1 [&_*]:!text-[#ffd28f]"><Priority p={i + 1} text={false} /><b>{c}</b></span>)}</NavLink>
         <span className={item}><span className="text-bar-mute">{t('bar.port')}</span>{state(st.port)}</span>
+        <NavLink to="/security" className={item}><span className="text-bar-mute">{t('bar.security')}</span><b className={st.security > 1 ? 'text-[#ffc46b]' : ''}>{st.security > 1 && '▲ '}{st.security}</b></NavLink>
+        <NavLink to="/power" className={item}><span className="text-bar-mute">{t('bar.power')}</span><b className={st.power === 'src.grid' ? '' : 'text-[#ffc46b]'}>{st.power !== 'src.grid' && '▲ '}{t(st.power)}</b></NavLink>
         <span className={item}><span className="text-bar-mute">{t('bar.channel')}</span>{state(st.channel)}</span>
         <span className={item}><span className="text-bar-mute">{t('bar.tide')}</span><b>{fmt(st.tide, 1)} m</b>{view && <span className="text-bar-mute">{t(view.rising ? 'bar.rising' : 'bar.falling')}, {t('bar.hw').toLowerCase()} {hhmm(view.hw.at)}</span>}</span>
         <span className={item}><span className="text-bar-mute">{t('bar.wind')}</span><b>{fmt(st.wind, 0)} m/s</b></span>
