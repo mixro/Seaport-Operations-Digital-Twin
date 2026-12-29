@@ -64,7 +64,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
 }
 const SPEEDS = [1, 2, 5, 10, 20, 50, 100, 300];
 export function SpeedBar() {
-  const running = useTwin((s) => s.snap?.running ?? false), speed = useTwin((s) => s.snap?.speed ?? 1), seeking = useTwin((s) => s.snap?.seeking ?? null), achieved = useTwin((s) => s.snap?.achieved ?? 0);
+  const running = useTwin((s) => s.snap?.running ?? false), speed = useTwin((s) => s.snap?.speed ?? 1), seeking = useTwin((s) => s.snap?.seeking ?? null), achieved = useTwin((s) => s.snap?.achieved ?? 0), waiting = useTwin((s) => !!s.snap?.waiting);
   const up = useTwin((s) => s.snap?.upcoming); const time = useTwin((s) => s.snap?.time ?? 0);
   const kinds = [...new Map((up ?? []).map((u) => [u.kind, u])).values()].filter((u) => u.at > time);
   // Only a real shortfall is shown, not the first second after a speed change.
@@ -77,7 +77,7 @@ export function SpeedBar() {
       <span className="mx-1 h-6 w-px shrink-0 bg-line" />
       {SPEEDS.map((s) => <button key={s} aria-pressed={speed === s} className={`btn num min-w-11 shrink-0 px-2 ${speed === s ? 'btn-on' : ''}`} onClick={() => void control({ speed: s, running: true })}>×{s}</button>)}
       <span className="mx-1 h-6 w-px shrink-0 bg-line" />
-      {seeking !== null ? <span className="num text-sm whitespace-nowrap text-mute" role="status">{t('bar.skipping', { time: hhmm(seeking) })}</span>
+      {seeking !== null ? <span className="num text-sm whitespace-nowrap text-mute" role="status">{waiting ? t('drv.seeking') : t('bar.skipping', { time: hhmm(seeking) })}</span>
         : <label className="flex shrink-0 items-center gap-1.5 text-sm whitespace-nowrap text-mute">{t('bar.skip')}<select className="field max-w-60" value="" onChange={(e) => { const at = Number(e.target.value); if (at) void control({ skipTo: { at } }); }}><option value="">…</option>{kinds.map((u) => <option key={u.kind} value={u.at}>{t('skip.' + u.kind)}{u.kind.endsWith('Water') ? '' : ` ${u.label}`}, {span(u.at - time)}</option>)}{[1, 6, 24].map((h) => <option key={h} value={time + h * 3600}>+{h} h</option>)}</select></label>}
       {slow > 0 && <span className="num text-sm whitespace-nowrap text-warn">{t('bar.slow', { n: fmt(slow) })}</span>}
     </div>

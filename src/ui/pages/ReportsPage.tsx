@@ -5,9 +5,11 @@ import { assetName, has, t } from '@/i18n';
 import { CATALOGUE } from '@/seed/catalogue';
 import { PARAMS } from '@/seed/params';
 import { REPORTS, type Col, type ReportId } from '@/seed/reports';
+import { useResults } from '@/store/results';
 import { eventsBetween, useTwin, useView } from '@/store/twin';
 import { Grid, Page, Section, Seg } from '../components/basic';
 import { Why } from '../components/Alarms';
+import { ResultTable } from '../drive/parts';
 import { download } from '../download';
 import { dayName, eventText, fmt, span, when } from '../format';
 
@@ -22,7 +24,11 @@ export default function ReportsPage() {
     <label className="text-sm text-mute">{t('rep.choose')}<select className="field block min-w-56" value={kind} onChange={(e) => setKind(e.target.value as Kind)}>{KINDS.map((k) => <option key={k} value={k}>{t('rep.kind.' + k)}</option>)}</select></label>
     <label className="text-sm text-mute">{t('rep.from')}<input type="date" className="field num block" value={from} min={iso(all[0]!.at)} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label><label className="text-sm text-mute">{t('rep.to')}<input type="date" className="field num block" value={to} min={from} max={iso(last)} onChange={(e) => e.target.value && setTo(e.target.value)} /></label>
     <span className="flex gap-1.5">{[1, 7, 14].map((n) => <button key={n} className="btn" onClick={() => { setFrom(iso(last - (n - 1) * 86400)); setTo(iso(last)); }}>{t(n === 1 ? 'nrg.today' : 'rep.last', { n })}</button>)}</span><button className="btn" onClick={() => print()}>{t('rep.print')}</button></div>
-    <Grid>{table ? <Table kind={kind as ReportId} days={days} /> : null}{kind === 'safety' && <Events from={at(from)} to={at(to) + 86400} kind="incidents" />}{kind === 'alarms' && <Events from={at(from)} to={at(to) + 86400} kind="alarms" />}{kind === 'log' && <Events from={at(from)} to={at(to) + 86400} kind="log" />}{kind === 'exercises' && <Section id="ex" title={t('rep.kind.exercises')} span={12}><p>{t('rep.noEx')}</p></Section>}</Grid></Page>;
+    <Grid>{table ? <Table kind={kind as ReportId} days={days} /> : null}{kind === 'safety' && <Events from={at(from)} to={at(to) + 86400} kind="incidents" />}{kind === 'alarms' && <Events from={at(from)} to={at(to) + 86400} kind="alarms" />}{kind === 'log' && <Events from={at(from)} to={at(to) + 86400} kind="log" />}{kind === 'exercises' && <Exercises />}</Grid></Page>;
+}
+function Exercises() {
+  const all = useResults((s) => s.list), clear = useResults((s) => s.clear);
+  return <Section id="ex" title={t('rep.kind.exercises')} span={12} hint={all.length ? t('drv.kept') : undefined} tools={all.length ? <span className="no-print flex gap-1.5"><button className="btn" onClick={clear}>{t('drv.clear')}</button><button className="btn" onClick={() => csv('exercises', [['time (UTC)', 'station', 'asset', 'mode', 'help', 'seconds', 'safety', 'accuracy', 'time_points', 'total'], ...all.map((r) => [new Date(r.at * 1000).toISOString(), r.station, r.asset, r.mode, r.help, r.sec, r.safety, r.accuracy, r.time, r.total])])}>{t('rep.csv')}</button></span> : undefined}>{all.length ? <ResultTable list={all} /> : <p>{t('rep.noEx')}</p>}</Section>;
 }
 const unit = (c: Col) => (c.unit ? `, ${c.unit}` : ''), show = (c: Col, v: number | undefined) => (v === undefined ? '–' : fmt(v, c.digits));
 const total = (c: Col, days: Day[]) => { const l = days.map((d) => d.v[c.id]).filter((x): x is number => x !== undefined); return !l.length ? undefined : c.how === 'sum' ? l.reduce((a, x) => a + x, 0) : c.how === 'max' ? Math.max(...l) : l.reduce((a, x) => a + x, 0) / l.length; };

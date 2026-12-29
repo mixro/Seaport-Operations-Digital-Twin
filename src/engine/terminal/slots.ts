@@ -73,3 +73,8 @@ export const yardAt = (k: number, bay: number, row: number, tier: number, size: 
 export const trainAt = (x: number, track: number, wagon: number, slot: number, size: number) => ({ x: x - TFRONT + wagonX(wagon) + slotX(slot, size), y: RMG.track(track), z: QUAY + DRIVE.land });
 const TFRONT = wagonX(0) + 10;
 export const isRail = (strip: number) => strip === RAIL_STRIP;
+
+/** Stacks near a yard crane where a person may put this container. */
+export function freeStacks(s: TerminalState, b: Box, k: number, from: number, to: number): [number, number, number][] {
+  const g = grid(s), out: [number, number, number][] = []; for (let p = Math.max(0, from); p <= Math.min(PAIRS - 1, to); p++) for (let r = 0; r < W; r++) { const f = F(k, p, r), mode = g.mode[f]!; if (mode && mode !== b.size) continue; for (const h of b.size === 40 ? [0] : [0, 1]) { let t = 0; while (t < T && g.ids[(f * T + t) * 2 + h]) t++; if (t + g.rsv[f * 2 + h]! < T) out.push([k, p * 2 + h, r]); } } return out;
+}

@@ -18,6 +18,7 @@ import { cruise } from './modules/cruise';
 import { liquid } from './modules/liquid';
 import { roro } from './modules/roro';
 import { services } from './modules/services';
+import { drive } from './modules/drive';
 import { drains } from './modules/drains';
 import { dredge } from './modules/dredge';
 import { nature } from './modules/nature';
@@ -28,5 +29,5 @@ import { spill } from './modules/spill';
 import { yard } from './modules/yard';
 import type { Module } from './core/module';
 
-export const MODULES = [environment, aids, calls, water, yard, bulk, cargo, liquid, roro, cruise, services, drains, spill, dredge, nature, plan, security, safety, climate, lifts, it, upkeep, power, energy, books] as unknown as Module[];
+export const MODULES = [environment, aids, drive, calls, water, yard, bulk, cargo, liquid, roro, cruise, services, drains, spill, dredge, nature, plan, security, safety, climate, lifts, it, upkeep, power, energy, books] as unknown as Module[];
 export const createSession = (options: EngineOptions, saved?: SavedSession) => new Session(CATALOGUE, MODULES, options, saved);

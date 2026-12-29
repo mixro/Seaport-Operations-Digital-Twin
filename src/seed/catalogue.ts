@@ -174,10 +174,10 @@ FAULTS.push(...powerFaults.flatMap(([type, l]) => l.map((target) => ({ type, tar
 const see = ['alarm.comment'], NEW = ['bulk.*', 'cargo.*', 'liquid.*', 'roro.*', 'cruise.*', 'services.*'], P7 = ['safety.*', 'spill.*', 'drains.*', 'security.*', 'dredge.*', 'plan.*'], P8 = ['climate.*', 'lifts.*', 'it.*', 'energy.*', 'upkeep.*'];
 export const ROLES: Record<Role, string[]> = {
   administrator: ['*'],
-  duty: ['alarm.*', 'loop.*', 'weather.*', 'fault.*', 'water.*', 'calls.*', 'yard.*', 'power.*', ...NEW, ...P7, ...P8],
-  vts: ['alarm.*', 'calls.*', 'yard.track', 'dredge.*', 'spill.boom', 'spill.skim', 'plan.wave', 'safety.ring'],
-  planner: ['alarm.ack', 'calls.move', 'calls.unpin', 'calls.jit', 'calls.hold', 'calls.work', 'yard.order', 'yard.move', 'yard.lanes', 'yard.quota', 'yard.hours', 'yard.train', 'yard.weigh', 'yard.release', 'yard.track', 'cargo.*', 'roro.*', 'cruise.*', 'services.*', 'bulk.dest', 'bulk.from', 'liquid.tank', ...see],
-  engineer: ['alarm.*', 'loop.*', 'water.*', 'fault.*', 'power.*', 'yard.crane', 'yard.recover', 'yard.track', 'bulk.*', 'cargo.*', 'liquid.*', 'drains.*', 'dredge.*', 'safety.pump', ...P8],
+  duty: ['drive.*', 'alarm.*', 'loop.*', 'weather.*', 'fault.*', 'water.*', 'calls.*', 'yard.*', 'power.*', ...NEW, ...P7, ...P8],
+  vts: ['drive.*', 'alarm.*', 'calls.*', 'yard.track', 'dredge.*', 'spill.boom', 'spill.skim', 'plan.wave', 'safety.ring'],
+  planner: ['drive.*', 'alarm.ack', 'calls.move', 'calls.unpin', 'calls.jit', 'calls.hold', 'calls.work', 'yard.order', 'yard.move', 'yard.lanes', 'yard.quota', 'yard.hours', 'yard.train', 'yard.weigh', 'yard.release', 'yard.track', 'cargo.*', 'roro.*', 'cruise.*', 'services.*', 'bulk.dest', 'bulk.from', 'liquid.tank', ...see],
+  engineer: ['drive.*', 'alarm.*', 'loop.*', 'water.*', 'fault.*', 'power.*', 'yard.crane', 'yard.recover', 'yard.track', 'bulk.*', 'cargo.*', 'liquid.*', 'drains.*', 'dredge.*', 'safety.pump', ...P8],
   safety: ['alarm.*', 'fault.*', 'power.*', 'yard.crane', 'yard.recover', 'yard.leak', 'yard.track', 'bulk.cord', 'bulk.hatches', 'liquid.stop', 'liquid.hot', 'roro.isolate', 'cruise.apart', 'services.stop', 'upkeep.permit', 'upkeep.check', 'lifts.rescue', ...P7],
   student: ['*'],
   viewer: [],

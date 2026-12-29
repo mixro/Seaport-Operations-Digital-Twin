@@ -63,7 +63,7 @@ export interface EngineOptions { seed: number; start?: SimTime; scenario?: Scena
 export interface ScenarioSetup { id: string; commands: { after: number; cmd: Command }[] }
 
 export interface Snapshot {
-  time: SimTime; seed: number; running: boolean; speed: number; achieved: number; seeking: SimTime | null;
+  time: SimTime; seed: number; running: boolean; speed: number; achieved: number; seeking: SimTime | null; /** looks for work for a hands-on station */ waiting?: boolean;
   wall: number;
   points: Record<string, Reading>;
   alarms: Record<string, AlarmState>;

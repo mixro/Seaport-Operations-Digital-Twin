@@ -27,6 +27,8 @@ export async function command(target: string, action: string, value?: Json, extr
   if (!r.ok) say(r.reason, r.blockedBy?.length ? { ...r.vars, missing: r.blockedBy.map((k) => t(k)).join(', ') } : r.vars, true);
   return r;
 }
+/** Lever positions: sent often, and a refusal is not worth a message. */
+export const quiet = (target: string, action: string, value: Json) => src().command({ by: usePrefs.getState().role, target, action, value });
 export const control = (c: RunControl) => src().control(c);
 export const trend = (ids: string[], from: number, to: number) => src().trend(ids, from, to);
 export const eventsBetween = (from: number, to: number) => src().events(from, to);

@@ -4,7 +4,7 @@ import { CameraControls } from '@react-three/drei';
 import { ACESFilmicToneMapping, Ray as RAY, Vector3, type PerspectiveCamera } from 'three';
 import { ASSETS } from '@/seed/assets';
 import { STS, VIEWPOINTS } from '@/seed/site';
-import { camNow, useScene, type Cam, type Quality3 } from '@/store/scene';
+import { camNow, sceneNow, useScene, type Cam, type Quality3 } from '@/store/scene';
 import { allBoxes, command, shipCells, simNow, useTwin } from '@/store/twin';
 import { World } from '@/three/world';
 import { DIM } from '@/three/models/ships';
@@ -26,11 +26,11 @@ function Port({ quality, start }: { quality: Quality3; start: Cam }) {
   const mode = useScene((s) => s.mode), place = useScene((s) => s.place), go = useScene((s) => s.goto), layers = useScene((s) => s.layers), opened = useScene((s) => s.opened), selected = useScene((s) => s.selected);
   const orbit = mode === 'orbit' || mode === 'follow', near = useRef('');
   useEffect(() => {
-    const w = new World(quality); ref.current = world = w; w.attach(scene); let live = true; gl.info.autoReset = true;
+    const w = new World(quality); ref.current = world = sceneNow.world = w; w.attach(scene); let live = true; gl.info.autoReset = true;
     let turn = 0, loaded = false; const all = () => { const n = ++turn; loaded = false; void allBoxes().then((b) => { if (live && n === turn) { w.load(b); loaded = true; useScene.getState().set({ ready: true }); } }); }; all();
     w.work.want = (call) => { const n = turn; void shipCells(call).then((c) => { if (live && n === turn && c) w.work.plan(call, c); }); };
     const stop = useTwin.subscribe((st, old) => { if (!st.snap || st.snap === old.snap) return; if (st.snap.full) all(); else if (loaded) w.change(st.snap.cargo); });
-    return () => { live = false; stop(); w.dispose(); ref.current = null; if (world === w) world = null; scene.fog = null; useScene.getState().set({ ready: false }); };
+    return () => { live = false; stop(); w.dispose(); ref.current = null; if (world === w) world = sceneNow.world = null; scene.fog = null; useScene.getState().set({ ready: false }); };
   }, [quality, scene, gl]);
   useEffect(() => { for (const [k, v] of Object.entries(layers)) ref.current?.layer(k as keyof typeof layers, v); }, [layers, quality]);
   useEffect(() => { for (const [k, v] of Object.entries(opened)) ref.current?.open(k, v); }, [opened, quality]);
@@ -69,6 +69,7 @@ function Port({ quality, start }: { quality: Quality3; start: Cam }) {
     } else near.current = '';
     if (orbit) { const c = controls.current; if (c) { if (pad.x || pad.y) { const v = Math.max(20, c.distance) * dt * 0.7; void c.truck(pad.x * v, 0, false); void c.forward(pad.y * v, false); } c.getTarget(focus); } }
     else { let l = look.current; if (mode === 'bridge') { const b = onBridge(w, place, l); if (!b) { if (w.fleet.view) useScene.getState().set({ mode: 'orbit' }); return; } l = b; } else if (mode === 'cabin') l = onCrane(w, place, l); else moveLook(l, mode, place, Math.min(dt, 0.1), w); const f = from.current; if (f && f.k < 1) { f.k = Math.min(1, f.k + dt / 1.1); const e = f.k * f.k * (3 - 2 * f.k); const dy = Math.atan2(Math.sin(l.yaw - f.p.yaw), Math.cos(l.yaw - f.p.yaw)); aim(camera, { x: f.p.x + (l.x - f.p.x) * e, y: f.p.y + (l.y - f.p.y) * e, z: f.p.z + (l.z - f.p.z) * e, yaw: f.p.yaw + dy * e, pitch: f.p.pitch + (l.pitch - f.p.pitch) * e }); } else aim(camera, l); focus.set(l.x - Math.sin(l.yaw) * 25, l.z, -(l.y + Math.cos(l.yaw) * 25)); }
+    gl.toneMappingExposure = mode === 'cabin' ? 1.05 + 2.6 * (1 - w.day) : 1.05; const wide = mode === 'cabin' && camera.fov === 50; if (wide) { camera.fov = 62; camera.updateProjectionMatrix(); } // the driver sees by the floodlights of the crane
     w.update(dt, simNow(), s, camera, focus, gl, size.height * gl.getPixelRatio());
     camNow.cam = [camera.position.x, -camera.position.z, camera.position.y, focus.x, -focus.z, focus.y]; camNow.heading = Math.atan2(focus.x - camera.position.x, -(focus.z - camera.position.z)); for (const f of camNow.listeners) f();
     const q = slow.current; if (q.wait > 0) q.wait -= dt; else if (document.visibilityState === 'visible') { q.t += dt; q.n++; if (q.t > 4) { const fps = q.n / q.t; q.t = q.n = 0; const a = useScene.getState().auto; if (fps < 24 && a !== 'low') useScene.getState().set({ auto: a === 'high' ? 'medium' : 'low' }); } }

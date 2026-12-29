@@ -12,7 +12,7 @@ export interface Mooring { lines: number; load: number; /** highest line load, p
 export interface Call {
   id: string; ship: string; kind: ShipKind; berth: string; /** centre of the ship along the quay */ x: number; status: Status; due: SimTime; /** first schedule */ eta: SimTime; start: SimTime; dur: number; pin: boolean;
   work: number; done: number; cranes: number; tin: number; tout: number; T: number; times: Times; wait: Reason | null; waited: Partial<Record<Reason, number>>; hold: boolean; jit: boolean; saved: number; extra: number; anchor: number; prio: number;
-  body: Body | null; legs: Leg[]; leg: number; granted: boolean; pilot: boolean; tugs: string[]; dead: boolean; slow: boolean; moor: Mooring | null; event: number; ready: SimTime; hours: { anchor: number; berth: number }; fuel: number;
+  body: Body | null; legs: Leg[]; leg: number; granted: boolean; pilot: boolean; tugs: string[]; dead: boolean; slow: boolean; moor: Mooring | null; event: number; ready: SimTime; /** a person steers this ship */ hand?: boolean; hours: { anchor: number; berth: number }; fuel: number;
 }
 export type Job = { kind: 'home' } | { kind: 'ship'; call: string; slot: number } | { kind: 'board' | 'fetch'; call: string; since: number } | { kind: 'fire'; x: number; y: number };
 export interface Boat { id: string; type: 'tug' | 'pilot'; home: [number, number]; body: Body; job: Job; push: number; out: boolean }

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { World } from '@/three/world';
 
 /** Settings of the 3D view. Nothing here changes the port itself. */
 export type Mode = 'orbit' | 'follow' | 'tower' | 'bridge' | 'cabin' | 'walk' | 'inside' | 'under';
@@ -22,3 +23,5 @@ interface ScenePrefs { quality: QualityChoice; views: SavedView[]; map: boolean;
 export const useScenePrefs = create<ScenePrefs>()(persist((set) => ({ quality: 'auto', views: [], map: true, set: (p) => set(p) }), { name: 'meridian-3d' }));
 /** The camera now, in site axes. Written every frame, so it is not React state. */
 export const camNow: { cam: Cam; heading: number; listeners: Set<() => void> } = { cam: [0, 0, 0, 0, 0, 0], heading: 0, listeners: new Set() };
+/** The 3D world while it is on the screen, for the hands-on stations. */
+export const sceneNow: { world: World | null } = { world: null };

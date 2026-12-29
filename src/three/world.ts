@@ -57,6 +57,8 @@ export class World {
   /** Lights the room the camera is in, or the one whose roof is open. */
   room(id: string | null) { const b = BUILDINGS.find((x) => x.id === id); if (!b) { shared.uRoomA.value.set(1, 1, 1); shared.uRoomB.value.set(0, 0, 0); return; } const z = b.style === 'tower' ? QUAY + b.h - 8.6 : QUAY - 0.1; shared.uRoomA.value.set(b.x - b.w / 2 - 0.1, z, -b.y - b.d / 2 - 0.1); shared.uRoomB.value.set(b.x + b.w / 2 + 0.1, QUAY + b.h + 3, -b.y + b.d / 2 + 0.1); }
   /** Box around the selected thing. */
+  /** a hands-on station has shown its target */ framed = false;
+  /** 1 by day, 0 at night */ day = 1;
   mark(at: [number, number, number] | null, size: [number, number, number] = [1, 1, 1]) { this.chosen = null; this.frame.rotation.set(0, 0, 0); this.frame.visible = !!at; if (at) { this.frame.position.set(at[0], at[2] + size[2] / 2, -at[1]); this.frame.scale.set(size[0] + 1, size[2] + 1, size[1] + 1); } }
   update(dt: number, simTime: number, s: Snapshot, camera: PerspectiveCamera, focus: Vector3, gl: WebGLRenderer, height: number) {
     if (s.running) this.t += Math.min(dt, 0.1); this.f++;
@@ -64,7 +66,7 @@ export class World {
     this.wind = mix(this.wind, num(s, 'ENV.WIND', 5), k); this.vis = mix(this.vis, num(s, 'ENV.VIS', 14000), k); this.rainV = mix(this.rainV, num(s, 'ENV.RAIN', 0), k); this.hs = mix(this.hs, num(s, 'ENV.HS', 0.8), k); this.cloud = mix(this.cloud, (s.views.weather as { cloud: number }).cloud, k);
     const tide = num(s, 'ENV.TIDE', 1.9), from = ((num(s, 'ENV.WDIR', 215) + 180) * Math.PI) / 180, wx = Math.sin(from), wz = -Math.cos(from);
     const h = (((simTime + PARAMS.localOffset) % 86400) + 86400) % 86400 / 3600, ha = ((h - 12) * Math.PI) / 12, up = Math.cos(ha) * 0.93, sx = -Math.sin(ha), sz = Math.cos(ha) * 0.37;
-    const u = shared, day = sm(-0.06, 0.32, up), night = 1 - sm(-0.1, 0.12, up), dusk = Math.max(0, 1 - Math.abs(up - 0.03) / 0.24) * (1 - this.cloud * 0.7);
+    const u = shared, day = this.day = sm(-0.06, 0.32, up), night = 1 - sm(-0.1, 0.12, up), dusk = Math.max(0, 1 - Math.abs(up - 0.03) / 0.24) * (1 - this.cloud * 0.7);
     u.uTime.value = this.t; u.uNight.value = night; u.uWet.value = Math.min(1, this.rainV / 4); u.uTide.value = tide; u.uHs.value = this.hs; u.uWind.value.set(wx, wz); u.uWindV.value = this.wind; u.uCloud.value = this.cloud; u.uSun.value.set(sx, up, sz).normalize();
     const grey = sm(0.45, 0.95, this.cloud);
     const col = (key: 'zen' | 'hor', out: Color) => { out.copy(NIGHT[key]).lerp(DAY[key], day).lerp(DUSK[key], dusk * 0.75); const g = tmp.copy(GREY[key]).multiplyScalar(0.06 + 0.94 * day); out.lerp(g, grey * 0.85); };

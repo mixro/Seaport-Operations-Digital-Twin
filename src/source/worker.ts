@@ -4,14 +4,17 @@ import { PARAMS } from '@/seed/params';
 import type { Session, SavedSession } from '@/engine/core/recorder';
 import type { Snapshot } from '@/engine/core/types';
 import type { Box, Place, YardState } from '@/engine/modules/yard';
+import type { DriveState } from '@/engine/modules/drive';
 import type { BoxFilter, Call, Reply, RunControl } from './TwinSource';
 
 const post = (m: Reply) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(m);
 const TICK = 40, BUDGET = 32, SNAP = 200;
-let session: Session, running = true, speed = 1, goal: number | null = null;
+let session: Session, running = true, speed = 1, goal: number | null = null, hunt = false;
 let owed = 0, last = performance.now(), lastSnap = 0, sentEvent = 0, full = true, achieved = 0, doneSteps = 0, meter = performance.now();
 
 const yardOf = () => session.engine.state.mod.yard as unknown as YardState;
+/** The student at a hands-on station can do something now. */
+const called = () => { const d = session.engine.state.mod.drive as unknown as DriveState; return d.phase === 'idle' || d.phase === 'done' || (d.phase === 'live' && (d.station === 'ship' || (d.station === 'vts' ? d.asks.some((a) => !a.done) : d.active))); };
 /** The place of each container as the app knows it. The engine writes a new place as a new list, so comparing them is quick. */
 const known = new Map<number, Place>();
 function cargo(all: boolean): Snapshot['cargo'] {
@@ -25,13 +28,13 @@ function findBoxes(f: BoxFilter): Box[] {
   for (const id in all) { const b = all[id]!; if (f.block !== undefined ? b.at[0] === 'yard' && b.at[1] === f.block : f.ship !== undefined ? b.at[0] === 'ship' && b.at[1] === f.ship && b.at[2] === f.bay : f.digits !== undefined ? id.includes(f.digits) : f.want === 'held' ? b.cus === 'hold' : f.want === 'noWeight' ? !b.vgm : f.want === 'reefer' ? b.type === 'reefer' && b.at[0] === 'yard' : f.want === 'dg' && b.type === 'dg' && b.at[0] === 'yard') { out.push(b); if (out.length >= max) break; } }
   return out;
 }
-function begin(s: Session) { session = s; owed = 0; goal = null; full = true; }
+function begin(s: Session) { session = s; owed = 0; goal = null; hunt = false; full = true; }
 function snap(now = performance.now()) {
   const e = session.engine, st = e.state;
   const fresh = full ? e.events.slice(-1500) : e.events.filter((_, i, a) => i >= a.length - 400 && a[i]!.id > sentEvent);
   sentEvent = st.nextEvent - 1;
   const s: Snapshot = {
-    time: st.time, seed: st.seed, running, speed, achieved, seeking: goal, wall: performance.timeOrigin + now,
+    time: st.time, seed: st.seed, running, speed, achieved, seeking: goal, waiting: hunt, wall: performance.timeOrigin + now,
     points: st.points, alarms: st.alarms, loops: st.loops, faults: st.faults, events: fresh, full,
     upcoming: e.upcoming(), views: e.views(), history: { from: session.earliest, to: st.time }, cargo: cargo(full),
   };
@@ -41,8 +44,8 @@ function tick() {
   const now = performance.now(), wall = Math.min(0.5, (now - last) / 1000);
   last = now;
   if (goal !== null) {
-    while (session.engine.state.time < goal && performance.now() - now < BUDGET * 2) { session.step(); doneSteps++; }
-    if (session.engine.state.time >= goal) { goal = null; snap(); }
+    while (session.engine.state.time < goal && !(hunt && called()) && performance.now() - now < BUDGET * 2) { session.step(); doneSteps++; }
+    if (hunt && called()) { hunt = false; speed = 1; running = true; goal = null; owed = 0; snap(); } else if (session.engine.state.time >= goal) { hunt = false; goal = null; snap(); }
   } else if (running) {
     owed += wall * speed;
     while (owed >= 1 && performance.now() - now < BUDGET) { session.step(); owed--; doneSteps++; }
@@ -56,7 +59,8 @@ function control(c: RunControl) {
   if (c.running !== undefined) { running = c.running; goal = null; owed = 0; }
   if (c.speed !== undefined) { speed = Math.max(0.1, Math.min(300, c.speed)); owed = Math.min(owed, 1); }
   if (c.step) { running = false; for (let i = 0; i < c.step; i++) session.step(); }
-  if (c.skipTo) goal = c.skipTo.at ?? session.engine.upcoming().find((u) => !c.skipTo!.kind || u.kind === c.skipTo!.kind)?.at ?? null;
+  if (c.seek) { hunt = true; goal = session.engine.state.time + 5 * 86400; }
+  if (c.running !== undefined || c.skipTo || c.rewind) hunt = false; if (c.skipTo) goal = c.skipTo.at ?? session.engine.upcoming().find((u) => !c.skipTo!.kind || u.kind === c.skipTo!.kind)?.at ?? null;
   if (c.rewind) { session.rewind(c.rewind.to, c.rewind.keep); running = false; full = true; owed = 0; goal = null; }
   snap();
 }

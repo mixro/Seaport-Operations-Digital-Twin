@@ -37,6 +37,8 @@
 | Server room temperature | 18 to 27 °C is recommended, 15 to 32 °C allowed for class A1. The model warns at 28 °C, and the servers switch off at 38 °C, which is our own value | [TechTarget on the ASHRAE guidelines](https://www.techtarget.com/searchdatacenter/tip/Data-center-temperature-and-humidity-guidelines) | 2026-12-29 |
 | Electric and diesel yard tractors | Measured at a port terminal: 15.2 kWh an hour electric and 65.9 kWh an hour diesel, as means with waiting time. The model uses 42 kWh and 14 litres for each hour of driving, a more careful ratio of about 1 to 3 | [NCST, UC Davis](https://ncst.ucdavis.edu/research-product/performance-and-activity-characteristics-zero-emission-battery-electric-cargo) | 2026-12-29 |
 | Answer to harmful software | Find and isolate the reached systems first, then decide the order of recovery. The later steps and all times are our own simple order | [CISA response checklist](https://cisa.gov/ransomware-response-checklist) | 2026-12-29 |
+| Message markers of the traffic desk | Instruction, advice, warning, information, question, answer, request and intention, each spoken before the message. The desk accepts more than one marker where the phrases allow it | [IMO SMCP, resolution A.918(22), Netherlands regulator](https://puc.overheid.nl/nsi/doc/PUC_1843_14/1) | 2026-12-29 |
+| Speed of a ship at the fenders | New advice prefers measured values of the same port and pilots. Our 0.10 m/s limit is a teaching value | [TU Delft on PIANC WG 211](https://repository.tudelft.nl/record/uuid:5711c272-d704-4495-836a-3640a2d626e2) | 2026-12-29 |
 
 Foam rates of 4.1 l/min/m² (fixed) and 6.5 (from trucks) are teaching values after NFPA 11. We could not open the standard to confirm them. Also without a source: fire growth, answer times of the teams, detector delays, size of drains and pits, muddy water from dredging, silt growth, storm damage, sewage plant values, and the height and timing of the tsunami.
 
@@ -45,3 +47,5 @@ Teaching estimates without a source: grab size and cycle, belt speed, silo heati
 The specification lists its own sources in section 12.
 
 Teaching estimates of phase 8 without a source: heat and size of the cooling plants, lift speeds, times to switch over or start servers, extra time for work by radio and paper, share of wrong boxes, life, price and delivery time of parts, repair times, light levels, diesel use of cranes, trucks and tugs, and the 14 synthetic days of the reports.
+
+Teaching estimates of phase 9 without a source: damping of the swing and wind force on a container, how far from the middle twist locks still fit, all ship forces, tug and thruster response times, safe approach speeds, the 8.2 knot limit inside the breakwaters, and the points and weights inside the scores beyond the order that the specification asks for (safety, accuracy, time).

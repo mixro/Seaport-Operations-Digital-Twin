@@ -14,6 +14,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 | 6. Other terminals and services | 2026-12-28 | Grain ships with hatches, grab unloaders, three belts with interlocks, dust, silos, trucks and trains. General cargo with two mobile harbour cranes, 22 stacks, fork-lifts and trucks. Tankers with eleven transfer steps, checklist, pressure waves, two-stage emergency stop, 12 tanks, pipeline and trucks. Vehicles with a tidal ramp, driver groups, 5,328 parking places and transporters. Cruise passengers counted one by one through gangways, border, security, luggage and buses. Seven ship services with a bunker barge. One ship of each type completes its full work, and everything that comes and goes is balanced for seven days |
 | 7. Safety and environment | 2026-12-29 | Ten fire zones with a cause and effect table where an order counts only when the plant answers. Ring main, electric and diesel fire pumps, foam, a water reserve for fire. Fires in a tank, ship, warehouse and vehicle yard, gas, a leak of dangerous goods, a person in the water, a broken crane boom and a collision, with teams that drive on the roads and stand upwind. Oil as particles that drift, evaporate and strand, four booms and two skimmers. Six drain areas with outfall gates, pumps, first-rain tanks, a separator and flooding; a sewage plant. Storm plan, tsunami plan. Security levels and six kinds of events. A dredger that cuts silt, stops for muddy water and moves aside for ships; wear of quays and breakwaters. Air, noise, sea water and birds. All of it in 3D |
 | 8. Services and control | 2026-12-29 | Cooling of four buildings and a cold store with two chillers, where all heat is balanced. 11 lifts and four escalators with real motion, rescue and power failure. 15 IT systems with their dependencies, spare copies in two server rooms, two network switches, clocks and positions. A failed terminal system gives old positions, wrong boxes, slower cranes and gate, and records to correct. An exercise for harmful software with six defence steps. Mast lights that follow the work. Electricity, diesel, cost and CO₂ by user, call and container move, and tractors from diesel to electric. 49 wearing parts, work orders with people, spares, access, weather, permits and safe isolation; a worn rope stops its crane before the limit. Daily records with reports, CSV and print. A new Overview as a control centre with one shared status calculation. Workshop vans, lift cabins, chillers and dimmed lights in 3D |
+| 9. Take the controls | 2026-12-29 | Four hands-on stations inside the running port: quay crane, yard crane, ship berthing and traffic desk. Swinging load with wind, contact and twist-lock interlocks; ship with engine, rudder, bow thruster, tugs, wind and shallow water; calls, passing distance and message markers at the desk. Practice and test, three help levels, score for safety, accuracy and time, results in the reports and in the browser. Keyboard, game controller, mouse and two touch sticks. The automatic operator takes over at any moment. |
 
 ## Decisions
 
@@ -69,6 +70,14 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Reports start with 14 synthetic days. They are marked in the chart, the table and the CSV file. Days of the run are calculated.
 - The status of each system on the Overview, in the header and in 3D comes from one function (`src/store/status.ts`).
 
+- A hands-on station takes over one real job of the running port: the lift, the ship or the call that the port handles at that moment. There is no separate training world, so the result needs no copy step.
+- Levers are kept as 20 whole-number samples a second. The app runs the same steps (`src/engine/drive`) ahead of the worker, so the crane answers at once, and it corrects itself with each answer of the engine. Samples and ship orders are part of the saved run, but not of the event log.
+- When a person stops in the middle of a lift or a manoeuvre, the automatic operator goes on from that place.
+- The clock runs at full speed only until there is something to do at the station, then at ×1. A ship may be steered at up to ×10.
+- At the traffic desk no ship gets a clearance from the automatic desk. A refusal is judged by the same rules that the automatic desk uses.
+- With less than 50 safety points the total score cannot be higher than safety.
+- Results are in the engine state of the run and also in this browser (`src/store/results.ts`).
+
 ## How to add a system
 
 1. Parameters in `src/seed/params.ts`; points, alarms, loops and faults in `src/seed/catalogue.ts`.
@@ -80,14 +89,14 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 ## Known limits
 
 - Speed on a real graphics card and a real phone is not tested. The build machine has neither.
-- Silos are closed. A bar on the outside shows how full each one is. The bridge camera has no instruments until phase 9.
+- Silos are closed. A bar on the outside shows how full each one is.
 - Far out at sea a container ship shows a usual deck load. Its real cargo appears when it enters the channel.
 - Lashing of containers, twin lifts of 40 ft containers and lifts for oversize cargo are left out. Yard vehicles do not overtake.
 - Quay cranes are drawn almost 22 m wide. Real ones are 26 to 27 m, but then two cranes could not work two bays apart when both handle 20 ft containers.
 - Stability uses a teaching formula with values that are normal for each ship size. It is not a loading computer.
 - The rules that keep dangerous goods apart are simplified. The IMDG Code has many more.
 - At very high speed the 3D view shows vehicles in straight lines between two snapshots, so they cut corners.
-- Ships follow planned routes by autopilot with a simple turning and drift model. A person can steer from phase 9 on. Ship-to-ship and bank effects are left out.
+- Ships follow planned routes by autopilot with a simple turning and drift model. At the berthing station a person steers the last part. Ship-to-ship and bank effects are left out.
 - Squat uses a rule of thumb for teaching. Real ports use measured data and approved software.
 - Mooring load is one figure for each ship, not one for each line.
 - Silt growth, muddy water and wear of structures are teaching models, not surveys.
@@ -112,4 +121,9 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Technicians are counted by trade, not as single persons. Parts wear by work done only, not by weather or bad handling.
 - Port IT is a model of what depends on what. Messages are counted, not sent one by one.
 - Money has no currency. Prices are teaching values.
+- The swinging load is one pendulum across the crane. It does not swing along the quay and does not turn. Rope stretch is left out.
+- The ship at the berthing station moves in three directions with simple forces. Its values are chosen for teaching and are not those of a real ship. Lines pull it the last metres to its place without help from the student.
+- A hard landing or a touch costs points, but it does not damage the container, the crane or the ship.
+- The traffic desk asks one thing at a time in text. There is no voice, and masters always follow a clear message.
+- The touch sticks and the game controller were tested in a browser with simulated input, not on a real phone or with a real controller.
 - Roles are for practice. A site that runs only in the browser cannot give real security.

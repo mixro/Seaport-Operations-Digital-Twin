@@ -16,6 +16,8 @@ const allowed = (patterns: string[], action: string) => patterns.some((p) => p =
  * The deterministic core. It only knows whole seconds of simulated time. The order inside a step
  * is fixed: due items, modules, shared values published together, alarms.
  */
+/** Positions of levers come many times in a minute. They are kept for replay, not in the event log. */
+const QUIET = new Set(['drive.sticks', 'drive.helm']);
 export class Engine {
   state: EngineState;
   events: SimEvent[] = [];
@@ -176,7 +178,7 @@ export class Engine {
     }
     this.publish();
     if (res && !res.ok) { this.emit('command.refused', cmd.target, { action: cmd.action, by: cmd.by, reason: res.reason }); return res; }
-    return { ok: true, event: event() };
+    return { ok: true, event: QUIET.has(cmd.action) ? 0 : event() };
   }
 
   private alarmCommand(verb: string, cmd: Command, event: () => number): CommandResult | void {

@@ -2,7 +2,7 @@ import type { Command, CommandResult, EngineOptions, SimEvent, Snapshot } from '
 import type { Box } from '@/engine/modules/yard';
 import type { SavedSession } from '@/engine/core/recorder';
 
-export interface RunControl { running?: boolean; speed?: number; step?: number; skipTo?: { at?: number; kind?: string }; rewind?: { to: number; keep: boolean } }
+export interface RunControl { running?: boolean; speed?: number; step?: number; skipTo?: { at?: number; kind?: string }; /** runs at full speed until the hands-on station has something to do, then at ×1 */ seek?: 'drive'; rewind?: { to: number; keep: boolean } }
 export interface BoxFilter { ids?: number[]; block?: number; ship?: string; bay?: number; digits?: string; want?: 'held' | 'noWeight' | 'reefer' | 'dg'; max?: number }
 export interface TrendData { t: number[]; v: Record<string, number[]> }
 
