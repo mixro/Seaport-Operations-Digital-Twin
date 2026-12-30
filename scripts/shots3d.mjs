@@ -5,7 +5,7 @@ import { chromium } from '@playwright/test';
 const [out, w, h, k, ...jobs] = process.argv.slice(2); const E = process.env;
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 await Promise.all(Array.from({ length: Math.min(+(E.N ?? 3), jobs.length) }, async () => {
-  const c = await b.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +k, reducedMotion: 'reduce' }), p = await c.newPage(); let name = 'start';
+  const c = await b.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +k, reducedMotion: E.MOVE ? 'no-preference' : 'reduce' }), p = await c.newPage(); let name = 'start';
   await p.addInitScript((v) => localStorage.setItem('meridian-3d', JSON.stringify({ state: { quality: v, views: [], map: true }, version: 0 })), E.Q ?? 'medium');
   p.on('pageerror', (e) => console.log(name, 'ERROR', e.message)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|THREE.Clock/.test(m.text()) && console.log(name, m.text().slice(0, 500)));
   if (E.SEED || E.START) await c.route(/assets\/.*\.js/, async (r) => { const q = await r.fetch(); await r.fulfill({ response: q, body: (await q.text()).replace(/seed:2027/, 'seed:' + (E.SEED ?? 2027)).replace('UTC(2027,2,15,3,', `UTC(2027,2,15,${+(E.START ?? 6) - 3},`) }); }); if (E.RUN) await p.addInitScript((v) => { window.shotRun = v; }, '×' + E.RUN); await p.goto('http://localhost:4173/port3d'); await p.waitForFunction(() => window.__port3d?.ready, null, { timeout: 60000 }); const phone = +w < 1024;

@@ -8,7 +8,7 @@ import { CUSTOMS_BAYS, DG_CLASSES, GATE, HOURS, NIGHT, PARK, PORTS, RAIL_STRIP, 
 import { bays, uncell, wants40 } from './stow';
 import { onLane } from './cranes';
 import { drop, planOf, send } from './roads';
-import { boxAt, choose, grid, release, reserve, yardAt } from './slots';
+import { boxAt, anywhere, choose, grid, release, reserve, yardAt } from './slots';
 import type { Book, Box, Crane, ShipWork, Stop, TerminalState, Train, Vehicle } from './types';
 
 const HOUR = 3600, DAY = 86400;
@@ -78,7 +78,7 @@ const stripOf = (b: Box): [number, number] => { const [, k, bay, row, tier] = b.
 export function toYard(s: TerminalState, v: Vehicle, late = false): Stop[] | null {
   const jam = late ? undefined : tickets(s, v), out: Extract<Stop, { k: 'strip' }>[] = []; let at: [number, number] | null = null;
   for (const id of new Set(v.load.filter(Boolean))) {
-    const b = s.boxes[id]!, got: [number, number, number] | null = (at ? choose(s, b, () => 0, at[0], at[1]) : null) ?? choose(s, b, () => 0, undefined, undefined, undefined, undefined, jam);
+    const b = s.boxes[id]!, got: [number, number, number] | null = (at ? choose(s, b, () => 0, at[0], at[1]) : null) ?? choose(s, b, () => 0, undefined, undefined, undefined, undefined, jam) ?? anywhere(s, b);
     if (!got) { for (const q of out) for (const i of q.put) release(s, s.boxes[i]!); return null; }
     reserve(s, b, got); const x: number = yardAt(got[0], got[1], got[2], 0, b.size).x, last = out.at(-1); if (last && last.strip === got[0]) last.put.push(id); else out.push({ k: 'strip', strip: got[0], x, put: [id], get: [] }); at = [got[0], x];
   } return out;
@@ -102,7 +102,7 @@ export function gate(ctx: Ctx, s: TerminalState) {
       v.why = ''; g.lanes[i] = { veh: v.id, done: 0 }; send(v, { k: 'booth', lane: i, dir: 'in' }); v.todo = todo;
     }
     else if (st.k === 'booth') {
-      const l = g.lanes[st.dir === 'in' ? st.lane : n + st.lane]!; if (!l.done) { const slow = (ctx.fault('gate.ocr', 'GATEHOUSE') ? 2.6 : 1) * (ctx.fault('customs.system', 'CUSTOMS') ? 1.6 : 1) * (st.dir === 'in' ? ctx.num('sec.lane', 1) : 1) * ctx.num('it.gate', 1); l.done = now + Math.max(40, st.dir === 'in' ? r.normal(140, 35) : r.normal(55, 12)) * slow; continue; } if (now < l.done) continue;
+      const l = g.lanes[st.dir === 'in' ? st.lane : n + st.lane]!; if (!l.done) { const slow = (ctx.fault('gate.ocr', 'GATEHOUSE') ? 2.6 : 1) * (ctx.fault('customs.system', 'CUSTOMS') ? 1.6 : 1) * (st.dir === 'in' ? ctx.num('sec.lane', 1) : 1) * ctx.num('it.gate', 1) * (1 + 0.7 * ctx.fault('staff.short', 'PORT')); l.done = now + Math.max(40, st.dir === 'in' ? r.normal(140, 35) : r.normal(55, 12)) * slow; continue; } if (now < l.done) continue;
       if (st.dir === 'out') { g.visits.push([now, now - v.inAt]); v.todo = [{ k: 'leave' }]; v.served = true; continue; }
       if (v.drop) { const b = s.boxes[v.drop]!; if (b.said !== undefined) { ctx.emit('gate.weight', 'BOX-' + b.id, { said: b.said, real: b.weight }); delete b.said; } }
       v.served = true;
@@ -129,11 +129,11 @@ export function planTrains(ctx: Ctx, s: TerminalState) {
 /** Puts containers on wagons: each wagon has three 20 ft places, and a 40 ft container uses two of them. */
 function wagonFor(cells: number[][], size: number, from = 0): [number, number] | null { for (let w = from; w < cells.length; w++) { const c = cells[w]!; if (size === 40) { if (!c[0] && !c[1]) return [w, 0]; } else for (const k of [2, 1, 0]) if (!c[k] && (k === 2 || c[2])) return [w, k]; } return null; }
 export function train(ctx: Ctx, s: TerminalState, t: Train) {
-  const now = ctx.time, r = ctx.rng('rail'), rail = s.rail, lateBy = ctx.fault('rail.late', 'RAIL') * 3 * HOUR; const cross = s.crossing, near = () => s.veh.some((v) => Math.abs(v.x - TRAIN.crossing) < 8 && v.y > 395 && v.y < 520 && v.v > 0.3);
+  const now = ctx.time, r = ctx.rng('rail'), rail = s.rail, lateBy = ctx.fault('rail.late', 'RAIL') * 3 * HOUR, shut = ctx.fault('rail.closed', 'RAIL') > 0; const cross = s.crossing, near = () => s.veh.some((v) => Math.abs(v.x - TRAIN.crossing) < 8 && v.y > 395 && v.y < 520 && v.v > 0.3);
   const go = (to: number, max: number) => { const d = to - t.x, a = 0.12, w = Math.sign(d) * Math.min(max, Math.sqrt(1.6 * a * Math.abs(d)), Math.abs(d)); t.v = Math.max(t.v - 0.2, Math.min(t.v + a, w)); t.x += t.v; if (Math.abs(to - t.x) < 0.05) { t.x = to; t.v = 0; return true; } return false; };
   switch (t.phase) {
     case 'due': {
-      if (now < t.due - 420 + lateBy) return; const used = new Set(s.trains.filter((o) => o !== t && !['due', 'gone'].includes(o.phase)).map((o) => o.track)); const k = [0, 1, 2, 3].find((q) => !used.has(q)); if (k === undefined || s.trains.some((o) => o !== t && ['in', 'out'].includes(o.phase))) return;
+      if (now < t.due - 420 + lateBy) return; if (shut) { if (now > t.due + 7200) { t.phase = 'gone'; ctx.emit('train.off', t.id, {}, ctx.faultEvent('rail.closed', 'RAIL')); } return; } const used = new Set(s.trains.filter((o) => o !== t && !['due', 'gone'].includes(o.phase)).map((o) => o.track)); const k = [0, 1, 2, 3].find((q) => !used.has(q)); if (k === undefined || s.trains.some((o) => o !== t && ['in', 'out'].includes(o.phase))) return;
       t.track = k; t.phase = 'in'; t.x = TRAIN.far; t.v = TRAIN.speed; t.cells = Array.from({ length: TRAIN.wagons }, () => [0, 0, 0]); let n = 0;
       for (const c of calls(ctx).sort((a, b) => a.eta - b.eta)) { const b = s.books[c.id]; if (!b || s.ships[c.id]?.ready || c.eta > now + MIX.early || cutoff(c) < now) continue; const land = Math.round(b.land * MIX.rail), left = land - b.got; if (left <= 0) continue; const trains = Math.max(1, ((cutoff(c) - now) / DAY) * TRAIN.perDay.length), m = Math.min(left, Math.ceil(left / trains)); for (let i = 0; i < m && n < 60; i++) { const o = newExport(ctx, s, r, c, 'rail', b); b.got++; const w = wagonFor(t.cells, o.size); if (!w) { b.got--; b.booked--; break; } const x = makeBox(ctx, s, ctx.rng('boxes'), o); x.at = ['train', t.id, w[0], w[1]]; t.cells[w[0]]![w[1]] = x.id; if (x.size === 40) t.cells[w[0]]![w[1] + 1] = x.id; t.bring.push(x.id); s.log.inTrain++; n++; } }
       t.taken = n; t.event = ctx.emit('train.in', t.id, { n, track: k + 1 }, ctx.faultEvent('rail.late', 'RAIL')); return; }
@@ -141,7 +141,7 @@ export function train(ctx: Ctx, s: TerminalState, t: Train) {
     case 'brake': // the engine uncouples and drives over the level crossing
       if (now < t.until) return; if (!cross.closed && t.loco === 0) { if (!rail.priority && near() && now < t.until + 900) return; close(ctx, s); return; } if (!cross.closed || now < cross.until) return; t.loco = Math.min(44, t.loco + 1.2); if (t.loco >= 44) { cross.closed = false; t.phase = 'work'; plan(ctx, s, t); } return;
     case 'work': { const idle = !t.bring.length && t.take.every(([id]) => s.boxes[id]?.at[0] === 'train') && !s.cranes.some((c) => c.kind === 'rmg' && c.lift && c.veh && s.veh.find((v) => v.id === c.veh)?.job === 'rail'); if ((idle && now > t.leave - 5400) || (now > t.leave - 1800 && !t.bring.length)) { t.take = t.take.filter(([id]) => { const b = s.boxes[id]; if (b?.at[0] === 'train') return true; if (b?.at[0] === 'yard' && !b.due) { return false; } return !!b; }); if (t.take.every(([id]) => s.boxes[id]!.at[0] === 'train')) { t.phase = 'test'; t.until = now + 1200; } } return; }
-    case 'test': if (now < t.until - 600) return; if (t.loco > 0) { if (!cross.closed) { if (!rail.priority && near() && now < t.until + 300) return; close(ctx, s); return; } if (now < cross.until) return; t.loco = Math.max(0, t.loco - 1.2); if (t.loco === 0) cross.closed = false; return; } if (now >= t.until && now >= t.leave - 900 && !s.trains.some((o) => o !== t && (o.phase === 'in' || o.phase === 'out'))) { t.phase = 'out'; t.late = Math.max(0, now - t.leave); ctx.emit('train.out', t.id, { n: t.put, late: Math.round(t.late / 60) }, t.event); } return;
+    case 'test': if (shut || now < t.until - 600) return; if (t.loco > 0) { if (!cross.closed) { if (!rail.priority && near() && now < t.until + 300) return; close(ctx, s); return; } if (now < cross.until) return; t.loco = Math.max(0, t.loco - 1.2); if (t.loco === 0) cross.closed = false; return; } if (now >= t.until && now >= t.leave - 900 && !s.trains.some((o) => o !== t && (o.phase === 'in' || o.phase === 'out'))) { t.phase = 'out'; t.late = Math.max(0, now - t.leave); ctx.emit('train.out', t.id, { n: t.put, late: Math.round(t.late / 60) }, t.event); } return;
     case 'out': if (go(TRAIN.far, t.x > -500 ? 2.8 : TRAIN.speed)) { t.phase = 'gone'; for (const c of t.cells) for (const id of new Set(c)) if (id > 0) { delete s.boxes[id]; s.log.outTrain++; } t.cells = []; } return;
   }
 }

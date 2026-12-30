@@ -2,6 +2,8 @@ import { atan2, clamp, hypot } from '../core/math';
 import { refuse, type Ctx, type Module } from '../core/module';
 import type { SimTime } from '../core/types';
 import { SILT_N } from '../marine/depth';
+import { energy, FENDER } from '../marine/mooring';
+import { SHIP_TYPES } from '@/seed/ships';
 import type { CallsState } from '../marine/types';
 import { DREDGE as D, WORKS as W } from '@/seed/safety';
 import { BERTHS, CHANNEL as C, type P2 } from '@/seed/site';
@@ -9,7 +11,7 @@ import { BERTHS, CHANNEL as C, type P2 } from '@/seed/site';
 /** A trailing suction dredger loads in the channel, sails to the disposal ground and comes back. It also keeps the condition of quays and walls. */
 export interface DredgeState {
   ship: { x: number; y: number; h: number; v: number; state: 'home' | 'sail' | 'load' | 'clear' | 'away' | 'dump' | 'return'; load: number; at: SimTime; way: P2[]; k: number }; jobs: { from: number; to: number; deep: number; done: boolean }[]; overflow: boolean; auto: boolean; turbid: number; held: boolean; sum: { m3: number; loads: number; cost: number; hours: number }; cut: number[]; n: number; i: number; dir: 1 | -1;
-  quay: Record<string, { scour: number; cp: number; settle: number; rail: number; fender: number; repair: SimTime; what: string }>; wall: Record<'BW-W' | 'BW-E', { cond: number; over: number }>; calls: number;
+  quay: Record<string, { scour: number; cp: number; settle: number; rail: number; fender: number; /** where a fender is broken */ fx?: number; repair: SimTime; what: string }>; wall: Record<'BW-W' | 'BW-E', { cond: number; over: number }>; calls: number;
 }
 const LEN = (C.innerTo - C.outerFrom) / SILT_N; export const midOf = (i: number) => C.outerFrom + (i + 0.5) * LEN;
 export const dredge: Module<DredgeState> = {
@@ -20,7 +22,7 @@ export const dredge: Module<DredgeState> = {
     plan(_c, s, cmd, event) { const v = cmd.value as { from?: number; to?: number; deep?: number }, a = Math.round(Number(v?.from)), b = Math.round(Number(v?.to)), d = Number(v?.deep ?? 0); if (!(a >= 0 && b < SILT_N && a <= b)) return refuse('refuse.range', { min: 1, max: SILT_N }); if (!(d >= 0 && d <= 0.5)) return refuse('refuse.range', { min: 0, max: 0.5 }); if (s.jobs.filter((j) => !j.done).length > 3) return refuse('refuse.dredgeMany'); s.jobs.push({ from: a, to: b, deep: d, done: false }); if (s.jobs.length > 8) s.jobs.shift(); event(); },
     cancel(_c, s, _cmd, event) { if (!s.jobs.some((j) => !j.done)) return refuse('refuse.doneAlready'); for (const j of s.jobs) j.done = true; event(); },
     overflow(_c, s, cmd, event) { s.overflow = cmd.value === true; event(); },
-    repair(ctx, s, cmd, event) { const q = s.quay[cmd.target], v = String(cmd.value); if (!q) return refuse('refuse.noAsset', { asset: cmd.target }); if (q.repair) return refuse('refuse.busyStep'); const here = ctx.peek<CallsState>('calls')?.calls.some((c) => c.berth === cmd.target && c.moor); if ((v === 'scour' || v === 'fender') && here) return refuse('refuse.quayShip'); if (!['scour', 'rail', 'fender'].includes(v)) return refuse('refuse.unknown', { action: v }); q.repair = ctx.time + (v === 'rail' ? W.rail.repair : W.scour.repair); q.what = v; event(); },
+    repair(ctx, s, cmd, event) { const q = s.quay[cmd.target], v = String(cmd.value); if (!q) return refuse('refuse.noAsset', { asset: cmd.target }); if (q.repair) return refuse('refuse.busyStep'); const here = over(ctx, cmd.target, v === 'fender' ? q.fx : undefined); if ((v === 'scour' || v === 'fender') && here) return refuse('refuse.quayShip'); if (!['scour', 'rail', 'fender'].includes(v)) return refuse('refuse.unknown', { action: v }); q.repair = ctx.time + (v === 'rail' ? W.rail.repair : W.scour.repair); q.what = v; event(); },
   },
   view: (ctx, s) => ({ ship: { x: r1(s.ship.x), y: r1(s.ship.y), h: Math.round(s.ship.h * 1000) / 1000, v: r1(s.ship.v), state: s.ship.state, load: Math.round(s.ship.load), part: s.ship.load / D.hopper }, jobs: s.jobs.map((j) => ({ ...j })), overflow: s.overflow, turbid: r1(s.turbid), held: s.held, sum: { ...s.sum, m3: Math.round(s.sum.m3), cost: Math.round(s.sum.cost) }, at: s.ship.state === 'load' ? s.i : -1, quay: s.quay, wall: s.wall, busy: ctx.flag('dredge.channel') }),
 };
@@ -46,10 +48,14 @@ function work(ctx: Ctx, s: DredgeState) {
   if (b.state === 'dump') { b.v = 0; b.load = Math.max(0, b.load - D.hopper / D.dump); if (b.load > 0) return; s.sum.loads++; s.sum.cost += (D.hopper / D.bulk) * D.cost; const n = job ? next() : -1; if (job && n < 0) job.done = true; if (s.auto && job) s.overflow = true; if (n >= 0 && !rough) { s.i = n; sail(s, 'sail', [[180, midOf(n) - 200], [320, midOf(n)]]); } else sail(s, 'return', [[680, -8600], [680, -2600], ...[...OUT].reverse(), D.home]); return; }
   if (step(b, D.v)) { b.state = 'home'; b.h = -Math.PI / 2; b.x = D.home[0]; b.y = D.home[1]; s.sum.hours = Math.round(s.sum.hours * 10) / 10; }
 }
+/** Is a ship at this berth, or over the broken fender? */
+const over = (ctx: Ctx, berth: string, x?: number) => !!ctx.peek<CallsState>('calls')?.calls.some((c) => c.berth === berth && (c.moor || c.status === 'berthing') && (x === undefined || Math.abs(c.x - x) < SHIP_TYPES[c.kind].L / 2 + 15));
 /** Quays, crane rails and breakwaters change slowly. Storms, propellers and heavy loads do most of it. */
 function structures(ctx: Ctx, s: DredgeState) {
+  for (const c of ctx.peek<CallsState>('calls')?.calls ?? []) if (c.moor?.first !== undefined && ctx.time - c.moor.first < 60 && c.moor.vb > 0.13) { const q = s.quay[c.berth], hit = energy(SHIP_TYPES[c.kind], c.T, c.moor.vb) / FENDER.energy; if (q && hit > 1) { q.fender = Math.max(20, q.fender - 26 * Math.min(2.4, hit)); q.fx = c.x; ctx.emit('fender.broken', c.berth, { v: Math.round(q.fender) }, ctx.faultEvent('berth.fast', c.berth) ?? ctx.causeOf('env.cause')); } }
+  if (s.auto) for (const id in s.quay) { const q = s.quay[id]!; if (q.fender < 70 && !q.repair && !over(ctx, id, q.fx)) { q.repair = ctx.time + W.scour.repair; q.what = 'fender'; } }
   const hs = ctx.num('env.hs'), tide = ctx.num('env.tide'), list = ctx.peek<CallsState>('calls')?.calls ?? [], cp = ctx.fault('cp.out', 'QUAY') > 0, dep = list.filter((c) => c.status === 'unberthing' || c.status === 'berthing');
-  for (const id in s.quay) { const q = s.quay[id]!; if (dep.some((c) => c.berth === id)) { q.scour += 0.0004; q.fender = Math.max(40, q.fender - 0.002); } q.cp += ((cp ? W.cp.off : -0.95) - q.cp) / 2400; q.settle += 0.0000005 + (q.scour > W.scour.warn ? 0.00002 : 0); if (id === 'CT') q.rail += 0.000004 + (ctx.fault('rail.move', 'CT') ? 0.09 * (q.rail < 14 ? 1 : 0) : 0); if (ctx.fault('scour.deep', id) && q.scour < 1.8) q.scour += 0.03; if (q.repair && ctx.time >= q.repair) { q.repair = 0; if (q.what === 'scour') q.scour = 0.1; else if (q.what === 'rail') q.rail = 1; else q.fender = 100; ctx.emit('quay.done', id, { what: q.what }); } }
+  for (const id in s.quay) { const q = s.quay[id]!; if (dep.some((c) => c.berth === id)) { q.scour += 0.0004; q.fender = Math.max(40, q.fender - 0.002); } q.cp += ((cp ? W.cp.off : -0.95) - q.cp) / 2400; q.settle += 0.0000005 + (q.scour > W.scour.warn ? 0.00002 : 0); if (id === 'CT') q.rail += 0.000004 + (ctx.fault('rail.move', 'CT') ? 0.09 * (q.rail < 14 ? 1 : 0) : 0); if (ctx.fault('scour.deep', id) && q.scour < 1.8) q.scour += 0.03; if (q.repair && ctx.time >= q.repair) { q.repair = 0; if (q.what === 'scour') q.scour = 0.1; else if (q.what === 'rail') q.rail = 1; else { q.fender = 100; delete q.fx; } ctx.emit('quay.done', id, { what: q.what }); } }
   for (const k of ['BW-W', 'BW-E'] as const) { const w = s.wall[k], free = 8.2 - tide; w.over = Math.max(0, hs * 1.75 - free) * 12; if (hs > 3) w.cond = Math.max(20, w.cond - (hs - 3) * 0.004); }
 }
 function publish(ctx: Ctx, s: DredgeState) {

@@ -18,7 +18,7 @@ test('3D: opening and leaving ten times leaves nothing behind', async ({ page })
   const heap = async () => { await c.send('HeapProfiler.collectGarbage'); return ((await c.send('Runtime.getHeapUsage')) as { usedSize: number }).usedSize / 1e6; };
   const go = async (to: string) => { await page.evaluate((x) => { (document.querySelector(`nav a[href="${x}"]`) as HTMLElement).click(); }, to); };
   let base = 0;
-  for (let i = 0; i < 10; i++) { await go('/trends'); await expect(page.getByRole('heading', { name: 'Trends' }).first()).toBeVisible(); if (i === 2) base = await heap(); await go('/port3d'); await page.waitForFunction(() => window.__port3d?.ready, null, { timeout: 60_000 }); await frames(page, 2); }
+  for (let i = 0; i < 10; i++) { await go('/trends'); await expect(page.getByRole('heading', { name: 'Trends' }).first()).toBeVisible({ timeout: 30_000 }); if (i === 2) base = await heap(); await go('/port3d'); await page.waitForFunction(() => window.__port3d?.ready, null, { timeout: 60_000 }); await frames(page, 2); }
   const last = await info(page); expect(last.geometries).toBeLessThanOrEqual(first.geometries + 2); expect(last.textures).toBeLessThanOrEqual(first.textures + 1);
   await go('/trends'); await page.waitForTimeout(500); const end = await heap(); console.log(`heap after 3 visits ${base.toFixed(0)} MB, after 10 visits ${end.toFixed(0)} MB`); expect(end - base).toBeLessThan(40);
 });

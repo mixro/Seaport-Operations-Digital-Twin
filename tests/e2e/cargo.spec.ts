@@ -12,7 +12,7 @@ test('tank farm: an emergency stop, the valve exercise, and refusal of an unsafe
   const time = page.getByLabel(/Closing time/); await time.focus(); await page.keyboard.press('Home'); await expect(page.locator('main')).toContainText('29', { timeout: 5_000 });
 });
 test('vehicle yard and services answer to the student', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 }); await page.goto('/cruise'); await page.locator('#staff').getByRole('button', { name: 'Manual' }).click(); await expect(page.locator('#staff fieldset')).toBeEnabled(); await page.locator('#faults li', { hasText: 'Battery of a parked car' }).getByRole('button', { name: 'Start fault' }).click(); await speed(page, 100); const tow = page.locator('#yard button'); await expect(tow).toBeVisible({ timeout: 15_000 }); await tow.click();
+  await page.setViewportSize({ width: 1440, height: 900 }); await page.goto('/cruise'); await page.locator('#staff').getByRole('button', { name: 'Manual' }).click(); await expect(page.locator('#staff fieldset')).toBeEnabled(); await page.locator('#faults li', { hasText: 'Battery of a parked car' }).getByRole('button', { name: 'Start fault' }).click(); await speed(page, 100); const tow = page.locator('#yard').getByRole('button', { name: 'Tow to the open place' }); await expect(tow).toBeVisible({ timeout: 15_000 }); await tow.click();
   await menu(page, 'Ship services'); await page.locator('#checks').getByRole('button', { name: 'Start fuel' }).click(); await expect(page.locator('#orders tbody tr').first()).toBeVisible();
 });
 test('3D shows the machines of the new terminals with live values', async ({ page }) => {

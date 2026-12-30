@@ -1,12 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import type { SimEvent } from '@/engine/core/types';
 import { assetName, t } from '@/i18n';
 import { alarmRows, type AlarmRow } from '@/store/status';
-import { command, useTwin } from '@/store/twin';
+import { command, useTwin, whyOf } from '@/store/twin';
+import { useLocked } from '@/store/learn';
+import { ASSETS } from '@/seed/assets';
 import { eventText, hhmm } from '../format';
 import { Dialog } from './basic';
 
 const SHAPE = ['', '◆', '▲', '■', '●'], TONE = ['', 'text-crit', 'text-warn', 'text-accent', 'text-mute'];
+const PLACE: Record<string, string> = { SEA: '/weather', PORT: '/', CHANNEL: '/channel', PWR: '/power', 'SS-M': '/power' };
 export const Priority = ({ p, text = true }: { p: number; text?: boolean }) => <span className={`${TONE[p]} font-semibold whitespace-nowrap`}><span aria-hidden="true">{SHAPE[p]}</span>{text ? ` ${t('alarm.priority.' + p)}` : <span className="sr-only">{t('alarm.priority.' + p)}</span>}</span>;
 
 export function AlarmList({ system, short = false, max = 99, filter = '' }: { system?: string; short?: boolean; max?: number; filter?: string }) {
@@ -41,11 +45,14 @@ export function chainOf(events: SimEvent[], id: number): SimEvent[] {
   while (e && out.length < 12) { out.push(e); e = e.cause ? m.get(e.cause) : undefined; }
   return out;
 }
-export function Why({ id, onClose }: { id: number; onClose: () => void }) {
-  const events = useTwin((s) => s.events); const chain = useMemo(() => chainOf(events, id), [events, id]);
+/** The chain of causes of an event, or of the present value of a reading. Locked while a hidden fault is still to be found. */
+export function Why({ id, of, onClose }: { id?: number; /** a reading or a machine */ of?: string; onClose: () => void }) {
+  const locked = useLocked(), [found, setFound] = useState<SimEvent[] | null>(null); useEffect(() => { if (of && !locked) void whyOf(of).then(setFound); }, [of, locked]);
+  const events = useTwin((s) => s.events); const chain = useMemo(() => (of ? found ?? [] : chainOf(events, id ?? 0)), [events, id, of, found]);
+  if (locked) return <Dialog title={t('why.title')} onClose={onClose}><p>{t('why.locked')}</p></Dialog>;
   return <Dialog title={t('why.title')} onClose={onClose}>
     {chain.length > 1 && <p className="mb-3 text-mute">{t('why.chain')}</p>}
-    <ol>{chain.map((e, i) => <li key={e.id} className="relative flex gap-3 pb-4"><span className="num w-11 shrink-0 text-sm text-mute">{hhmm(e.at)}</span><span className={`relative z-1 mt-1.5 size-3 shrink-0 rounded-full ${i === chain.length - 1 ? 'bg-accent' : 'border-2 border-accent bg-panel'}`} />{i < chain.length - 1 && <span className="absolute top-4 bottom-0 left-[3.8rem] w-0.5 bg-line" />}<div><b className="font-medium">{eventText(e)}</b><div className="text-sm text-mute">{assetName(e.asset)}</div></div></li>)}</ol>
+    <ol>{chain.map((e, i) => <li key={e.id} className="relative flex gap-3 pb-4"><span className="num w-11 shrink-0 text-sm text-mute">{hhmm(e.at)}</span><span className={`relative z-1 mt-1.5 size-3 shrink-0 rounded-full ${i === chain.length - 1 ? 'bg-accent' : 'border-2 border-accent bg-panel'}`} />{i < chain.length - 1 && <span className="absolute top-4 bottom-0 left-[3.8rem] w-0.5 bg-line" />}<div><b className="font-medium">{eventText(e)}</b><div className="text-sm text-mute">{e.asset in PLACE || ASSETS.has(e.asset) ? <Link className="underline underline-offset-4" to={PLACE[e.asset] ?? `/port3d?select=${e.asset}`} onClick={onClose}>{assetName(e.asset)}</Link> : assetName(e.asset)}</div></div></li>)}</ol>
     <p className="text-sm text-mute">{chain.length > 1 ? t('why.root') : t('why.none')}</p>
   </Dialog>;
 }

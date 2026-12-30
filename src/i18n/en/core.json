@@ -114,7 +114,7 @@
   "firstLift": "First lift",
   "departure": "Next departure"
  },
- "common": {
+ "common": { "scrollArea": "This part scrolls. Use the arrow keys.", "next": "Next", "back": "Back", "howItWorks": "How it works",
   "collapseAll": "Collapse all",
   "expandAll": "Expand all",
   "fullView": "Full view",
@@ -298,7 +298,7 @@
   "since": "since {time}",
   "count": "{n} active"
  },
- "why": {
+ "why": { "locked": "This button is locked until you have given your answer. Look for the evidence on the pages first.", "value": "Why this value?",
   "title": "Why did this happen?",
   "chain": "The newest event is first. Each line was caused by the line below it.",
   "root": "This is the first cause in the log.",
@@ -345,22 +345,6 @@
   "networkText": "The value travels with its time. If it stops arriving, the screen keeps the last value and marks it as stale.",
   "screenText": "Now: {value}, {quality}, {source}."
  },
- "sim": {
-  "title": "Simulation Center",
-  "run": "Run",
-  "seed": "Seed",
-  "seedHint": "The same seed always gives the same port.",
-  "start": "Start a new run",
-  "rewind": "Rewind and replay",
-  "rewindHint": "Go back, then watch the same story again or decide differently.",
-  "back": "Go back {n}",
-  "keep": "Repeat my later actions",
-  "faults": "Faults",
-  "active": "Active faults",
-  "none": "No active faults.",
-  "more": "Scenarios, comparison and debrief arrive with phase 10.",
-  "at": "since {time}"
- },
  "admin": {
   "title": "Administration",
   "role": "Role",
@@ -377,8 +361,5 @@
   "about": "About this twin",
   "limits": "All data is simulated. The port, the ships and the ratings are fictional teaching values. The app never connects to real equipment or live ship tracking. It is not for navigation, and it does not replace certified training for pilots, masters, VTS operators, crane operators, engineers or fire crews."
  },
- "soon": {
-  "title": "{page} arrives with phase {n}",
-  "text": "The engine behind it is not built yet, so this page shows nothing instead of invented values."
- }
+"sound": { "name": "Sound", "on": "On", "off": "Off", "volume": "Volume", "hint": "Waves, wind, rain, gulls, ship horns, crane warnings, containers and radio tones, made by the app. The alarm tone belongs to a simulated alarm. Single sounds stop above ×20." }
 }

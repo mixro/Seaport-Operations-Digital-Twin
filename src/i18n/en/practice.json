@@ -1,0 +1,733 @@
+{
+ "shift": {
+  "duty": {
+   "t": "Port duty manager",
+   "p": "You lead the whole port for three hours. You see everything a little, and you set the order.",
+   "k": {
+    "grid": {
+     "t": "Grid line A is gone",
+     "from": "Control room",
+     "m": "One of our two grid lines failed. The other one carries the port. What do you want?",
+     "a": [
+      "Support the network with the battery and avoid extra load",
+      "Start all cranes to catch up",
+      "Do nothing, we have light"
+     ],
+     "w": "The reserve is gone. The battery takes load from the last line and gives time."
+    },
+    "squall": {
+     "t": "A squall is coming",
+     "from": "Weather service",
+     "m": "Gusts over 18 m/s in some minutes.",
+     "a": [
+      "Cranes stop now, crews tend the lines",
+      "Work faster until it comes",
+      "Send the crews home by car along the quay"
+     ],
+     "w": "People and lines come first. A few minutes of work are worth less than a broken line."
+    },
+    "door": {
+     "t": "Door alarm",
+     "from": "Security desk",
+     "m": "A door reports that it was forced. The camera shows nothing yet.",
+     "a": [
+      "Check the camera, then send a guard",
+      "Close the whole port",
+      "Ignore it, it is the wind"
+     ],
+     "w": "Every alarm is checked in fixed steps. Most are harmless, but one is not."
+    },
+    "jit": {
+     "t": "A ship asks",
+     "from": "Ship master by e-mail",
+     "m": "We are early. Should we hurry to be first in the line?",
+     "a": [
+      "No, please arrive when the berth is free",
+      "Yes, full speed",
+      "Stay at sea for a week"
+     ],
+     "w": "Slow sailing saves fuel and keeps the anchorage free."
+    },
+    "gate": {
+     "t": "Trucks on the road",
+     "from": "Police",
+     "m": "Your trucks stand on the public road.",
+     "a": [
+      "We open more lanes now and lower the next bookings",
+      "It is not our road",
+      "We close the gate"
+     ],
+     "w": "A queue on the road is a danger for everybody. More lanes help within minutes."
+    }
+   }
+  },
+  "vts": {
+   "t": "VTS operator",
+   "p": "You watch the ship traffic. Clear words and early decisions prevent accidents.",
+   "k": {
+    "haze": {
+     "t": "Fog in the entrance",
+     "from": "Pilot boat",
+     "m": "We cannot see the breakwater any more.",
+     "a": [
+      "Channel closed. All ships keep their position",
+      "Come in slowly, one by one",
+      "Use your horn and go on"
+     ],
+     "w": "With less than 1,000 m of visibility the port stops traffic. Ships that wait safely are no problem."
+    },
+    "buoy": {
+     "t": "A buoy moved",
+     "from": "Fishing boat",
+     "m": "A green buoy lies at the wrong place!",
+     "a": [
+      "Thank you. We warn all ships and send the service boat",
+      "Please push it back",
+      "That is not important"
+     ],
+     "w": "A buoy at the wrong place is worse than none, because it shows a wrong way."
+    },
+    "radar": {
+     "t": "The traffic screen is dark",
+     "from": "IT desk",
+     "m": "The traffic system does not answer.",
+     "a": [
+      "Start the reserve copy, and keep contact by radio",
+      "Wait for tomorrow",
+      "Let ships decide alone"
+     ],
+     "w": "The reserve copy takes over within minutes. Until then radio and paper keep the picture."
+    },
+    "clear": {
+     "t": "The fog lifts",
+     "from": "Weather service",
+     "m": "Visibility is above 5 km again.",
+     "a": [
+      "Check the buoys, then open the channel",
+      "All ships start at the same time",
+      "Keep it closed until the evening"
+     ],
+     "w": "Open step by step. One ship after the other keeps safe gaps."
+    },
+    "slow": {
+     "t": "A long line of ships",
+     "from": "Berth planner",
+     "m": "Many ships want to enter now, and the berths are full.",
+     "a": [
+      "Ask the next ship to slow down",
+      "Bring all ships in and let them wait in the basin",
+      "Send them to another port"
+     ],
+     "w": "A ship that is still at sea can save fuel. The anchorage stays free."
+    }
+   }
+  },
+  "berth": {
+   "t": "Berth planner",
+   "p": "You give ships their place and time. Water depth, lines and tugs decide with you.",
+   "k": {
+    "jit": {
+     "t": "Early or on time?",
+     "from": "Shipping agent",
+     "m": "Our next ship could arrive some hours early.",
+     "a": [
+      "Please slow down and come when the berth is free",
+      "Hurry up",
+      "Come and wait at the berth of another ship"
+     ],
+     "w": "The plan stays quiet, and the ship burns less fuel."
+    },
+    "line": {
+     "t": "Lines at the jetty",
+     "from": "Jetty guard",
+     "m": "The lines of the tanker are tight, and nobody is there.",
+     "a": [
+      "The crew goes now and tends the lines",
+      "The tide will fix it",
+      "Pump faster so that it leaves early"
+     ],
+     "w": "A tanker that moves can pull on the loading arms. This is urgent."
+    },
+    "silt": {
+     "t": "Is the water still deep enough?",
+     "from": "Survey team",
+     "m": "After the last storm we saw more mud in the channel.",
+     "a": [
+      "Measure it now, before the next deep ship",
+      "Use the old map",
+      "Ask the ships to try it"
+     ],
+     "w": "Plans with an old map are dangerous. A survey gives the real depth."
+    },
+    "dredge": {
+     "t": "The result of the survey",
+     "from": "Survey team",
+     "m": "Two parts of the channel are too shallow.",
+     "a": [
+      "Plan the dredger for these parts",
+      "Tell ships to load less for ever",
+      "Wait for the next storm"
+     ],
+     "w": "The dredger brings the depth back. Until then deep ships use high water."
+    },
+    "hold": {
+     "t": "A tug is broken",
+     "from": "Tug master",
+     "m": "One tug has engine trouble. We have fewer tugs for the next hours.",
+     "a": [
+      "The next ship waits until enough tugs are free",
+      "The ship comes in with one tug less",
+      "Use the pilot boat to push"
+     ],
+     "w": "Fewer tugs means one ship after the other. A short wait is better than a hard berthing."
+    }
+   }
+  },
+  "yard": {
+   "t": "Yard planner",
+   "p": "You keep boxes moving, cold and safe.",
+   "k": {
+    "reefer": {
+     "t": "Reefers without power",
+     "from": "Reefer team",
+     "m": "All sockets of block F1 are dead.",
+     "a": [
+      "Repair the supply first, then measure the boxes",
+      "Open the boxes",
+      "Move all boxes to the ship"
+     ],
+     "w": "One repair helps more than a hundred boxes at once."
+    },
+    "stuck": {
+     "t": "A box hangs on the crane",
+     "from": "Crane driver 2",
+     "m": "My spreader does not open. The box hangs over the quay.",
+     "a": [
+      "Clear the area. We use the safe way to recover it",
+      "Shake it loose",
+      "Drive with it to the yard"
+     ],
+     "w": "Nobody stands under a hanging load. The recovery follows fixed steps."
+    },
+    "quota": {
+     "t": "Tomorrow's bookings",
+     "from": "Truck company",
+     "m": "Can all our trucks come between 8 and 9?",
+     "a": [
+      "Please spread them. We limit each hour",
+      "Yes, all together",
+      "No trucks tomorrow"
+     ],
+     "w": "A limit for each hour cuts the peak. The same number of trucks waits less."
+    },
+    "leak": {
+     "t": "A drum leaks",
+     "from": "Yard worker",
+     "m": "Something drips out of a box in block H1, and it smells.",
+     "a": [
+      "Everybody away against the wind. The special team comes",
+      "Put the box in the water",
+      "Close the hole with tape"
+     ],
+     "w": "Dangerous goods need trained people. Distance protects everybody else."
+    },
+    "rope": {
+     "t": "An old rope",
+     "from": "Workshop",
+     "m": "The hoist rope of crane 1 has many hours. Shall we look at it?",
+     "a": [
+      "Yes, open a job for the next quiet time",
+      "Only when it breaks",
+      "Paint it"
+     ],
+     "w": "Planned work costs hours. A broken rope costs days and can hurt people."
+    }
+   }
+  },
+  "electric": {
+   "t": "Electrical engineer",
+   "p": "You keep power, cooling and water running, with a reserve for the next failure.",
+   "k": {
+    "feeder": {
+     "t": "Line A is dead",
+     "from": "Protection system",
+     "m": "Grid line A tripped. Line B carries everything.",
+     "a": [
+      "Use the battery to take load from line B",
+      "Close line A by hand",
+      "Switch all lights on to test"
+     ],
+     "w": "Never close a tripped line without a reason. First support what still works."
+    },
+    "back": {
+     "t": "The grid operator calls",
+     "from": "Grid operator",
+     "m": "The fault on line A is repaired. You may use it again.",
+     "a": [
+      "Good, we clear the fault and go back to two lines",
+      "We stay with one line for ever",
+      "Please send more voltage"
+     ],
+     "w": "With two lines the network can lose one part again. This is N-1."
+    },
+    "chiller": {
+     "t": "Cooling with one machine",
+     "from": "Building desk",
+     "m": "Chiller 1 tripped. Chiller 2 does all the work.",
+     "a": [
+      "Make chiller 2 the lead, then repair chiller 1",
+      "Switch off both",
+      "Open the server room door"
+     ],
+     "w": "The server room needs cold water. Take care of the machine that still works."
+    },
+    "pump": {
+     "t": "Strange noise in the pump room",
+     "from": "Water operator",
+     "m": "Pump 1 stopped. The pressure is fine.",
+     "a": [
+      "Make pump 2 the lead pump and lock pump 1",
+      "Start pump 1 again and again",
+      "Raise the pressure"
+     ],
+     "w": "The users feel nothing, but the reserve is gone. Lock the bad pump before work."
+    },
+    "light": {
+     "t": "Birds at the lamps",
+     "from": "Nature warden",
+     "m": "Your lights shine far over the water. Birds fly to them.",
+     "a": [
+      "We turn the light shields on",
+      "We switch all lights off now",
+      "Birds are not our work"
+     ],
+     "w": "Shields keep the light on the work. Nobody loses safety."
+    }
+   }
+  },
+  "tanker": {
+   "t": "Tanker terminal supervisor",
+   "p": "You are responsible for the jetty and the tanks. Stopping is always allowed.",
+   "k": {
+    "light": {
+     "t": "Thunderstorm",
+     "from": "Weather service",
+     "m": "Lightning within 10 km of the jetty.",
+     "a": [
+      "Stop the transfer now",
+      "Finish this tank first",
+      "Open the hatches"
+     ],
+     "w": "Vapour and lightning do not go together. The stop costs little."
+    },
+    "clear": {
+     "t": "The storm is over",
+     "from": "Weather service",
+     "m": "No lightning for 30 minutes.",
+     "a": [
+      "Reset the stop and do the checks again",
+      "Start with full flow",
+      "Leave the jetty alone"
+     ],
+     "w": "After each stop ship and shore check the list again."
+    },
+    "gas": {
+     "t": "Gas at the jetty",
+     "from": "Gas detector",
+     "m": "The gas value at the loading arm rises fast.",
+     "a": [
+      "People away, transfer off, foam vehicle to the jetty",
+      "Send somebody with a lighter",
+      "Cover the detector"
+     ],
+     "w": "A foam vehicle on the spot is the best protection if the vapour catches fire."
+    },
+    "boom": {
+     "t": "Oil on the water",
+     "from": "Tug master",
+     "m": "There is a dark film beside the tanker!",
+     "a": [
+      "Close the boom around the ship now",
+      "Wait and see",
+      "Wash it away with a hose"
+     ],
+     "w": "In the first minutes the oil is still in one place. A boom keeps it there."
+    },
+    "skim": {
+     "t": "Oil inside the boom",
+     "from": "Response boat",
+     "m": "The oil is inside the boom. What next?",
+     "a": [
+      "Take it off the water with the skimmer",
+      "Open the boom",
+      "Let it dry"
+     ],
+     "w": "Waves can push oil under the boom. So it must leave the water soon."
+    }
+   }
+  },
+  "emergency": {
+   "t": "Emergency coordinator",
+   "p": "You lead the answer to accidents. People first, always.",
+   "k": {
+    "fire": {
+     "t": "Smoke in the warehouse",
+     "from": "Fire detector",
+     "m": "Smoke in the general cargo warehouse. Ten people work there.",
+     "a": [
+      "Alarm, everybody out, two fire engines go",
+      "Look for the reason first",
+      "Open all doors for fresh air"
+     ],
+     "w": "A small fire needs one hose, a large one needs an hour. Fresh air feeds it."
+    },
+    "stop": {
+     "t": "People still work there",
+     "from": "Shift leader",
+     "m": "The crane beside the warehouse still works.",
+     "a": [
+      "Stop all work in this zone",
+      "Work faster to save the cargo",
+      "Only the crane driver stays"
+     ],
+     "w": "Vehicles and loads are a danger for the fire team. The zone must be empty."
+    },
+    "water": {
+     "t": "A person in the water",
+     "from": "Radio call",
+     "m": "Somebody fell from the quay at the container berth!",
+     "a": [
+      "Throw the ring, send the boat, keep watching the person",
+      "Jump in",
+      "Look for the name of the person"
+     ],
+     "w": "In cold water strength is gone within minutes. A ring gives time."
+    },
+    "item": {
+     "t": "A bag alone",
+     "from": "Terminal host",
+     "m": "A bag stands alone in the cruise hall for 20 minutes.",
+     "a": [
+      "Follow the steps: keep distance, ask, look at the camera",
+      "Carry it outside",
+      "Open it"
+     ],
+     "w": "Most bags are only forgotten. The steps are the same each time, and nobody touches the bag."
+    },
+    "storm": {
+     "t": "Storm tomorrow",
+     "from": "Weather service",
+     "m": "A strong storm is possible tomorrow night.",
+     "a": [
+      "Begin the storm plan with the cranes",
+      "Cancel all work for a week",
+      "Talk about it tomorrow"
+     ],
+     "w": "Early work is calm work. Crane pins and tie-downs need hours."
+    }
+   }
+  }
+ },
+ "team": {
+  "blackout": {
+   "t": "The grid fails",
+   "p": "The port has no power from the grid. Decide together what comes first.",
+   "r": {
+    "duty": "You know: a cruise ship and a tanker are in port. The city says that the grid needs about two hours.",
+    "engineer": "You know: the battery helps at once, but only for a short time. Generators need fuel and one minute to start.",
+    "planner": "You know: a box hangs under a dark quay crane. Forty trucks are on their way to the gate.",
+    "safety": "You know: people sit in dark cranes. They can wait, but not for hours. No fire is reported."
+   },
+   "w": "The battery bridges the first minutes. The generators follow for important users. Then people and hanging loads are brought to safety, and new trucks are held back."
+  },
+  "warehouse": {
+   "t": "Fire in the warehouse",
+   "p": "Smoke comes out of the general cargo warehouse.",
+   "r": {
+    "safety": "You know: two engines are ready. The way to the hydrants is free only if the forklifts stop.",
+    "duty": "You know: twelve people work in this zone. Two of them did not answer the radio.",
+    "engineer": "You know: the sprinklers need the fire pumps. The pumps are ready.",
+    "planner": "You know: the warehouse holds paper and timber. No dangerous goods are inside."
+   },
+   "w": "The zone is emptied first, then the engines go, the pumps give water, and the medical team stands by. Foam is for burning liquids, not for paper."
+  },
+  "spill": {
+   "t": "Oil beside the tanker",
+   "p": "Oil comes out of the hull of the tanker. The tide begins to rise.",
+   "r": {
+    "safety": "You know: the boom at the jetty can close in some minutes. The skimmer works only inside a boom.",
+    "vts": "You know: a ship wants to pass in 40 minutes. Its waves would push the oil under a boom.",
+    "duty": "You know: the city takes water from an intake near the port. The current goes there in about two hours.",
+    "planner": "You know: no berth is needed today. A delay is possible."
+   },
+   "w": "Hold the oil at the ship first, stop the traffic, protect the water intake, then take the oil off the water."
+  },
+  "gale": {
+   "t": "A squall is coming",
+   "p": "Strong wind reaches the port in 20 minutes.",
+   "r": {
+    "vts": "You know: a large container ship asks to enter now. It has a high side.",
+    "planner": "You know: three quay cranes work. Each needs five minutes to put its load down.",
+    "duty": "You know: the wind can push a crane along its rail. Pins need the crane to stand still.",
+    "safety": "You know: the lines of the ship are a little loose on one side."
+   },
+   "w": "Keep the ship outside, stop the work, pin the cranes, then tend the lines. Pins are possible only when the cranes stand."
+  }
+ },
+ "trip": {
+  "import": {
+   "t": "One import container",
+   "g": "From the sea to the shop.",
+   "s": [
+    {
+     "h": "At sea",
+     "p": "The box stands on the ship among thousands of others. The port already knows its number, weight and place."
+    },
+    {
+     "h": "The quay crane",
+     "p": "The spreader locks onto the corners and lifts the box over the rail. A camera reads its number."
+    },
+    {
+     "h": "In the yard",
+     "p": "A tractor brings the box to its block. The system gives it an address with block, bay, row and tier."
+    },
+    {
+     "h": "Customs",
+     "p": "The papers are checked. Some boxes go to a scan or a physical check. Until the release the box may not leave."
+    },
+    {
+     "h": "Out of the stack",
+     "p": "The truck is booked. The yard crane moves the boxes on top away and puts this one on the truck."
+    },
+    {
+     "h": "The gate",
+     "p": "Number, seal and release are checked once more. Then the box drives to the shop."
+    }
+   ]
+  },
+  "export": {
+   "t": "One export container",
+   "g": "From the factory to the sea.",
+   "s": [
+    {
+     "h": "The gate",
+     "p": "The truck has an appointment. The scale confirms the weight, because the ship needs the verified gross mass."
+    },
+    {
+     "h": "In the yard",
+     "p": "The box waits with others for the same ship. Heavy boxes stand so that they can go on board first."
+    },
+    {
+     "h": "Or by train",
+     "p": "Some boxes arrive by train. A rail crane takes them off, and dozens of trucks stay away from the road."
+    },
+    {
+     "h": "To the quay",
+     "p": "The ship is here. A tractor brings the box below the crane at the right minute."
+    },
+    {
+     "h": "On board",
+     "p": "Heavy boxes go down, light ones go up. The crane places the box in its cell, and workers lash it on deck."
+    },
+    {
+     "h": "Goodbye",
+     "p": "Tugs and a pilot bring the ship out. The papers travel faster than the box."
+    }
+   ]
+  },
+  "ship": {
+   "t": "One ship",
+   "g": "From the anchorage to the quay and back.",
+   "s": [
+    {
+     "h": "The outer channel",
+     "p": "The ship waits for enough water. Its captain and the traffic centre talk by radio."
+    },
+    {
+     "h": "The pilot",
+     "p": "The pilot climbs on board near the entrance. Now two people know: one the ship, one the port."
+    },
+    {
+     "h": "The tugs",
+     "p": "At low speed the rudder is weak. Tugs hold the ship while it turns and comes to the quay."
+    },
+    {
+     "h": "At the quay",
+     "p": "Lines hold the ship. The cranes begin within the first hour."
+    },
+    {
+     "h": "Shore power",
+     "p": "If the ship can use shore power, it stops its engines. The air at the quay gets cleaner."
+    },
+    {
+     "h": "Departure",
+     "p": "The work is done, the papers are ready, and the next ship is already on its way."
+    }
+   ]
+  },
+  "grain": {
+   "t": "One load of grain",
+   "g": "From the hold to the bread.",
+   "s": [
+    {
+     "h": "In the hold",
+     "p": "The grain lies loose in the ship. The hatches open only in dry weather."
+    },
+    {
+     "h": "The unloader",
+     "p": "A grab takes up to some tonnes and drops them into the hopper. The hopper smooths the flow."
+    },
+    {
+     "h": "On the belts",
+     "p": "Three belts carry the grain. Filters suck the dust away, because dust can explode."
+    },
+    {
+     "h": "In the silo",
+     "p": "The grain rests. Sensors watch its temperature, and fans bring cool air."
+    },
+    {
+     "h": "Away",
+     "p": "Trucks and trains take the grain to the mill. The scale checks that nothing is lost."
+    }
+   ]
+  },
+  "fuel": {
+   "t": "One litre of fuel",
+   "g": "From the tanker to the ship's engine.",
+   "s": [
+    {
+     "h": "At the jetty",
+     "p": "Loading arms connect the tanker. Ship and shore check the list together."
+    },
+    {
+     "h": "In the pipe",
+     "p": "Pumps on the ship push the product to land. Slow at first, then faster."
+    },
+    {
+     "h": "In the tank",
+     "p": "The level rises. A gauge measures it, and a separate switch protects against overflow."
+    },
+    {
+     "h": "The vapour",
+     "p": "The tank breathes when it fills. The vapour goes to a unit that turns it back into liquid."
+    },
+    {
+     "h": "To another ship",
+     "p": "The bunker barge takes fuel to a ship at the quay, with a hose, a checklist and a stop button."
+    }
+   ]
+  },
+  "guest": {
+   "t": "One cruise passenger",
+   "g": "From the cabin to the bus.",
+   "s": [
+    {
+     "h": "The ship arrives",
+     "p": "The ship is a small town. The gangway waits until the lines are fast."
+    },
+    {
+     "h": "The gangway",
+     "p": "The guest walks to land. Its slope changes with the tide."
+    },
+    {
+     "h": "Passport control",
+     "p": "This is often the narrowest place. The number of open counters decides about the queue."
+    },
+    {
+     "h": "Lift and escalator",
+     "p": "Some guests need the lift. When it fails, the terminal needs a plan for them."
+    },
+    {
+     "h": "The bus",
+     "p": "Luggage, bus and taxi must come together. Then the guest sees the city."
+    }
+   ]
+  },
+  "kwh": {
+   "t": "One kilowatt-hour",
+   "g": "From the grid to the light at the quay.",
+   "s": [
+    {
+     "h": "The main substation",
+     "p": "Energy arrives with 132 kV. High voltage means low current and low loss."
+    },
+    {
+     "h": "The transformer",
+     "p": "It brings the voltage down to 11 kV. It hums, gets warm and loses less than 1 %."
+    },
+    {
+     "h": "The ring",
+     "p": "Cables form a ring. If one cable fails, energy comes from the other side."
+    },
+    {
+     "h": "A quay crane",
+     "p": "The motor lifts a box. When the box goes down, a part of the energy comes back."
+    },
+    {
+     "h": "A reefer",
+     "p": "Another part keeps fruit cold in block F1, day and night."
+    },
+    {
+     "h": "A cruise ship",
+     "p": "A ship at shore power can use as much as a small town. Its own engines are silent."
+    }
+   ]
+  }
+ },
+ "lab": {
+  "tide": {
+   "t": "Draught and tide",
+   "p": "A deep ship can pass only when the water is high enough.",
+   "task": "Find an hour when a ship with a draught of 14.5 m has at least 1.5 m of water under its keel.",
+   "w": "The water level changes during the day. So a deep ship gets a window of some hours around high water."
+  },
+  "squat": {
+   "t": "Squat and speed",
+   "p": "A moving ship sinks a little into the water.",
+   "task": "Find the highest speed that still leaves 1.0 m under the keel of a ship with 14.0 m of draught.",
+   "w": "Squat grows with the square of the speed. A little less speed gives much more water."
+  },
+  "sway": {
+   "t": "Crane sway",
+   "p": "The box hangs on ropes and swings like a pendulum.",
+   "task": "Find a trolley ramp time that leaves less than 0.2 m of swing, with 20 m of rope.",
+   "w": "If the ramp lasts exactly one swing period, the load stands still at the end. This is how automatic anti-sway works."
+  },
+  "balance": {
+   "t": "Ship balance",
+   "p": "Weight high up or on one side changes how a ship behaves.",
+   "task": "Load 3,000 t with a list under 1° and a GM between 1.0 m and 3.0 m.",
+   "w": "Heavy boxes low keep GM up. Equal weight left and right keeps the list near zero."
+  },
+  "mooring": {
+   "t": "Mooring angle",
+   "p": "Only a part of the line force holds the ship.",
+   "task": "Hold a wind of 20 m/s with a load of less than 50 % in each line.",
+   "w": "Flat lines, square to the ship, use most of their strength. More lines share the load."
+  },
+  "yard": {
+   "t": "Yard filling",
+   "p": "Boxes that stand on top must move first.",
+   "task": "Find the highest filling with less than 1.0 extra move for each box.",
+   "w": "From about 80 % the free places are gone. Then each search costs more than one extra move."
+  },
+  "queue": {
+   "t": "Queue at the gate",
+   "p": "Trucks arrive by chance, not one by one in order.",
+   "task": "Serve 100 trucks an hour with an average queue under 5 trucks and the fewest lanes.",
+   "w": "Near 100 % load a queue explodes. A small reserve makes the waiting time short."
+  },
+  "surge": {
+   "t": "Valve and pressure wave",
+   "p": "Moving liquid does not want to stop.",
+   "task": "Find the shortest closing time that keeps the pressure at 2,400 m³/h under 10 bar.",
+   "w": "If the valve needs longer than the wave needs to return, the pressure falls quickly."
+  },
+  "peak": {
+   "t": "Peak power",
+   "p": "Many cranes at the same time make a high peak.",
+   "task": "Keep the grid power under 9 MW with six cranes. Use the battery and a limit for starting together.",
+   "w": "The bill counts the highest quarter of an hour. A battery or a small wait cuts the top of the peak."
+  }
+ }
+}

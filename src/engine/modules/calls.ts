@@ -7,9 +7,10 @@ import { PARAMS as P } from '@/seed/params';
 import { advance, chase, cpa, hullGap, route, type Body, type Leg } from '../marine/motion';
 import { canPass, SILT_N, under, type Under } from '../marine/depth';
 import { tideAt } from './environment';
-import { atBerth, check, DAY, ends, HOUR, makeDay, planned, replan, TRANSIT } from '../marine/plan';
+import { atBerth, check, DAY, ends, HOUR, makeDay, moreCalls, planned, replan, TRANSIT } from '../marine/plan';
 import { energy, FENDER, lineLoad, LINES, tugsFor, windForce } from '../marine/mooring';
 import type { DredgeState } from './dredge';
+import type { DriveState } from './drive';
 import type { TerminalState } from '../terminal/types';
 import { jobOf } from '../terminal/job';
 import type { Boat, Call, CallsState, Reason, Status } from '../marine/types';
@@ -18,9 +19,9 @@ const SEA = -21000, DECIDE = -15400, EAST = Math.PI / 2, WEST = -Math.PI / 2, SO
 const HOMES: [number, number][] = [[1965, -26], [1965, -42], [2015, -26], [2015, -42]], PHOMES: [number, number][] = [[2080, -22], [2115, -22]];
 const still = (x: number, y: number, psi: number): Body => ({ x, y, psi, u: 0, r: 0, s: 0, vx: 0, vy: 0 });
 const T = (c: Call) => SHIP_TYPES[c.kind];
-const quayY = (c: Call) => (c.berth === 'JETTY' ? -243.6 : -1.9) - T(c).B / 2;
+export const quayY = (c: Call) => (c.berth === 'JETTY' ? -243.6 : -1.9) - T(c).B / 2;
 const laneY = (c: Call) => (c.berth === 'JETTY' ? -385 : -170);
-const side = (c: Call) => (c.berth === 'BULK' || c.berth === 'JETTY' ? WEST : EAST);
+export const side = (c: Call) => (c.berth === 'BULK' || c.berth === 'JETTY' ? WEST : EAST);
 const MOVING: Status[] = ['inbound', 'channel', 'turning', 'berthing', 'unberthing', 'outbound', 'emergency'];
 export const underway = (c: Call) => !!c.body && MOVING.includes(c.status);
 
@@ -49,6 +50,7 @@ const sealed = (ctx: Ctx): Reason | null => (ctx.flag('plan.ships') ? 'storm' : 
 /** May this inbound ship use the channel now? Returns the reason that stops it, or null. */
 function entry(ctx: Ctx, s: CallsState, c: Call, lead: number): Reason | null {
   if (c.hold) return 'hold'; if (ctx.flag('svc.barge')) return 'barge'; if (s.closed || !ctx.flag('pwr.ups', true)) return 'closed'; const no = sealed(ctx); if (no) return no;
+  const fx = ctx.peek<DredgeState>('dredge')?.quay[c.berth]?.fx; if (fx !== undefined && Math.abs(c.x - fx) < T(c).L / 2 + 15) return 'berth'; // no ship on a broken fender
   const taken = s.calls.some((o) => o !== c && atBerth(o) && o.berth === c.berth && Math.abs(o.x - c.x) < (T(o).L + T(c).L) / 2 + 20); if (taken || c.start > ctx.time + lead + TRANSIT + 2700) return 'berth';
   if (ctx.num('env.vis') < L.fogStop) return 'fog'; if (ctx.num('env.hs') > L.pilotWave) return 'wave'; if (ctx.num('env.wind') > L.craneWarn) return 'wind';
   if (!canPass(c.T, ctx.time + lead, true, ctx.num('env.hs'), s.silt)) return 'tide';
@@ -97,14 +99,18 @@ function settle(ctx: Ctx, s: CallsState) {
 function moorNow(ctx: Ctx, c: Call, start: SimTime, f: number, vb: number) { const now = ctx.time; c.start = start; c.eta = start - TRANSIT; c.body = still(c.x, quayY(c), side(c)); c.status = 'working'; c.done = c.work * f; c.T = c.tin + (c.tout - c.tin) * f; c.moor = { lines: lineCount(c), load: 0.15, surge: 0, tended: tideAt(now) - c.T, parted: 0, vb }; c.times.pbp.a = c.eta; c.times.berth.a = start; c.times.start.a = start + HOUR; c.ready = now; redate(c, 0); }
 const lineCount = (c: Call) => (T(c).L > 340 ? 16 : T(c).L > 250 ? 14 : T(c).L > 170 ? 12 : 10);
 
+/** For the traffic desk: the reason that stops a ship now, or null. */
+export const mayEnter = (ctx: Ctx, s: CallsState, c: Call) => entry(ctx, s, c, c.status === 'inbound' ? Math.max(0, (C.outerFrom - c.body!.y) / 5.6) : 2100);
+export const mayLeave = (ctx: Ctx, s: CallsState, c: Call) => exit(ctx, s, c);
+
 export const calls: Module<CallsState> = {
   id: 'calls', period: 1,
   create(ctx) {
-    const r = ctx.rng('calls'), today = Math.floor((ctx.time + P.localOffset) / DAY) * DAY - P.localOffset, slt = ctx.rng('silt');
+    const today = Math.floor((ctx.time + P.localOffset) / DAY) * DAY - P.localOffset, slt = ctx.rng('silt');
     const s: CallsState = { calls: [], boats: [], pilots: [1, 2, 3, 4].map((n) => ({ id: `Pilot ${n}`, call: null, free: 0 })), next: 101, until: today - 4 * DAY, closed: false, region: 'A', silt: Array.from({ length: SILT_N }, (_, i) => 0.12 + 0.12 * sin(i * 0.9) + slt.range(0, 0.1)), mud: [], surveyed: [], surveyAt: ctx.time - 9 * DAY, log: { moves: 0, departed: 0, late: 0, waited: {}, minUkc: 99, minGap: 99999 }, seq: 0, stuck: null };
     s.surveyed = s.silt.map((v) => v - 0.03); s.mud = [...s.silt];
     TUGS.forEach((id, i) => { const [x, y] = HOMES[i]!; s.boats.push({ id, type: 'tug', home: [x, y], body: still(x, y, EAST), job: { kind: 'home' }, push: 0, out: false }); }); PILOT_BOATS.forEach((id, i) => { const [x, y] = PHOMES[i]!; s.boats.push({ id, type: 'pilot', home: [x, y], body: still(x, y, SOUTH), job: { kind: 'home' }, push: 0, out: false }); });
-    extend(s, r, today + 14 * DAY); replanPast(s, ctx.time); settle(ctx, s); replan(s.calls, ctx.time, s.silt, 0.9); publish(ctx, s); return s;
+    extend(ctx, s, today + 14 * DAY); replanPast(s, ctx.time); settle(ctx, s); replan(s.calls, ctx.time, s.silt, 0.9); publish(ctx, s); return s;
   },
   step(ctx, s) {
     const now = ctx.time;
@@ -127,7 +133,7 @@ export const calls: Module<CallsState> = {
     tend(ctx, s, cmd, event) { const c = find(s, cmd.target); if (!c?.moor) return refuse('refuse.notMoored'); c.moor.tended = level(ctx, c); c.moor.lines = Math.min(lineCount(c), c.moor.lines + c.moor.parted); c.moor.parted = 0; c.event = event(); },
     work(_ctx, s, cmd, event) { // false stops the work, true starts it, a number sets the number of quay cranes
       const c = find(s, cmd.target); if (!c?.moor) return refuse('refuse.notMoored'); const n = typeof cmd.value === 'number' ? Math.round(cmd.value) : cmd.value === false ? 0 : TRADE[c.kind].cranes; if (typeof cmd.value === 'number') { const left = 6 - s.calls.reduce((a, o) => a + (o !== c && o.berth === 'CT' && o.status === 'working' ? o.cranes : 0), 0); if (n < 1 || n > left) return refuse('refuse.noCrane', { n: left }); } c.cranes = n; c.hold = false; c.wait = cmd.value === false ? 'hold' : null; c.event = event(); },
-    channel(_ctx, s, cmd, event) { s.closed = cmd.value === 'closed' || cmd.value === false; event(); },
+    channel(_ctx, s, cmd, event) { s.closed = cmd.value === 'closed' || cmd.value === false; s.shut = event(); },
     region(_ctx, s, cmd, event) { s.region = cmd.value === 'B' ? 'B' : 'A'; event(); },
     survey(ctx, s, _cmd, event) { s.surveyed = [...s.silt]; s.surveyAt = ctx.time; event(); },
   },
@@ -142,7 +148,7 @@ export const calls: Module<CallsState> = {
 const now = (c: Ctx) => c.time;
 const find = (s: CallsState, id: string) => s.calls.find((c) => (c.ship === id || c.id === id) && c.status !== 'departed') ?? s.calls.find((c) => c.id === id);
 const level = (ctx: Ctx, c: Call) => ctx.num('env.tide') - c.T;
-function extend(s: CallsState, r: ReturnType<Ctx['rng']>, to: SimTime) { while (s.until < to) { const busy = new Set(s.calls.filter((c) => c.status !== 'departed' && Math.abs(c.due - s.until) < 6 * DAY).map((c) => c.ship)); s.calls.push(...makeDay(r, s.until, () => s.next++, busy)); s.until += DAY; } }
+function extend(ctx: Ctx, s: CallsState, to: SimTime) { const r = ctx.rng('calls'), k = ctx.scenario?.setup.traffic ?? 1, x = k === 1 ? null : ctx.rng('traffic'); while (s.until < to) { const busy = new Set(s.calls.filter((c) => c.status !== 'departed' && Math.abs(c.due - s.until) < 6 * DAY).map((c) => c.ship)); let day = makeDay(r, s.until, () => s.next++, busy); if (x && k < 1) day = day.filter((c) => c.kind === 'tanker' || c.kind === 'bulk' || x.chance(k)); s.calls.push(...day); if (x && k > 1) s.calls.push(...moreCalls(x, s.until, () => s.next++, busy, k - 1)); s.until += DAY; } }
 /** Plans the days before the start as if the port had worked, so that the first picture is a normal day. */
 function replanPast(s: CallsState, t: SimTime) { const t0 = t - 4 * DAY; for (const c of s.calls) if (c.eta < t0) c.eta = t0; replan(s.calls, t0 - TRANSIT, s.silt, 0.9); }
 
@@ -151,7 +157,7 @@ function minute(ctx: Ctx, s: CallsState) {
   const now = ctx.time, hs = ctx.num('env.hs'), env = ctx.causeOf('env.cause');
   s.boats.forEach((b) => { b.out = (b.type === 'tug' ? ctx.fault('tug.out', b.id) : ctx.fault('boat.out', b.id)) > 0 && b.job.kind === 'home'; });
   const grow = (0.25 / 30 / DAY) * 60 * (1 + hs * hs * 0.8), storm = ctx.fault('silt.shoal', 'CHANNEL'); const cut = ctx.peek<DredgeState>('dredge')?.cut; s.mud.forEach((v, i) => { const goal = storm && (i === 6 || i === 7) ? 0.6 + 1.4 * storm : 0; s.mud[i] = v < goal ? Math.min(goal, v + 0.02) : v + grow; s.silt[i] = s.mud[i]! - (cut?.[i] ?? 0); });
-  const today = Math.floor((now + P.localOffset) / DAY) * DAY - P.localOffset; if (s.until < today + 14 * DAY) extend(s, ctx.rng('calls'), today + 14 * DAY); s.calls = s.calls.filter((c) => c.status !== 'departed' || now - (c.times.depart.a ?? now) < 12 * HOUR);
+  const today = Math.floor((now + P.localOffset) / DAY) * DAY - P.localOffset; if (s.until < today + 14 * DAY) extend(ctx, s, today + 14 * DAY); s.calls = s.calls.filter((c) => c.status !== 'departed' || now - (c.times.depart.a ?? now) < 12 * HOUR);
   if (now % 600 === 0 || s.seq) { replan(s.calls, now, s.silt, hs); s.seq = 0; }
   for (const c of s.calls) if (c.status === 'announced' && c.jit) { const gap = c.start - TRANSIT - c.eta; if (gap > 1800) { const old = c.eta; c.eta = Math.min(c.start - TRANSIT, c.eta + 1200); const t = T(c), left = Math.max(1, (old - now) / DAY), v = left / (left + (c.eta - old) / DAY); c.saved += Math.max(0, t.fuelDay * left * (1 - v * v)); } }
   // Ships come over the horizon.
@@ -160,20 +166,22 @@ function minute(ctx: Ctx, s: CallsState) {
   for (const c of s.calls) if (c.status === 'complete' && now >= c.ready) { status(ctx, c, 'waitSail'); }
   let given = s.calls.some((c) => c.granted) || (!ctx.flag('it.vts', true) && now % 1800 >= 60), wants = false; // without the traffic system ships are cleared by voice, one each half hour
    const dig = (why: Reason | null): Reason | null => { if (why || !ctx.flag('dredge.channel')) return why; wants = true; return 'dredge'; }; // the dredger moves aside when a ship wants to pass
+  const hand = ctx.peek<DriveState>('drive'), desk = hand?.phase === 'live' && hand.station === 'vts' ? hand.ok : null; // a person gives the channel
   for (const c of s.calls.filter((q) => q.status === 'waitSail' && !q.granted).sort((a, b) => a.start + a.dur - b.start - b.dur)) {
-    const why = given ? 'channel' : dig(exit(ctx, s, c)); if (why) { waiting(ctx, c, why, 60, ['fog', 'wind', 'wave'].includes(why) ? env : undefined); continue; }
+    const why = desk && !desk.includes(c.id) ? 'hold' : given ? 'channel' : dig(exit(ctx, s, c)); if (why) { waiting(ctx, c, why, 60, reasonOf(s, why, env)); continue; }
     given = true; c.granted = true; c.wait = null; takePilot(ctx, s, c); c.pilot = true; callTugs(ctx, s, c); c.event = ctx.emit('vts.clear', c.ship, { call: c.id }, c.event || undefined);
   }
   for (const c of s.calls.filter((q) => (q.status === 'anchor' || q.status === 'inbound') && !q.granted && !q.dead).sort((a, b) => a.start - b.start)) {
     const inb = c.status === 'inbound'; if (inb && (c.legs[c.leg]?.tag === 'anchor' || c.body!.y > DECIDE)) continue;
-    const lead = inb ? Math.max(0, (C.outerFrom - c.body!.y) / 5.6) : 2100, why = given ? 'channel' : dig(entry(ctx, s, c, lead));
+    const lead = inb ? Math.max(0, (C.outerFrom - c.body!.y) / 5.6) : 2100, why = desk && !desk.includes(c.id) ? 'hold' : given ? 'channel' : dig(entry(ctx, s, c, lead));
     if (!why) { given = true; grant(ctx, s, c); if (!inb) { c.ready = now + 600; status(ctx, c, 'waitPilot'); } continue; }
-    if (inb) { if (c.body!.y > DECIDE - 700) toAnchor(ctx, s, c, why, env); } else waiting(ctx, c, why, 60, ['fog', 'wind', 'wave'].includes(why) ? env : undefined);
+    if (inb) { if (c.body!.y > DECIDE - 700) toAnchor(ctx, s, c, why, env); } else waiting(ctx, c, why, 60, reasonOf(s, why, env));
   }
-  ctx.set('mar.wants', wants); const fx = ctx.num('safe.fireX'); for (const b of s.boats) if (b.job.kind === 'fire' && !fx) b.job = { kind: 'home' };
+  ctx.set('mar.wants', wants); ctx.set('mar.snap', s.calls.find((c) => c.moor?.snap && c.moor.parted)?.id ?? '', s.broken); const fx = ctx.num('safe.fireX'); for (const b of s.boats) if (b.job.kind === 'fire' && !fx) b.job = { kind: 'home' };
   if (fx && !s.boats.some((b) => b.job.kind === 'fire')) { const b = [...s.boats].reverse().find((q) => q.type === 'tug' && !q.out && q.job.kind === 'home'); if (b) { b.job = { kind: 'fire', x: fx, y: ctx.num('safe.fireY') }; ctx.emit('tug.fire', b.id, {}, ctx.causeOf('safe.fireX')); } }
 }
-function toAnchor(ctx: Ctx, s: CallsState, c: Call, why: Reason, env?: number) { const used = new Set(s.calls.filter((o) => o.anchor >= 0 && o.body).map((o) => o.anchor)), a = [0, 1, 2, 3, 4, 5].find((q) => !used.has(q)); if (a === undefined) return; const b = c.body!; c.anchor = a; c.legs = [anchorLeg(b.y, a)]; c.leg = 0; b.s = 0; b.x = 0; waiting(ctx, c, why, 0, ['fog', 'wind', 'wave'].includes(why) ? env : undefined); ctx.emit('vts.anchor', c.ship, { a: ANCHORAGE[a]!.id, reason: why }, c.event); }
+const reasonOf = (s: CallsState, why: Reason, env?: number) => (['fog', 'wind', 'wave'].includes(why) ? env : why === 'closed' ? s.shut : undefined);
+function toAnchor(ctx: Ctx, s: CallsState, c: Call, why: Reason, env?: number) { const used = new Set(s.calls.filter((o) => o.anchor >= 0 && o.body).map((o) => o.anchor)), a = [0, 1, 2, 3, 4, 5].find((q) => !used.has(q)); if (a === undefined) return; const b = c.body!; c.anchor = a; c.legs = [anchorLeg(b.y, a)]; c.leg = 0; b.s = 0; b.x = 0; waiting(ctx, c, why, 0, reasonOf(s, why, env)); ctx.emit('vts.anchor', c.ship, { a: ANCHORAGE[a]!.id, reason: why }, c.event); }
 
 function giveWay(s: CallsState) {
   const list = s.calls.filter((c) => c.body && c.body.y < -10700 && underway(c)); const rank = (c: Call) => (c.status === 'outbound' ? 0 : c.granted ? 1 : c.legs[c.leg]?.tag === 'anchor' ? 3 : 2);
@@ -183,26 +191,41 @@ function move(ctx: Ctx, s: CallsState, c: Call) {
   const b = c.body!, t = T(c), wind = ctx.num('env.wind'), from = ctx.num('env.wdir') * DEG, now = ctx.time;
   if (c.status === 'anchor') { const e = from + 0.1 * sin(now / 700 + c.x) - b.psi, d = angleDiff(e, 0); b.r += clamp(d * 0.0002 - b.r, -0.00002, 0.00002); b.psi += b.r; b.u = b.vx = b.vy = 0; c.hours.anchor += 1 / 3600; c.fuel += (t.fuelDay * 0.06) / DAY; return; }
   if (c.status === 'waitPilot') { if (now >= c.ready) { c.legs = [{ way: [[b.x, b.y], [b.x, b.y + 0.2]], v: 0.05, end: 0, turn: route(fromAnchor(c.anchor).way).segs[0]!.h, tag: 'inbound' }, fromAnchor(c.anchor), ...berthLegs(c)]; c.leg = 0; b.s = 0; c.legs[1]!.way[0] = [b.x, b.y + 0.2]; status(ctx, c, 'inbound', c.event); } return; }
+  const hand = ctx.peek<DriveState>('drive'); if (hand?.phase === 'live' && hand.call === c.id && hand.ship) return helm(ctx, s, c, hand); if (c.hand) { c.hand = false; c.legs = [...c.legs.slice(0, -3), { way: [[b.x, b.y], [c.x, laneY(c)]], v: 0.6, end: 0.12, turn: side(c), tag: 'turning' }, ...berthLegs(c).slice(2)]; if (Math.abs(b.x - c.x) < 25 && b.y > laneY(c)) c.legs.splice(-3, 2, { way: [[b.x, b.y], [c.x, quayY(c) - 14]], v: 0.25, end: 0.13, turn: side(c), tag: 'berthing' }); c.leg = c.legs.length - (Math.abs(b.x - c.x) < 25 && b.y > laneY(c) ? 2 : 3); b.s = 0; b.u = Math.min(b.u, 0.3); }
   const leg = c.legs[c.leg]; if (!leg) return; let cap = 99;
   // Loss of the engine: the ship drifts to a stop. Tugs then tow it.
   const lost = ctx.fault('ship.engine', 'CHANNEL') > 0; if (lost && !s.stuck && leg.tag !== 'anchor' && b.y > -9500 && b.y < -1900 && (c.status === 'channel' || c.status === 'outbound')) { s.stuck = c.id; c.dead = true; const f = ctx.faultEvent('ship.engine', 'CHANNEL'); if (!c.tugs.length) callTugs(ctx, s, c); status(ctx, c, 'emergency', f); }
+  const shoal = ctx.fault('ship.ground', 'CHANNEL') > 0; if (shoal && !s.stuck && !c.dead && leg.tag === 'channel' && c.status === 'channel' && b.y > -8600 && b.y < -2600 && ctx.faultEvent('ship.ground', 'CHANNEL') !== s.grounded) { s.grounded = ctx.faultEvent('ship.ground', 'CHANNEL')!; s.stuck = c.id; c.dead = true; c.ground = { at: now, tide: ctx.num('env.tide') }; if (!c.tugs.length) callTugs(ctx, s, c); status(ctx, c, 'emergency', ctx.emit('ship.aground', c.ship, { call: c.id }, s.grounded)); }
+  if (c.ground) { // it lies still until the water has risen, or until ballast is pumped out
+    const t0 = c.ground; b.u = Math.max(0, b.u - 0.05); if (b.u > 0.05) { b.y += b.u; b.s += b.u; b.vy = b.u; return; } b.u = b.vx = b.vy = 0; const help = s.boats.filter((x) => x.job.kind === 'ship' && x.job.call === c.id && hypot(x.body.x - b.x, x.body.y - b.y) < t.L * 0.9).length;
+    if (now - t0.at > 3000 && help >= Math.min(2, c.tugs.length) && c.tugs.length && (ctx.num('env.tide') > t0.tide + 0.3 || now - t0.at > 5 * HOUR)) { delete c.ground; c.dead = false; s.stuck = null; ctx.emit('ship.afloat', c.ship, { call: c.id }, c.event); status(ctx, c, 'channel', c.event); } return;
+  }
   if (c.dead) { const fast = c.tugs.length && s.boats.some((x) => x.job.kind === 'ship' && x.job.call === c.id && hypot(x.body.x - b.x, x.body.y - b.y) < t.L * 0.9); cap = fast ? 1.8 : 0; if (!lost) { c.dead = false; s.stuck = null; status(ctx, c, leg.tag === 'outbound' ? 'outbound' : 'channel'); } }
   if (leg.tag === 'channel') {
     if (b.y > -10600 && c.status === 'inbound') { if (!c.pilot && !c.dead) cap = 0; else { status(ctx, c, 'channel'); } }
     if (!c.pilot && c.granted) cap = Math.min(cap, b.y > -11900 ? (b.y > -10900 ? 0.6 : 3) : b.y > -12800 ? 4 : 6.2);
     if (b.y > -10600) cap = Math.min(cap, b.y > -2700 ? 3 : 4.2); if (b.y > -5200 && !c.tugs.length) callTugs(ctx, s, c); if (ctx.num('env.vis') < L.fogSlow) cap = Math.min(cap, 3.1);
   } else if (leg.tag === 'outbound') { cap = Math.min(cap, b.y > -2600 ? 3 : b.y > -10300 ? 4.2 : 6.4); if (b.y < -2300 && c.tugs.length && !c.dead) freeTugs(s, c); if (b.y < -6500 && c.pilot) sendBoat(s, c, 'fetch'); if (b.y < -10600 && c.pilot) cap = Math.min(cap, 3); if (b.y < -13500 && c.pilot) { freePilot(ctx, s, c); } if (c.granted && b.y < -1300) c.granted = false; }
+  if (hand?.fast === c.id && leg.tag === 'channel') cap *= 1.32; // this master goes too fast until somebody says so
   if (c.slow) cap = Math.min(cap, 0.4);
   if (c.status === 'unberthing' && c.leg === 0 && b.s < 1 && !tugsReady(s, c)) cap = 0;
   if (leg.tag === 'turning' && c.leg === c.legs.length - 4 && !tugsReady(s, c)) cap = Math.min(cap, 0.3);
   const cur = b.y < -1700 ? ctx.num('env.current') : 0, slip = 0.0035 * wind * Math.min(2.2, t.windage / (t.L * c.T)) ; const drift = { x: cur + slip * sin(from + Math.PI) * wind * 0.1, y: slip * cos(from + Math.PI) * wind * 0.1 };
-  const landed = leg.tag === 'berthing' && c.leg === c.legs.length - 1; if (landed) { const f = windForce(t, wind, from, b.psi), hold = Math.max(1, c.tugs.length) * CRAFT.tug.pull * 9.8 + t.thruster, push = Math.max(0, cos(from) < 0 ? Math.abs(f.side) : 0) / hold; leg.end = clamp(0.04 + 0.11 * push + (ctx.fault('tug.weak', 'TUG-1') ? 0.1 : 0), 0.04, 0.3); leg.v = Math.max(0.1, leg.end); }
+  const landed = leg.tag === 'berthing' && c.leg === c.legs.length - 1; if (landed) { const f = windForce(t, wind, from, b.psi), hold = Math.max(1, c.tugs.length) * CRAFT.tug.pull * 9.8 + t.thruster, push = Math.max(0, cos(from) < 0 ? Math.abs(f.side) : 0) / hold; leg.end = clamp(0.04 + 0.11 * push + (ctx.fault('berth.fast', c.berth) ? 0.21 : 0), 0.04, 0.3); leg.v = Math.max(0.1, leg.end); }
   const done = advance(b, leg, t.accel, t.brake, t.L, drift, cap); c.fuel += (t.fuelDay * (0.08 + 0.92 * (b.u / t.seaSpeed) * (b.u / t.seaSpeed) * (b.u / t.seaSpeed))) / DAY;
   if (!done) return; const vEnd = b.u;
   if (c.leg < c.legs.length - 1) { c.leg++; b.s = 0; const tag = c.legs[c.leg]!.tag as Status; if (!c.dead && tag !== ('inbound' as Status) && tag !== 'channel') status(ctx, c, tag); return; }
   if (leg.tag === 'anchor') { b.u = b.vx = b.vy = 0; b.s = 0; if (!c.times.pbp.a) c.times.pbp.a = now; status(ctx, c, 'anchor'); }
-  else if (leg.tag === 'berthing') { b.u = b.vx = b.vy = b.r = 0; c.legs = []; c.leg = 0; c.moor = { lines: 0, load: 0.1, surge: 0, tended: level(ctx, c), parted: 0, vb: Math.max(leg.end, vEnd), first: now }; c.times.berth.a = now; c.anchor = -1; status(ctx, c, 'alongside'); const E = energy(t, c.T, c.moor.vb); if (E > FENDER.energy) ctx.emit('berth.hard', c.ship, { v: Math.round(c.moor.vb * 100), berth: c.berth }, ctx.causeOf('env.cause')); s.log.moves++; s.seq = 1; }
+  else if (leg.tag === 'berthing') fast(ctx, s, c, Math.max(leg.end, vEnd));
   else if (leg.tag === 'outbound') { c.body = null; c.times.depart.a ??= now; freePilot(ctx, s, c); freeTugs(s, c); status(ctx, c, 'departed'); s.log.departed++; for (const [k, v] of Object.entries(c.waited)) s.log.waited[k as Reason] = (s.log.waited[k as Reason] ?? 0) + v; }
+}
+/** The ship touches the fenders and the first line goes ashore. */
+function fast(ctx: Ctx, s: CallsState, c: Call, vb: number) {
+  const b = c.body!, t = T(c), now = ctx.time; b.u = b.vx = b.vy = b.r = 0; if (s.stuck === c.id) { s.stuck = null; c.dead = false; } c.legs = []; c.leg = 0; c.moor = { lines: 0, load: 0.1, surge: 0, tended: level(ctx, c), parted: 0, vb, first: now }; c.times.berth.a = now; c.anchor = -1; status(ctx, c, 'alongside'); const E = energy(t, c.T, c.moor.vb); if (E > FENDER.energy) ctx.emit('berth.hard', c.ship, { v: Math.round(c.moor.vb * 100), berth: c.berth }, ctx.faultEvent('berth.fast', c.berth) ?? ctx.causeOf('env.cause')); s.log.moves++; s.seq = 1; }
+/** The ship follows the orders of a person. */
+function helm(ctx: Ctx, s: CallsState, c: Call, d: DriveState) {
+  const b = c.body!, q = d.ship!; b.vx = q.x - b.x; b.vy = q.y - b.y; b.x = q.x; b.y = q.y; b.psi = q.psi; b.u = Math.max(0, q.u); b.r = q.r; c.hand = true; for (const t of s.boats) if (t.job.kind === 'ship' && t.job.call === c.id) t.push = Math.abs(q.tugs[t.job.slot] ?? 0);
+  if (d.hit && Math.abs(q.x - c.x) < 0.02 && Math.abs(q.y - quayY(c)) < 0.02) { c.hand = false; b.x = c.x; b.y = quayY(c); b.psi = side(c); fast(ctx, s, c, d.hit); return; } const near = b.y > laneY(c) - 30 && Math.abs(angleDiff(side(c), b.psi)) < 0.3; if (near && c.status === 'turning') { c.leg = c.legs.length - 2; status(ctx, c, 'berthing'); }
 }
 const tugsReady = (s: CallsState, c: Call) => s.boats.every((b) => b.job.kind !== 'ship' || b.job.call !== c.id || hypot(b.body.x - c.body!.x, b.body.y - c.body!.y) < T(c).L * 0.62 + 70);
 
@@ -213,6 +236,8 @@ function alongside(ctx: Ctx, s: CallsState, c: Call, dt: number) {
   if (Math.abs(surge) > 0.6 && !ctx.fault('mooring.untended', c.berth)) m.tended += Math.sign(surge) * 0.0015 * dt; // the crew follows the tide
   m.load = lineLoad(t, m.lines, wind, ctx.num('env.wdir') * DEG, side(c), surge, ctx.num('env.hsin')) * (ctx.flag('plan.lines') ? 0.72 : 1); /* extra lines share the load */ m.surge = m.load > LINES.brake ? (m.load - LINES.brake) * 6 : 0;
   if (m.load > 1 && m.lines > max - 6) { m.lines--; m.parted++; ctx.emit('line.parted', c.ship, { berth: c.berth }, ctx.causeOf('env.cause')); }
+  const weak = ctx.faultEvent('line.break', c.berth); if (weak !== undefined && s.broken !== weak && m.lines >= max && (c.kind === 'large' || !s.calls.some((o) => o.kind === 'large' && o.moor))) { s.broken = weak; m.lines -= 2; m.parted += 2; m.snap = now; ctx.emit('line.parted', c.ship, { berth: c.berth }, weak); }
+  if (m.parted && (m.snap ? now - m.snap > 2700 : now % 2700 < dt) && wind < 16 && c.status !== 'waitSail') { m.lines += m.parted; m.parted = 0; delete m.snap; ctx.emit('line.new', c.ship, { berth: c.berth }, c.event || undefined); } // the crew puts out new lines when the wind allows it
   if (c.status === 'alongside' && m.lines >= max && now >= c.ready) { c.times.start.a = now; status(ctx, c, 'working'); }
   const w = c.berth === 'CT' ? ctx.peek<TerminalState>('yard')?.ships[c.id] : undefined;
   if (c.status === 'working' && c.berth === 'CT') { // the terminal does the work, container by container

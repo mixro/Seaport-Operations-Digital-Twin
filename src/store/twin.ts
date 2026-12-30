@@ -1,20 +1,20 @@
 import { create } from 'zustand';
 import type { Command, CommandResult, EngineOptions, Json, Reading, SimEvent, Snapshot } from '@/engine/core/types';
 import type { SavedSession } from '@/engine/core/recorder';
-import type { BoxFilter, RunControl, TwinSource } from '@/source/TwinSource';
+import type { BoxFilter, Cmd, NormalRun, RunControl, TwinSource } from '@/source/TwinSource';
 import { createSimulatedSource } from '@/source/SimulatedSource';
 import { t } from '@/i18n';
 import { usePrefs } from './prefs';
 
-interface TwinStore { snap: Snapshot | null; events: SimEvent[]; toast: { key: string; vars?: Record<string, string | number>; bad: boolean; n: number } | null }
-export const useTwin = create<TwinStore>(() => ({ snap: null, events: [], toast: null }));
+interface TwinStore { snap: Snapshot | null; events: SimEvent[]; /** settings of the present run */ options: EngineOptions | null; toast: { key: string; vars?: Record<string, string | number>; bad: boolean; n: number } | null }
+export const useTwin = create<TwinStore>(() => ({ snap: null, events: [], options: null, toast: null }));
 
 let source: TwinSource | null = null;
 export function connect() {
   if (source) return;
   source = createSimulatedSource();
   source.subscribe((snap) => useTwin.setState((s) => ({
-    snap,
+    snap, options: snap.options ?? s.options,
     events: snap.full ? snap.events : snap.events.length ? [...s.events, ...snap.events].slice(-4000) : s.events,
   })));
 }
@@ -27,6 +27,8 @@ export async function command(target: string, action: string, value?: Json, extr
   if (!r.ok) say(r.reason, r.blockedBy?.length ? { ...r.vars, missing: r.blockedBy.map((k) => t(k)).join(', ') } : r.vars, true);
   return r;
 }
+/** Lever positions: sent often, and a refusal is not worth a message. */
+export const quiet = (target: string, action: string, value: Json) => src().command({ by: usePrefs.getState().role, target, action, value });
 export const control = (c: RunControl) => src().control(c);
 export const trend = (ids: string[], from: number, to: number) => src().trend(ids, from, to);
 export const eventsBetween = (from: number, to: number) => src().events(from, to);
@@ -41,6 +43,11 @@ export function simNow(): number {
   const rate = s.achieved > 0 ? Math.min(s.speed, Math.max(1, s.achieved)) : s.speed;
   return s.time + Math.min(0.6, Math.max(0, (performance.timeOrigin + performance.now() - s.wall) / 1000)) * rate;
 }
+export const order = async (k: string): Promise<CommandResult> => { const r = await src().order(k, usePrefs.getState().role); if (r.ok) say('sim.sent', { what: t(`pick.${k}.t`) }); else say(r.reason, r.vars, true); return r; };
+export const act = async (cmds: Cmd[], loud = true): Promise<CommandResult> => { const r = await src().act(cmds, 'administrator'); if (!r.ok && loud) say(r.reason, r.vars, true); return r; };
+export const whyOf = (key: string) => src().why(key);
+export const debriefNow = () => src().debrief();
+export const normalRun = (o: EngineOptions, on: (n: NormalRun) => void) => src().normal(o, on);
 export const saveRun = () => src().save();
 export const loadRun = (s: SavedSession) => src().load(s);
 

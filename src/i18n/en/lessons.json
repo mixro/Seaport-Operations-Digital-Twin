@@ -1,0 +1,1275 @@
+{
+ "lesson": {
+  "intro": {
+   "t": "A port and its ships",
+   "g": "Know what a port does, and which ship carries which cargo.",
+   "s": "A port moves cargo and people between sea and land. Each kind of cargo has its own ship, berth and machines. All parts share one channel, one power network and one gate.",
+   "steps": [
+    {
+     "h": "The whole port",
+     "p": "This is the Port of Meridian. It is not a real port, but it works like one. Ships come through the channel at the bottom and stop at one of five berths. Behind the quay you see the yard, the silos and the tanks. Turn the view with your finger or mouse.",
+     "t": "The site is about 3.7 km wide. The quay stands 4 m above the zero level of the sea chart."
+    },
+    {
+     "h": "Find a quay crane",
+     "p": "The tall machines at the container berth lift boxes between ship and quay. Click one of them.",
+     "t": "People call them STS cranes. STS means ship to shore."
+    },
+    {
+     "h": "Which ship carries what?",
+     "p": "A ship is built for its cargo. Which ship brings grain?",
+     "a": [
+      "A bulk carrier, with large open holds",
+      "A container ship, with boxes on deck",
+      "A tanker, with closed tanks and pipes"
+     ],
+     "r": "Grain lies loose in the holds of a bulk carrier. Cranes with grabs take it out. Tankers carry liquids, and container ships carry boxes."
+    },
+    {
+     "h": "Who is here today",
+     "p": "The berth plan shows each ship as a bar. The bar begins when the first line is on the quay, and it ends when the ship leaves. Ships at anchor wait outside the port."
+    },
+    {
+     "h": "How much is one hour of work?",
+     "p": "Several cranes work on the large container ship now. The app runs the port for 30 minutes. How many containers will they move?",
+     "a": [
+      "Tens of containers",
+      "Two or three containers",
+      "All of them, more than a thousand"
+     ],
+     "r": "One crane makes about 25 to 30 moves an hour. With several cranes this gives tens of moves in half an hour. A big ship still needs a day or more.",
+     "t": "One lift is one move, also when the box is 40 ft long and counts as 2 TEU."
+    },
+    {
+     "h": "Look at the traffic",
+     "p": "Ships need rules, like cars. Open the page Vessel traffic and look for the ships that move or wait."
+    },
+    {
+     "h": "What is a TEU?",
+     "p": "Ports count containers in TEU. What does one TEU mean?",
+     "a": [
+      "The room of one 20 ft container",
+      "One tonne of cargo",
+      "One truck that visits the port"
+     ],
+     "r": "TEU means twenty-foot equivalent unit. A 40 ft container counts as 2 TEU."
+    },
+    {
+     "h": "Everything is connected",
+     "p": "The Overview shows all systems at once. If the power stops, cranes stop. If cranes stop, ships wait and the yard fills. You will see such chains in every lesson."
+    }
+   ]
+  },
+  "portcall": {
+   "t": "Follow a port call",
+   "g": "Know the steps of a ship visit, from the first message to the last line.",
+   "s": "A port call is a chain: plan, arrival, pilot, tugs, lines, cargo work, services, papers and departure. A ship that arrives too early only waits, so a good time of arrival saves fuel.",
+   "steps": [
+    {
+     "h": "The visit is planned first",
+     "p": "A visit to the port is called a port call. Days before, the ship sends its time of arrival, its size and its cargo. The planner finds a berth where the water is deep enough and the quay is free.",
+     "t": "The time of arrival is called ETA, estimated time of arrival."
+    },
+    {
+     "h": "Ask a ship to slow down",
+     "p": "The next ship may come while its berth is still busy. Tick 'arrive just in time' for a ship that has not arrived yet.",
+     "t": "This is called just-in-time arrival. It moves the arrival to the time when the berth is free.",
+     "e": "Fuel use for a distance grows with about the square of speed, so 10 % less speed saves about 19 % fuel on that distance."
+    },
+    {
+     "h": "Through the entrance",
+     "p": "A pilot goes on board outside the port. The pilot knows the local water and helps the captain. The under-keel clearance is the water between the ship and the seabed. It must never be too small."
+    },
+    {
+     "h": "Who is in command?",
+     "p": "The pilot is on the bridge and gives advice. Who is responsible for the ship?",
+     "a": [
+      "The captain, called the master",
+      "The pilot",
+      "The traffic centre"
+     ],
+     "r": "The master stays responsible. The pilot advises, and the traffic centre informs and organises the traffic."
+    },
+    {
+     "h": "The cruise ship is berthing",
+     "p": "Look at the cruise berth. The ship is coming alongside with help from tugs. What happens first when it touches the fenders?",
+     "a": [
+      "Lines go ashore and are made fast",
+      "Passengers walk off",
+      "The tugs go home at once"
+     ],
+     "r": "The ship is safe only when all its lines are fast. Then the tugs leave, the gangway goes out and the work can begin."
+    },
+    {
+     "h": "Change the work",
+     "p": "Cargo work decides how long a ship stays. Choose 3 cranes for the ship at the container berth.",
+     "t": "More cranes do not always help. They need room beside each other and enough trucks and yard cranes behind them."
+    },
+    {
+     "h": "Wait for a departure",
+     "p": "The app runs the port until a ship leaves. What must be free before a ship can go?",
+     "a": [
+      "A pilot, tugs and the channel",
+      "Only the quay crane",
+      "Only the customs office"
+     ],
+     "r": "A departure needs the same help as an arrival: pilot, tugs, line crew, enough water and a free channel."
+    },
+    {
+     "h": "Why waiting costs",
+     "p": "Which visit is best for the port, the ship and the air?",
+     "a": [
+      "Arrive when the berth is free, then leave on time",
+      "Hurry at full speed, then wait at anchor",
+      "Stay at the berth longer than needed"
+     ],
+     "r": "Waiting ships burn fuel and fill the anchorage. A long stay blocks the berth for the next ship."
+    }
+   ]
+  },
+  "stability": {
+   "t": "Ship stability",
+   "g": "Know why a ship stands up again, and what cargo does to it.",
+   "s": "A ship stays upright when its weight is low enough. The value GM tells how stiff the ship is. Heavy boxes low, light boxes high, and equal weight on both sides keep the ship safe.",
+   "steps": [
+    {
+     "h": "Two forces",
+     "p": "Weight pulls the ship down. Water pushes it up. When the ship leans, the push moves to the lower side and turns the ship back. This works only when the weight is not too high up. The value GM shows how strong this effect is.",
+     "t": "GM is the metacentric height in metres. A normal loaded container ship has about 1 to 4 m here.",
+     "e": "GM = KM − KG. KM comes from the shape of the hull and the draught. KG is the height of the centre of weight. For small angles the righting arm is GZ = GM × sin φ."
+    },
+    {
+     "h": "What makes GM small?",
+     "p": "Two ships carry the same weight. Which one has the smaller GM?",
+     "a": [
+      "The one with heavy boxes high on deck",
+      "The one with heavy boxes at the bottom",
+      "Both are the same"
+     ],
+     "r": "Weight high up raises the centre of weight. The ship then leans more easily and comes back slowly."
+    },
+    {
+     "h": "Try it yourself",
+     "p": "Open the laboratory Ship balance. Move the weight up and to the side. Then find a safe loading and press the check button."
+    },
+    {
+     "h": "Loading changes the ship",
+     "p": "Every lift changes draught, lean and GM. The lean is called list. Cranes work on both sides of the ship in turn, so that the list stays small.",
+     "t": "Containers do not fit in the cell guides when the list is more than about 3 degrees. The app raises an alarm then.",
+     "e": "List from a weight w moved sideways by d: tan φ = w × d ÷ (Δ × GM). Δ is the weight of the ship."
+    },
+    {
+     "h": "One hour of work",
+     "p": "The cranes work for one hour more. What happens to the list?",
+     "a": [
+      "It stays small, because the work is balanced",
+      "It grows to more than 3 degrees",
+      "It cannot change at a berth"
+     ],
+     "r": "The work plan and the ballast water keep the ship nearly upright. Ballast is sea water in tanks. It balances the weight."
+    },
+    {
+     "h": "A very stiff ship",
+     "p": "Is a very large GM always better?",
+     "a": [
+      "No, the ship rolls fast and hard, and lashings can break",
+      "Yes, more is always safer",
+      "It makes no difference at sea"
+     ],
+     "r": "A stiff ship jumps back quickly. High forces then pull at the containers on deck. So GM should be neither too small nor too large."
+    },
+    {
+     "h": "Wrong weights",
+     "p": "A shipper declares 12 tonnes, but the box weighs 28 tonnes. Why is this dangerous?",
+     "a": [
+      "The box may be placed high, and stacks can fall",
+      "The box takes more room",
+      "It is only a problem for the invoice"
+     ],
+     "r": "Since 2016 each packed container needs a verified gross mass, called VGM, before it goes on a ship. A box without it is not loaded."
+    }
+   ]
+  },
+  "pressure": {
+   "t": "The whole port under pressure",
+   "g": "Lead the port through a squall: protect people first, then ships, then time.",
+   "s": "In a storm the order counts: protect people and ships, then stop traffic, then restart step by step. Stopping early costs less than a broken line or a fallen crane.",
+   "steps": [
+    {
+     "h": "Before the wind",
+     "p": "Remember these three values: crane moves, trucks at the gate and wind. A squall is a short and sudden strong wind. It comes with a dark cloud and rain."
+    },
+    {
+     "h": "The squall comes",
+     "p": "The app now sends a squall. Quay cranes warn at 15 m/s and stop at 18 m/s. What will the cranes do at 18 m/s?",
+     "a": [
+      "Stop and fix themselves to the rail with pins",
+      "Work faster to finish",
+      "Work slowly"
+     ],
+     "r": "The wind can push a crane along its rail. So the crane stops, clamps the rail and sets storm pins."
+    },
+    {
+     "h": "Take the alarms",
+     "p": "Several alarms come together. Read the most urgent one first, then acknowledge them. To acknowledge means: I have seen it. It does not repair anything."
+    },
+    {
+     "h": "Look at the lines",
+     "p": "The wind pushes on the high side of the ship. The mooring load grows. Ask the crew to tend the lines of the container ship.",
+     "t": "Tending means to make each line tight but not too tight, so that all lines share the load."
+    },
+    {
+     "h": "Close the channel",
+     "p": "No ship should enter now. A ship with much wind area drifts sideways in the channel. Close the channel on the page Port calls."
+    },
+    {
+     "h": "What comes next?",
+     "p": "Many trucks still arrive at the gate, but the cranes stand. What helps most?",
+     "a": [
+      "Fewer appointments for the next hours",
+      "More trucks inside the port",
+      "Shorter breaks for the drivers"
+     ],
+     "r": "Trucks without work fill the roads of the terminal. Fewer appointments keep the roads free for emergency vehicles."
+    },
+    {
+     "h": "The wind drops",
+     "p": "Set the weather back to clear. In a real port you only wait. Here you may play the weather too."
+    },
+    {
+     "h": "Open again",
+     "p": "First check that no buoy is missing and no ship drifted. Then open the channel."
+    },
+    {
+     "h": "Cranes start again",
+     "p": "The wind is falling. Will the cranes start as soon as the wind is just under 18 m/s?",
+     "a": [
+      "No, the wind must be well under the limit first",
+      "Yes, at 17.9 m/s",
+      "Only on the next day"
+     ],
+     "r": "The alarm ends only when the wind is clearly under the limit. This gap is called a deadband. Without it, cranes would stop and start all the time."
+    }
+   ]
+  },
+  "calls": {
+   "t": "Port calls and berth planning",
+   "g": "Plan ships so that each has a berth, enough water and little waiting.",
+   "s": "The berth plan joins place, time, water depth and help. Just-in-time arrival turns waiting into slow, cheap sailing. A closed channel stops the whole chain.",
+   "steps": [
+    {
+     "h": "Read the berth plan",
+     "p": "Time runs from left to right. Each row is a place along the quay. A bar is a ship. Two bars must not touch, because ships need room for their lines.",
+     "t": "The planner also checks the draught against the depth, the tide and the number of cranes."
+    },
+    {
+     "h": "Water and waiting",
+     "p": "Look at the ships at anchor and at the under-keel clearance. A deep ship may have to wait for high water, also when its berth is free."
+    },
+    {
+     "h": "Why does it wait?",
+     "p": "A ship waits at anchor although its berth is empty. What is a possible reason?",
+     "a": [
+      "The tide is too low for its draught",
+      "Its containers are too light",
+      "The yard lights are off"
+     ],
+     "r": "Low water, no pilot, no tug, fog or strong wind can all hold a ship. The app writes the reason beside the ship."
+    },
+    {
+     "h": "Just in time",
+     "p": "Choose a ship that has not arrived yet. Tick 'arrive just in time'."
+    },
+    {
+     "h": "Close the channel",
+     "p": "Imagine that a diver works in the channel. Close the channel for all ships."
+    },
+    {
+     "h": "What will the next ship do?",
+     "p": "The channel is closed and a ship is on its way. What happens?",
+     "a": [
+      "It waits at anchor",
+      "It comes in slowly",
+      "It goes to another port at once"
+     ],
+     "r": "The ship anchors outside. It can lose its place in the plan, and later ships move too. This is called a knock-on delay."
+    },
+    {
+     "h": "Open the channel",
+     "p": "The diver is out of the water. Open the channel and look how the plan changes."
+    }
+   ]
+  },
+  "pilotage": {
+   "t": "Pilots, tugs and mooring",
+   "g": "Bring a ship safely to the quay and hold it there.",
+   "s": "Pilots know the water, tugs push where the ship cannot, and lines hold the ship. A line works best when it pulls flat and in the right direction.",
+   "steps": [
+    {
+     "h": "Help for large ships",
+     "p": "A large ship at low speed hardly obeys its rudder. Tugs push and pull it. The pilot boat brings the pilot. The line crew takes the lines on the quay."
+    },
+    {
+     "h": "Is there enough help?",
+     "p": "Look at the free tugs and pilots. When none is free, the next ship waits. The mooring load shows how hard the lines work.",
+     "t": "The load is shown in percent of what a line can hold before it breaks. Good practice stays under 50 %."
+    },
+    {
+     "h": "Try the angles",
+     "p": "Open the laboratory Mooring angle. A line holds the ship best when it is flat and points against the push. Find a safe set-up."
+    },
+    {
+     "h": "A line breaks",
+     "p": "The app breaks one line of the ship at the container berth. What happens to the others?",
+     "a": [
+      "Each of them carries more",
+      "Nothing, they are independent",
+      "They become loose"
+     ],
+     "r": "The force stays the same, and fewer lines share it. If the next one breaks too, the ship can move away from the quay."
+    },
+    {
+     "h": "Tend the lines",
+     "p": "Send the crew to tend the lines of the container ship. They replace the broken line and make the load equal.",
+     "t": "Nobody stands in the snap-back zone. A synthetic line that breaks flies back faster than a person can react."
+    },
+    {
+     "h": "Take the cause away",
+     "p": "Clear the fault in the list of faults. In a real port this means: a new line, and an answer to why the old one broke."
+    },
+    {
+     "h": "Where is it safe?",
+     "p": "A line is under high load. Where should the crew stand?",
+     "a": [
+      "Away from the line and away from its bends",
+      "Beside the line, to watch it",
+      "Behind the bollard, close to it"
+     ],
+     "r": "The whole mooring deck can be dangerous, because a line can fly in a curve around a bend."
+    }
+   ]
+  },
+  "weather": {
+   "t": "Sea, wind and buoys",
+   "g": "Read tide, wind and visibility, and know what they stop.",
+   "s": "Tide decides who can enter. Wind stops cranes and gangways. Fog and dark buoys stop traffic. The control room checks limits, not feelings.",
+   "steps": [
+    {
+     "h": "The sea moves up and down",
+     "p": "The tide rises for about 6 hours and falls for about 6 hours. The range between high and low water is larger at full and new moon. This is called a spring tide.",
+     "t": "Heights are measured from chart datum, a level that the water rarely falls under.",
+     "e": "The model adds sine waves with periods of 12.42 h (moon) and 12.00 h (sun), and two smaller ones."
+    },
+    {
+     "h": "Draught and tide",
+     "p": "Open the laboratory Draught and tide. Find a time when a deep ship can pass."
+    },
+    {
+     "h": "Wind is not steady",
+     "p": "The app sends a squall. Which limit is reached first?",
+     "a": [
+      "The warning at 15 m/s",
+      "The stop at 18 m/s",
+      "Both at the same time"
+     ],
+     "r": "The warning comes first. It gives the crane driver time to put down the load before the stop."
+    },
+    {
+     "h": "Confirm the alarm",
+     "p": "Acknowledge the wind alarm. Read its text: it says what it means and what to check."
+    },
+    {
+     "h": "Clear sky again",
+     "p": "Set the weather to clear."
+    },
+    {
+     "h": "A buoy without light",
+     "p": "Green buoy G7 loses its light. Who has a problem?",
+     "a": [
+      "Ships at night and in fog",
+      "Only the crane drivers",
+      "Nobody, ships have satellites"
+     ],
+     "r": "Buoys mark the edge of the deep water. Satellite positions help, but the crew must also see where the channel is."
+    },
+    {
+     "h": "Repair the buoy",
+     "p": "Clear the fault. In a real port a boat goes out, and ships get a warning by radio until the light works."
+    },
+    {
+     "h": "Red and green",
+     "p": "This port uses the buoy rules of region A. A ship comes from the sea. On which side are the red buoys?",
+     "a": [
+      "On its left side",
+      "On its right side",
+      "In the middle"
+     ],
+     "r": "In region A red is on the left, called port side, when coming from the sea. In region B, for example in America, it is the other way round."
+    }
+   ]
+  },
+  "channel": {
+   "t": "Channel, seabed and dredging",
+   "g": "Know what keeps the water deep enough.",
+   "s": "The water under a ship is what remains after draught, squat, waves and silt. Surveys show the seabed, and dredgers restore it. Structures need the same care.",
+   "steps": [
+    {
+     "h": "Water under the ship",
+     "p": "The channel is a road that nobody can see. The under-keel clearance is the distance between ship and seabed. The page shows it along the whole channel.",
+     "e": "Clearance = depth + tide − silt − draught − squat − movement in waves."
+    },
+    {
+     "h": "Speed costs water",
+     "p": "Open the laboratory Squat and speed. A moving ship sinks a little. This is called squat. Find the highest safe speed."
+    },
+    {
+     "h": "Measure the seabed",
+     "p": "Order a survey. A small boat measures the depth with sound. Without a new survey, the map shows old values.",
+     "t": "A multibeam echo sounder sends a fan of sound beams and gets hundreds of depths with each pulse."
+    },
+    {
+     "h": "What is silt?",
+     "p": "Why does the channel become shallow again?",
+     "a": [
+      "Currents and waves bring fine mud and sand",
+      "Ships press the seabed up",
+      "The tide becomes lower each year"
+     ],
+     "r": "Fine material settles where the water is slow. Storms bring more of it in a short time."
+    },
+    {
+     "h": "Plan the dredger",
+     "p": "Order the dredger to work in two parts of the channel. The dredger sucks mud into its hold and dumps it at a place far out at sea."
+    },
+    {
+     "h": "Muddy water",
+     "p": "The dredger sails out and begins. What do you see in the water beside it?",
+     "a": [
+      "More turbidity, a cloud of mud",
+      "Less turbidity",
+      "No change"
+     ],
+     "r": "Turbidity is how cloudy the water is. Too much of it harms plants and fish, so the port measures it and can stop the work.",
+     "t": "Turbidity is measured in NTU. This port raises an alarm above 100 NTU."
+    },
+    {
+     "h": "Under the quay",
+     "p": "Ship propellers can wash the seabed away in front of the quay wall. What is this called, and why is it dangerous?",
+     "a": [
+      "Scour: the wall can lose its support",
+      "Squat: the ship sinks",
+      "Ballast: the ship gets lighter"
+     ],
+     "r": "The port puts rock on the seabed, checks it with divers and limits the propeller power near the wall."
+    }
+   ]
+  },
+  "cranes": {
+   "t": "Quay cranes and ship work",
+   "g": "Know the crane cycle, the swinging load and the limits of a crane.",
+   "s": "The ship leaves on time when the cranes work steadily. A crane needs power, a truck below, a still load and wind under the limit. Fast is good only when it is smooth.",
+   "steps": [
+    {
+     "h": "The crane and its cycle",
+     "p": "The trolley runs on the boom over the ship. The spreader holds the box with four twist locks. One cycle: lower, lock, lift, travel, lower, unlock, and back.",
+     "t": "A cycle of 2 minutes gives 30 moves an hour. When the load goes down, the motor gives power back."
+    },
+    {
+     "h": "Read the work",
+     "p": "The page shows moves each hour, the load and the state of each crane. A crane that waits is not always broken. Often its truck is missing.",
+     "e": "Power for hoisting = weight × 9.81 × speed ÷ efficiency. 50 t at 1.5 m/s needs about 740 kW before losses."
+    },
+    {
+     "h": "The load swings",
+     "p": "Open the laboratory Crane sway. The box hangs on ropes like a pendulum. Find a way to stop it without swing."
+    },
+    {
+     "h": "A crane stops",
+     "p": "The app stops crane 2 with a drive fault. What happens to the moves of the whole berth?",
+     "a": [
+      "They fall, but the other cranes go on",
+      "All cranes stop",
+      "Nothing changes"
+     ],
+     "r": "Each crane works on its own part of the ship. If the slowest one stops, the ship may leave late even when the others are fast."
+    },
+    {
+     "h": "Repair it",
+     "p": "Clear the fault of crane 2. In a real port the technician isolates the drive first. You can practise this under Safe repair."
+    },
+    {
+     "h": "Wind limits",
+     "p": "Why must a crane stop in strong wind, even when the driver feels safe?",
+     "a": [
+      "Wind can push the crane along its rail and swing the load",
+      "The motors become cold",
+      "The box becomes heavier"
+     ],
+     "r": "A crane with its boom down has a very large side area. Its brakes alone may not hold it, so rail clamps and storm pins are used."
+    },
+    {
+     "h": "Take the levers",
+     "p": "Open Take the controls and start the quay crane with full help. Then move one box. You may hand the crane back at any time."
+    },
+    {
+     "h": "What did you feel?",
+     "p": "What makes a driver fast?",
+     "a": [
+      "Smooth movements with little swing",
+      "Full speed until the last metre",
+      "Lowering the box while it swings"
+     ],
+     "r": "A swinging box costs more time than a slower trolley. It is also a danger for people on the ship and the quay."
+    }
+   ]
+  },
+  "yard": {
+   "t": "The container yard",
+   "g": "Keep boxes safe, cold and easy to find.",
+   "s": "A yard is a buffer between ship and land. When it is too full, cranes must dig for boxes and everything slows down. Cold and dangerous boxes need special places.",
+   "steps": [
+    {
+     "h": "A city of boxes",
+     "p": "Each container has an address: block, bay, row and tier. Yard cranes on wheels lift boxes over the stacks. Trucks drive below them.",
+     "t": "These cranes are called RTG, rubber-tyred gantry cranes."
+    },
+    {
+     "h": "Read the yard",
+     "p": "Look at the filling, the extra moves and the reefers. A reefer is a container with its own cooling machine."
+    },
+    {
+     "h": "Too full",
+     "p": "Open the laboratory Yard filling. See how many extra moves a full yard needs. Then find the filling where they become too many."
+    },
+    {
+     "h": "Reefers lose power",
+     "p": "The app switches off the sockets of block F1. What happens to the cargo?",
+     "a": [
+      "It becomes warm slowly, over hours",
+      "It becomes warm at once",
+      "Nothing, each box has a battery"
+     ],
+     "r": "Good insulation gives the team some hours. But the clock runs, and hot weather makes it shorter."
+    },
+    {
+     "h": "Bring the power back",
+     "p": "Clear the fault of block F1. Then watch the number of reefers without power."
+    },
+    {
+     "h": "Follow one box",
+     "p": "Choose a container and follow it. Press 'Follow the next move' in the list of containers."
+    },
+    {
+     "h": "Dangerous goods",
+     "p": "Why do some dangerous goods stand far from each other?",
+     "a": [
+      "Together they could react or feed a fire",
+      "They are too heavy for one block",
+      "The paint needs air"
+     ],
+     "r": "The rules of the IMDG Code say which classes must stay apart. IMDG means International Maritime Dangerous Goods."
+    }
+   ]
+  },
+  "gate": {
+   "t": "Gate, rail and customs",
+   "g": "Move boxes between port and land without queues.",
+   "s": "A queue starts when more trucks arrive than the lanes can serve. Appointments, quick checks and trains keep the road free. Customs decides which box may leave.",
+   "steps": [
+    {
+     "h": "The door to the land",
+     "p": "Every truck stops here. Cameras read the numbers, a scale checks the weight, and the system finds the box. Then the driver gets a place in the yard.",
+     "t": "Reading numbers with cameras is called OCR, optical character recognition."
+    },
+    {
+     "h": "Three numbers",
+     "p": "Look at the queue, the visit time and the trucks each hour. The visit time counts from the gate in to the gate out."
+    },
+    {
+     "h": "Why queues explode",
+     "p": "Open the laboratory Queue at the gate. Bring more trucks and watch what happens near the limit."
+    },
+    {
+     "h": "The cameras fail",
+     "p": "The app switches off the number cameras. People now type each number. The port runs for some hours. What happens?",
+     "a": [
+      "Each check takes longer, and the queue grows",
+      "Trucks enter without a check",
+      "The gate closes"
+     ],
+     "r": "The gate goes on, but slower. In quiet hours nobody notices. At the busy time the queue reaches the public road."
+    },
+    {
+     "h": "Open more lanes",
+     "p": "Set the number of lanes to the highest value.",
+     "t": "More lanes help only when people are there to work in them."
+    },
+    {
+     "h": "Repair the cameras",
+     "p": "Clear the fault at the gate."
+    },
+    {
+     "h": "The box is on hold",
+     "p": "A truck comes for a box, but customs has not released it. What is the right answer?",
+     "a": [
+      "The box stays until customs releases it",
+      "The driver may take it and pay later",
+      "The guard decides"
+     ],
+     "r": "Customs protects people and collects taxes. The terminal checks the release before the truck leaves, so that no box goes out by mistake."
+    }
+   ]
+  },
+  "bulk": {
+   "t": "Grain and general cargo",
+   "g": "Start and stop a conveyor line safely, and keep dust and heat low.",
+   "s": "A conveyor line starts at the end and stops at the beginning. Dust and heat are the enemies of grain. The pull cord stops a belt at once.",
+   "steps": [
+    {
+     "h": "From ship to silo",
+     "p": "Two unloaders take grain out of the ship. It falls through a hopper onto belt 1, then belt 2, then belt 3, and up into a silo."
+    },
+    {
+     "h": "Read the line",
+     "p": "The rate shows tonnes each hour. All three belts must run at full speed."
+    },
+    {
+     "h": "Which belt starts first?",
+     "p": "All belts stand still. Which one must start first?",
+     "a": [
+      "The last one, belt 3",
+      "The first one, belt 1",
+      "All together"
+     ],
+     "r": "If belt 1 starts first, its grain falls onto a belt that stands. The chute fills and blocks. So the line starts from the end."
+    },
+    {
+     "h": "Somebody pulls the cord",
+     "p": "A person sees a danger at belt 2 and pulls the cord. What do the other belts do?",
+     "a": [
+      "Belt 1 stops too, belt 3 goes on",
+      "Belt 3 stops too, belt 1 goes on",
+      "Only belt 2 stops"
+     ],
+     "r": "The belt before must stop, or its grain would pile up. The belt after runs empty. This automatic rule is called an interlock."
+    },
+    {
+     "h": "Before you start again",
+     "p": "The belt stopped because of the cord. What comes first?",
+     "a": [
+      "Go there, make sure nobody is at the belt, put the cord back",
+      "Press start again from the control room",
+      "Raise the speed to catch up"
+     ],
+     "r": "Most conveyor accidents happen during cleaning and restart. Look first, then reset."
+    },
+    {
+     "h": "Reset the trip",
+     "p": "The belt is clear. Press reset on the line."
+    },
+    {
+     "h": "The line starts",
+     "p": "The line starts by itself now. In which order do the belts come?",
+     "a": [
+      "Belt 3, belt 2, belt 1",
+      "Belt 1, belt 2, belt 3",
+      "By chance"
+     ],
+     "r": "The controller waits until the next belt runs at full speed. Only then it starts the one before."
+    },
+    {
+     "h": "Dust",
+     "p": "Why is grain dust dangerous?",
+     "a": [
+      "A cloud of dust in a closed space can explode",
+      "It makes the grain heavier",
+      "It only makes things dirty"
+     ],
+     "r": "Five things together make a dust explosion: fuel, air, a spark, a cloud and a closed space. Filters, cleaning and bearing checks take away one or more of them."
+    }
+   ]
+  },
+  "liquid": {
+   "t": "Tankers and tanks",
+   "g": "Pump a product safely from ship to tank, and stop it safely.",
+   "s": "Checks come before pumping. Start slowly, watch pressure and level, and stop slowly. A valve that shuts too fast makes a pressure wave.",
+   "steps": [
+    {
+     "h": "The jetty",
+     "p": "The tanker lies at the jetty. Loading arms connect the ship to the pipes. The product goes to one of twelve tanks on land."
+    },
+    {
+     "h": "Step by step",
+     "p": "The page shows the present step. Ship and shore check a list together before pumping. The first flow is slow, to look for leaks and to avoid static electricity.",
+     "t": "In many products the first flow is held under 1 m/s until the pipe end in the tank is covered."
+    },
+    {
+     "h": "Why inert gas?",
+     "p": "The tanker fills the space above its cargo with a gas that has very little oxygen. Why?",
+     "a": [
+      "Vapour cannot burn without enough oxygen",
+      "It makes the pump faster",
+      "It cools the cargo"
+     ],
+     "r": "Fire needs fuel, heat and oxygen. The rules ask for no more than 8 % oxygen in the tanks, and 5 % in the gas that enters."
+    },
+    {
+     "h": "The pressure wave",
+     "p": "Open the laboratory Valve and pressure wave. Find the shortest safe closing time."
+    },
+    {
+     "h": "Emergency stop",
+     "p": "The app presses the emergency stop, level 1. What happens to the flow?",
+     "a": [
+      "Pump and valves stop it in a controlled time",
+      "The arms fall off the ship",
+      "The flow becomes faster"
+     ],
+     "r": "Level 1 is called ESD 1. It stops the transfer. Level 2 also lets the arms go from the ship, for example when the ship drifts away.",
+     "e": "Joukowsky: Δp = ρ × a × Δv. With 750 kg/m³, 1,000 m/s and 2 m/s this is 15 bar, when the valve shuts faster than the wave returns."
+    },
+    {
+     "h": "After the stop",
+     "p": "What comes before the pumping can start again?",
+     "a": [
+      "Find the reason, then do the checks again",
+      "Open the valves at once",
+      "Wait ten minutes"
+     ],
+     "r": "Nobody restarts a transfer without knowing why it stopped. Ship and shore must agree first."
+    },
+    {
+     "h": "Reset the stop",
+     "p": "The reason is clear: it was an exercise. Reset the emergency stop."
+    },
+    {
+     "h": "A tank is nearly full",
+     "p": "The level alarm fails and pumping goes on. What is the last protection?",
+     "a": [
+      "A separate high level switch that stops the flow",
+      "The tank wall",
+      "The operator's break"
+     ],
+     "r": "The high level switch is independent of the normal gauge. So one broken instrument cannot cause an overflow."
+    }
+   ]
+  },
+  "cruise": {
+   "t": "Cars and passengers",
+   "g": "Move vehicles and thousands of people safely and calmly.",
+   "s": "People move in waves. The narrowest place decides how long everybody waits. Ramps and gangways change with the tide, and electric cars need a plan of their own.",
+   "steps": [
+    {
+     "h": "Two kinds of traffic",
+     "p": "Cars drive on and off through a ramp at the stern. This is called ro-ro, roll on and roll off. Cruise guests walk over gangways into the terminal."
+    },
+    {
+     "h": "Follow the flow",
+     "p": "The page shows how many people have left and where they wait. Guests go through passport control, take their luggage and leave by bus or taxi."
+    },
+    {
+     "h": "The ramp",
+     "p": "The tide falls and the ship goes down. What happens to the ramp?",
+     "a": [
+      "Its slope changes, and work stops when it is too steep",
+      "Nothing, the ramp is fixed",
+      "It becomes longer"
+     ],
+     "r": "A low car can touch the ground at the end of a steep ramp. So the slope has a limit."
+    },
+    {
+     "h": "The passport system fails",
+     "p": "The app stops the passport system. Officers now check by hand. The port runs until something happens. What is it?",
+     "a": [
+      "The queue at passport control grows past the limit",
+      "Guests leave faster",
+      "The ship leaves"
+     ],
+     "r": "One counter now serves only a quarter of the people. The gangway still brings new guests, so the hall fills."
+    },
+    {
+     "h": "Open all counters",
+     "p": "Take the terminal in manual and open all 16 passport counters."
+    },
+    {
+     "h": "Repair the system",
+     "p": "Clear the fault of the passport system. Look how the waiting time falls."
+    },
+    {
+     "h": "A battery gets hot",
+     "p": "An electric car in the car yard becomes hot by itself. What is right?",
+     "a": [
+      "Keep people away, call the fire team, move nearby cars",
+      "Open the car and look",
+      "Cover it with a cloth and wait"
+     ],
+     "r": "A battery fire can start again after hours. It needs much water for cooling and a free space around the car."
+    }
+   ]
+  },
+  "power": {
+   "t": "Electrical power",
+   "g": "Know the way of electricity through the port, and what happens when a part fails.",
+   "s": "Two grid lines feed a ring of substations. If one line fails, the other takes the load. Generators and batteries carry only the important users. Peaks cost money.",
+   "steps": [
+    {
+     "h": "The main substation",
+     "p": "Electricity arrives with high voltage. Two transformers bring it down. Cables then form a ring around the port, with six local substations.",
+     "t": "The grid gives 132 kV. The port network has 11 kV. Machines and lights use 400 V.",
+     "e": "S = √3 × U × I. For 20 MVA at 11 kV this is about 1,050 A. At 132 kV it is only about 87 A."
+    },
+    {
+     "h": "Read the network",
+     "p": "Look at the source, the load and the two transformers. Each carries only part of its power. This looks like waste, but it is a reserve."
+    },
+    {
+     "h": "One line fails",
+     "p": "The app switches off grid line A. What happens to the port?",
+     "a": [
+      "The other transformer takes the load",
+      "Everything goes dark",
+      "The generators feed the whole port"
+     ],
+     "r": "This rule is called N-1: the network must work when any one part is missing. A second failure would now be serious."
+    },
+    {
+     "h": "Use the battery",
+     "p": "Let the battery support the network. Choose 'Discharge' on the Power page.",
+     "t": "SOC means state of charge. A battery that is always empty or always full ages faster."
+    },
+    {
+     "h": "Bring line A back",
+     "p": "Clear the fault of grid line A. The network goes back to normal by itself."
+    },
+    {
+     "h": "The price of peaks",
+     "p": "Open the laboratory Peak power. Many cranes lift at the same moment. Find out how a battery cuts the peak."
+    },
+    {
+     "h": "Shore power",
+     "p": "A cruise ship takes power from the port and stops its own engines. What must be right before the connection?",
+     "a": [
+      "Voltage, frequency and phase must match",
+      "The ship must be empty",
+      "The tide must be high"
+     ],
+     "r": "Many ships use 60 Hz, and many grids have 50 Hz. A frequency converter on the quay solves this. A safety circuit opens the breakers if a plug moves."
+    },
+    {
+     "h": "Before a repair",
+     "p": "A technician must repair a cable. What shows that it is safe to touch?",
+     "a": [
+      "A test for no voltage at the place of work",
+      "The switch position on the screen",
+      "A call from a colleague"
+     ],
+     "r": "Switch off, lock, prove dead, earth and mark. The screen can be wrong. The tester at the cable is the proof."
+    }
+   ]
+  },
+  "services": {
+   "t": "Ship services and fuel",
+   "g": "Give fuel, water and stores to a ship without a spill.",
+   "s": "Fuel comes by barge with a hose. A checklist, a watch at the hose and a stop button are the protection. After a leak: stop, contain, report, clean.",
+   "steps": [
+    {
+     "h": "More than cargo",
+     "p": "A ship also needs fuel, drinking water and food. It gives away waste and sewage. All this must happen during the cargo work."
+    },
+    {
+     "h": "The fuel barge",
+     "p": "Fuel for ships is called bunker. A barge brings it. The page shows where the barge is and how full its tanks are."
+    },
+    {
+     "h": "Wait for the fuel",
+     "p": "The barge sails to a ship. What does the crew do before pumping starts?",
+     "a": [
+      "Check a list with the ship and connect the hose",
+      "Start the pump and look for leaks",
+      "Wait for high water"
+     ],
+     "r": "Both sides sign the list: hose, tank room, signals, emergency stop and a tray under the connection."
+    },
+    {
+     "h": "The hose leaks",
+     "p": "The app damages the hose. What does the system do first?",
+     "a": [
+      "It stops the pump",
+      "It pumps faster to finish",
+      "It calls a new barge"
+     ],
+     "r": "Every second of pumping makes the spill larger. So the stop comes before everything else."
+    },
+    {
+     "h": "Keep the oil together",
+     "p": "Put a floating barrier around the ship. This barrier is called a boom. Order the boom at the quay on the page Fire and environment."
+    },
+    {
+     "h": "A new hose",
+     "p": "Clear the fault of the hose."
+    },
+    {
+     "h": "Who must know?",
+     "p": "Some oil reached the water. What is right?",
+     "a": [
+      "Report it at once, even when it is little",
+      "Wait if it goes away",
+      "Wash it away with soap"
+     ],
+     "r": "Early news saves nature and money. Soap only spreads the oil under the surface, and chemicals may be used only with permission."
+    }
+   ]
+  },
+  "water": {
+   "t": "Water, drains and buildings",
+   "g": "Keep water pressure steady and rain out of the streets.",
+   "s": "A controller holds the pressure by changing pump speed. A second pump waits. Rain goes to the sea only when the sea is lower, or when pumps push it.",
+   "steps": [
+    {
+     "h": "The water station",
+     "p": "Water from the city fills a tank. Two pumps bring it to ships, buildings and fire hydrants. The tank is a reserve for hours when the city supply stops."
+    },
+    {
+     "h": "Read the station",
+     "p": "Look at pressure, pump speed and tank level. When many people open taps, the pressure wants to fall. The controller then raises the speed.",
+     "e": "The controller is a PI loop: output = Kp × e + (Kp ÷ Ti) × ∫e dt. Pump power falls with about the third power of speed."
+    },
+    {
+     "h": "Pump 1 stops",
+     "p": "The app stops pump 1. What happens to the water?",
+     "a": [
+      "The pressure dips a little, then pump 2 takes over",
+      "No water for the port",
+      "The tank overflows"
+     ],
+     "r": "The second pump starts by itself. Nobody at the tap notices. But now there is no reserve, so the repair is urgent."
+    },
+    {
+     "h": "Choose the lead pump",
+     "p": "Make pump 2 the lead pump. Then pump 1 is free for a repair."
+    },
+    {
+     "h": "Repair pump 1",
+     "p": "Clear the fault of pump 1."
+    },
+    {
+     "h": "Change the pressure",
+     "p": "Raise the setpoint of the water pressure to 5.5 bar. Watch how the pump follows.",
+     "t": "Every extra bar costs energy and makes leaks larger."
+    },
+    {
+     "h": "Saving energy",
+     "p": "Water use is low at night. What saves the most energy?",
+     "a": [
+      "A slower pump",
+      "A half-closed valve",
+      "Both pumps together"
+     ],
+     "r": "A valve wastes the energy that the pump made. A slower pump does not make it at all."
+    },
+    {
+     "h": "Rain at high tide",
+     "p": "Heavy rain falls while the sea is high. Why do streets flood then?",
+     "a": [
+      "The water cannot flow into a higher sea",
+      "Rain is heavier at high tide",
+      "The drains are locked for ships"
+     ],
+     "r": "Tide gates shut so that the sea cannot come in. Then only pumps can move the rain out."
+    }
+   ]
+  },
+  "fire": {
+   "t": "Fire, rescue and environment",
+   "g": "Answer a fire in the right order: people, stop, water.",
+   "s": "A good answer is fast and ordered: warn people, stop the work, send the team, use the right water or foam, and count everybody.",
+   "steps": [
+    {
+     "h": "Always ready",
+     "p": "The fire water net always has pressure. Two pumps guard it: one electric, one diesel. Look at the pressure, the ready vehicles and the foam."
+    },
+    {
+     "h": "What does fire need?",
+     "p": "Which three things does a fire need?",
+     "a": [
+      "Fuel, heat and oxygen",
+      "Wind, wood and light",
+      "Smoke, gas and water"
+     ],
+     "r": "Take one away and the fire ends. Water takes heat, foam takes oxygen, and a closed valve takes fuel."
+    },
+    {
+     "h": "Smoke in the warehouse",
+     "p": "In this lesson you give the answer yourself. The app starts a fire in the warehouse. Who sees it first?",
+     "a": [
+      "The detectors, within minutes",
+      "A ship at sea",
+      "The next inspection"
+     ],
+     "r": "Early detection is the best protection. A small fire needs one hose. A large fire needs the whole team."
+    },
+    {
+     "h": "Send the team",
+     "p": "Send fire engine 1 or 2 to the fire."
+    },
+    {
+     "h": "Start the water",
+     "p": "Start the fire pumps for the zone Warehouse."
+    },
+    {
+     "h": "Does it help?",
+     "p": "The team is on its way and the pumps run. What will the fire do?",
+     "a": [
+      "Grow a little at first, then become smaller",
+      "End at once",
+      "Grow without end"
+     ],
+     "r": "The team needs minutes to arrive. In this time the fire still grows. So every minute at the start counts more than any minute later."
+    },
+    {
+     "h": "Count the people",
+     "p": "The fire is out. Two workers are missing at the muster point. What now?",
+     "a": [
+      "Tell the leader, who sends a trained team to search",
+      "Go in and look for them yourself",
+      "Wait until the end of the shift"
+     ],
+     "r": "Untrained helpers often become victims. A muster point is the place where everybody is counted."
+    }
+   ]
+  },
+  "security": {
+   "t": "Security and access",
+   "g": "Know the three security levels, and answer an event step by step.",
+   "s": "Security is a chain: see, check, answer, write down. A higher level brings more checks and slower flow. Most events are harmless, but each one is checked.",
+   "steps": [
+    {
+     "h": "Who may be where",
+     "p": "A port has open and closed areas. Cards, guards, lights and cameras work together. The port has three security levels.",
+     "t": "The rules come from the ISPS Code, the International Ship and Port Facility Security Code."
+    },
+    {
+     "h": "Which level is normal?",
+     "p": "At which level does a port work on a normal day?",
+     "a": [
+      "Level 1",
+      "Level 2",
+      "Level 3"
+     ],
+     "r": "Level 1 is the normal protection. Level 2 is a higher risk for some time. Level 3 is for a probable or immediate threat."
+    },
+    {
+     "h": "A door alarm",
+     "p": "In this lesson you answer yourself. The app opens a door by force. What does the control room see first?",
+     "a": [
+      "An alarm with the place of the door",
+      "A full report",
+      "Nothing until the morning"
+     ],
+     "r": "An alarm is only a sign. It says where, not why. It may be the wind, a worker or an intruder."
+    },
+    {
+     "h": "Take the next step",
+     "p": "Do the first step of the answer. The page shows the steps in their order."
+    },
+    {
+     "h": "Raise the level",
+     "p": "The control room wants more care for some hours. Set security level 2 and look what changes."
+    },
+    {
+     "h": "What does level 2 cost?",
+     "p": "More checks at the gate. What is the effect?",
+     "a": [
+      "Trucks need longer, and the queue can grow",
+      "Ships become faster",
+      "There is no effect"
+     ],
+     "r": "Security and speed pull in different directions. So a high level stays only as long as it is needed."
+    },
+    {
+     "h": "Back to normal",
+     "p": "The event is closed. Set level 1 again."
+    }
+   ]
+  },
+  "it": {
+   "t": "Port IT and automation",
+   "g": "Know what depends on computers, and how a port goes on without them.",
+   "s": "Computers plan, but people must know the paper way. Copies, separate networks and practice keep the port alive. After a failure, all missing records are added.",
+   "steps": [
+    {
+     "h": "The digital port",
+     "p": "One system knows every container, one talks to customs, and one shows the ships. Controllers in the machines do the fast work. Look at the map of systems.",
+     "t": "TOS means terminal operating system. PLC means programmable logic controller, the small computer in a machine."
+    },
+    {
+     "h": "Which one is fastest?",
+     "p": "A crane must stop within less than a second. Who decides this?",
+     "a": [
+      "The controller in the crane",
+      "The office computer",
+      "The internet"
+     ],
+     "r": "Safety stays inside the machine. It works also when the network is down."
+    },
+    {
+     "h": "The TOS loses its link",
+     "p": "The app cuts the link of the terminal system. What stops first?",
+     "a": [
+      "Orders for trucks and cranes",
+      "The tide sensor",
+      "The street lights"
+     ],
+     "r": "Drivers no longer know which box is next. Work goes on slowly with paper, and each paper must be typed in later."
+    },
+    {
+     "h": "Repair the link",
+     "p": "Clear the fault of the link."
+    },
+    {
+     "h": "What was written on paper",
+     "p": "The system works again. During the break people wrote the moves on paper. What happens with them now?",
+     "a": [
+      "Somebody enters them one by one, so the list gets shorter slowly",
+      "They are in the system already",
+      "They can be thrown away"
+     ],
+     "r": "The work after a failure is part of the failure. Until the last paper is entered, the system may show a container at the wrong place. The button 'Enter the paper records' brings more people and makes it three times faster.",
+     "t": "RTO is the longest time without the system. RPO is the amount of data that may be lost, measured in time."
+    },
+    {
+     "h": "Strange software",
+     "p": "Files in the office no longer open, and a message asks for money. What is the first step?",
+     "a": [
+      "Separate the office network from the rest",
+      "Pay quickly",
+      "Restart all computers"
+     ],
+     "r": "First stop the spread, then find out more, then clean and restore from a copy that was kept apart."
+    },
+    {
+     "h": "One backup is not enough",
+     "p": "Which backup helps after an attack?",
+     "a": [
+      "A copy that is not connected to the network",
+      "A copy on the same server",
+      "A copy in the same folder"
+     ],
+     "r": "Harmful software also looks for copies. A copy that is kept apart, and that has been tested, is worth the most."
+    }
+   ]
+  },
+  "energy": {
+   "t": "Light, energy and emissions",
+   "g": "See where energy goes, and save it without less safety.",
+   "s": "Measure first, then act. Light only where people work, move vehicles from diesel to electric, and use shore power. Each step shows in the figures.",
+   "steps": [
+    {
+     "h": "Where does it go?",
+     "p": "The page shows energy, costs and emissions of today. CO₂ is the gas that warms the climate. Cranes, reefers and ships at shore power use the most electricity."
+    },
+    {
+     "h": "Which figure is fair?",
+     "p": "On a busy day the port uses more energy than on a quiet day. Which figure shows if it works well?",
+     "a": [
+      "Energy for each container",
+      "Energy for each day",
+      "The highest value of the year"
+     ],
+     "r": "Energy for each unit of work is called specific energy. It compares busy and quiet days."
+    },
+    {
+     "h": "All lights on",
+     "p": "It is evening. The app sets all lights to full. What changes beside the light?",
+     "a": [
+      "More energy, and more glare for ships and birds",
+      "Nothing else",
+      "The cranes become faster"
+     ],
+     "r": "Glare can blind a pilot and lead birds the wrong way. More light is not always safer."
+    },
+    {
+     "h": "Automatic light",
+     "p": "Set the lights back to automatic. They then follow the sun and the work."
+    },
+    {
+     "h": "Shield the light",
+     "p": "Turn the shields on, so that light falls down and not to the sea."
+    },
+    {
+     "h": "Electric tractors",
+     "p": "Change half of the yard tractors to electric. Watch diesel and electricity in the next hours."
+    },
+    {
+     "h": "Is electric always clean?",
+     "p": "A tractor changes from diesel to electricity. Are its emissions now zero?",
+     "a": [
+      "Zero at the tractor, but the power station counts too",
+      "Yes, always",
+      "No, they are higher in every case"
+     ],
+     "r": "It depends on how the electricity is made. With wind and sun the total falls a lot. The air in the port becomes cleaner in every case."
+    }
+   ]
+  },
+  "assets": {
+   "t": "Maintenance and safe work",
+   "g": "Repair before the failure, and work safely.",
+   "s": "Condition tells when a part needs care. A repair needs people, a part, a time window and a permit. Lock and test before anybody touches a machine.",
+   "steps": [
+    {
+     "h": "Parts wear",
+     "p": "Ropes, brakes and bearings wear with every hour of work. The page shows the condition of each part and the open jobs."
+    },
+    {
+     "h": "When to repair?",
+     "p": "Which way costs least over the years for a crane rope?",
+     "a": [
+      "Measure its condition and change it in time",
+      "Change it every week",
+      "Wait until it breaks"
+     ],
+     "r": "This is condition-based maintenance. A broken rope is dangerous and stops the ship. A too early change wastes a good rope."
+    },
+    {
+     "h": "Order a check",
+     "p": "Order work for the hoist rope of quay crane 1. Look in the list of parts."
+    },
+    {
+     "h": "A bearing is worn",
+     "p": "The app makes a part of belt 2 wear quickly. What will the system do?",
+     "a": [
+      "Open a new job by itself",
+      "Hide the value",
+      "Stop the whole port"
+     ],
+     "r": "Sensors for heat and vibration find the wear. The system opens a job while the belt still runs."
+    },
+    {
+     "h": "Lock and tag",
+     "p": "A technician wants to work inside a machine. What is right?",
+     "a": [
+      "Switch off, lock with a personal lock, and test",
+      "Ask a colleague to watch the switch",
+      "Work quickly while it runs"
+     ],
+     "r": "The person who works holds the only key. Nobody can start the machine by mistake."
+    },
+    {
+     "h": "Buy a spare part",
+     "p": "A rope takes weeks to arrive. Order a rope for the store now."
+    },
+    {
+     "h": "Which spares?",
+     "p": "The store cannot hold everything. Which parts should be there?",
+     "a": [
+      "Parts that stop the port and take long to arrive",
+      "The cheapest parts",
+      "Parts that never fail"
+     ],
+     "r": "Think about effect and delivery time. A cheap seal that stops a crane is worth more in the store than an expensive part that can wait."
+    }
+   ]
+  }
+ }
+}

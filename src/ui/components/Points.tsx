@@ -1,3 +1,4 @@
+import { scrolls } from '@/ui/scrolls';
 import { useState } from 'react';
 import type { LoopDef } from '@/engine/core/types';
 import { assetName, t } from '@/i18n';
@@ -5,6 +6,7 @@ import { CATALOGUE } from '@/seed/catalogue';
 import { command, usePoint, useTwin } from '@/store/twin';
 import { fmt, pointDefs, pointName, showValue } from '../format';
 import { Icon } from '../icons';
+import { Why } from './Alarms';
 import { Dialog, QualityMark, Seg } from './basic';
 
 /** A live value that can be clicked to trace it from the field device to this screen. */
@@ -17,7 +19,7 @@ export function Reading({ id, className = '', plain = false }: { id: string; cla
 }
 export function Trace({ id, onClose }: { id: string; onClose: () => void }) {
   const r = usePoint(id), d = pointDefs.get(id)!;
-  const time = useTwin((s) => s.snap?.time ?? 0);
+  const time = useTwin((s) => s.snap?.time ?? 0), [why, setWhy] = useState(false);
   const ctl = d.controller ? assetName(d.controller) : t('trace.controller');
   const steps = [
     ['device', t('trace.deviceText', { asset: assetName(d.asset) })], ['controller', t('trace.controllerText', { controller: ctl, kind: `${d.kind}, ${t('kind.' + d.kind)}` })],
@@ -25,11 +27,11 @@ export function Trace({ id, onClose }: { id: string; onClose: () => void }) {
   ] as const;
   return <Dialog title={`${t('trace.title')}: ${pointName(id)}`} onClose={onClose}>
     <ol className="space-y-0">{steps.map(([k, text], i) => <li key={k} className="relative flex gap-3 pb-5 last:pb-0">{i < 3 && <span className="absolute top-7 bottom-0 left-3.5 w-0.5 bg-line" />}<span className="z-1 grid size-7 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-ink">{i + 1}</span><div><b>{t('trace.' + k)}</b><p className="text-mute">{text}</p></div></li>)}</ol>
-    {r && <p className="num mt-4 border-t border-line pt-3 text-sm text-mute"><span className="font-mono">{id}</span> · {t('common.updated')} {t('common.ago', { n: time - r.at })}</p>}
+    {r && <p className="num mt-4 border-t border-line pt-3 text-sm text-mute"><span className="font-mono">{id}</span> · {t('common.updated')} {t('common.ago', { n: time - r.at })}</p>}<button className="btn mt-3" onClick={() => setWhy(true)}>{t('why.value')}</button>{why && <Why of={id} onClose={() => setWhy(false)} />}
   </Dialog>;
 }
 export function PointTable({ ids }: { ids: string[] }) {
-  return <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-mute"><th className="cell font-medium">{t('common.name')}</th><th className="cell font-medium">{t('common.value')}</th><th className="cell font-medium">{t('common.quality')}</th><th className="cell hidden font-medium sm:table-cell">{t('common.source')}</th><th className="cell hidden font-medium md:table-cell">{t('common.point')}</th></tr></thead><tbody>{ids.map((id) => <Row key={id} id={id} />)}</tbody></table></div>;
+  return <div className="overflow-x-auto" ref={scrolls}><table className="w-full text-sm"><thead><tr className="text-mute"><th className="cell font-medium">{t('common.name')}</th><th className="cell font-medium">{t('common.value')}</th><th className="cell font-medium">{t('common.quality')}</th><th className="cell hidden font-medium sm:table-cell">{t('common.source')}</th><th className="cell hidden font-medium md:table-cell">{t('common.point')}</th></tr></thead><tbody>{ids.map((id) => <Row key={id} id={id} />)}</tbody></table></div>;
 }
 function Row({ id }: { id: string }) {
   const r = usePoint(id), d = pointDefs.get(id)!; const many = /\d|^SP-/.test(d.asset) || d.system === 'it' || d.system === 'climate';

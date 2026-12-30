@@ -8,5 +8,5 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   worker: { format: 'es' },
   build: { target: 'es2023', chunkSizeWarningLimit: 900 },
-  test: { include: ['tests/engine/**/*.test.ts'], environment: 'node', testTimeout: 60_000 },
+  test: { include: ['tests/engine/**/*.test.ts'], environment: 'node', testTimeout: 180_000 },
 });

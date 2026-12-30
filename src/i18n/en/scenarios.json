@@ -1,0 +1,1271 @@
+{
+ "scn": {
+  "normal": {
+   "t": "A normal day",
+   "what": "Nothing special is planned. Ships, trucks and trains follow their timetable, and small faults can still happen by themselves.",
+   "why": "Learn how the port looks when all is well. You need this picture to notice when something is wrong.",
+   "best": "There is little to correct. Watch how the yard, the gate and the quay depend on each other, and ask the next ship to arrive just in time.",
+   "s": {
+    "fast": "The next ship is made fast",
+    "truck": "The gate reaches 20 trucks an hour",
+    "train": "A train arrives",
+    "sails": "A ship sails"
+   }
+  },
+  "fog": {
+   "t": "Fog in the entrance",
+   "what": "Thick fog comes in soon after the start and stays for three and a half hours. Ships have to wait, while the cranes go on working.",
+   "why": "In fog, a pilot cannot see the buoys, the banks or other ships. Radar helps, but it does not show everything, so the port stops ship traffic below a fixed visibility.",
+   "best": "Close the channel early and tell ships at sea. A ship that slows down far away burns less fuel than one that hurries to the anchorage and waits. Extra tugs do not help against fog.",
+   "s": {
+    "fog": "Fog alarm",
+    "waits": "A ship has to wait for the fog",
+    "lifts": "The fog lifts",
+    "goes": "A ship may move again"
+   }
+  },
+  "fogBuoy": {
+   "t": "Haze and a buoy off its place",
+   "what": "A buoy drifts away from its place and another loses its light. Then haze makes it hard to see the rest.",
+   "why": "A buoy in the wrong place can be worse than no buoy, because it shows deep water where there is none. Pilots compare several signs before they trust one.",
+   "best": "Tell every ship about the buoy at once. Hold ships at sea if they do not need to move before the buoy is back.",
+   "s": {
+    "buoy": "Alarm: a buoy is off its place",
+    "haze": "Haze: less than 5 km visibility",
+    "ship": "A ship leaves with fewer marks",
+    "fixed": "The buoys are correct again"
+   }
+  },
+  "wind": {
+   "t": "Strong wind on the quay",
+   "what": "The wind grows after an hour. First the cranes get a warning, then they must stop, and the containers stay where they are for some hours.",
+   "why": "A ship-to-shore crane is very high and a container acts like a sail. Above the limit the crane driver cannot control the load, and the crane itself could move on its rails.",
+   "best": "Stop work at the warning and not at the limit, so that no container hangs in the wind. Send fewer trucks to the port while the cranes stand. Start again only when the wind has stayed low.",
+   "s": {
+    "warn": "Wind warning",
+    "stops": "Wind limit: the cranes stop",
+    "idle": "No container moves over the quay",
+    "drops": "The wind is below the limit",
+    "works": "The cranes work again"
+   }
+  },
+  "storm": {
+   "t": "A storm comes to a full port",
+   "what": "A severe storm is forecast. It arrives after about 15 hours, with wind above 25 m/s and heavy rain, while the yard is almost full.",
+   "why": "A port cannot run away from a storm, but it has hours to get ready. Every task that is not done in time becomes damage: stacks fall, lines break, cranes move.",
+   "best": "Work through the storm plan from the top: low stacks, clear drains, then ships, lines and cranes. Inspect everything before work starts again. The first dry hour is not the end of the storm plan.",
+   "s": {
+    "plan": "The storm plan starts",
+    "near": "The storm is near: last preparations",
+    "here": "The storm is here",
+    "over": "The storm has passed",
+    "checked": "Everything is inspected"
+   }
+  },
+  "stormShips": {
+   "t": "High waves outside the port",
+   "what": "Bad weather brings high waves. The pilot boat cannot work and ships have to wait outside, while the ships in port move at their lines.",
+   "why": "Pilots climb a rope ladder on the side of a moving ship. This is one of the most dangerous moments in shipping, so waves close the port long before the wind stops the cranes.",
+   "best": "Ask ships that are still far away to slow down, and have the crews look after the mooring lines. Do not send the pilot boat to try.",
+   "s": {
+    "swell": "The waves are above 2 m",
+    "waits": "A ship has to wait for the waves",
+    "calm": "The sea is calmer",
+    "goes": "A ship may move again"
+   }
+  },
+  "engine": {
+   "t": "A ship loses its engine in the channel",
+   "what": "The engine of a moving ship stops in the narrow channel. The ship drifts, and nobody else can pass until tugs have it under control.",
+   "why": "A ship without an engine cannot steer. In a channel with one lane this stops the whole port, not just one ship.",
+   "best": "Close the channel at once, so that no second ship comes into danger. Open it again as soon as the tow is clear.",
+   "s": {
+    "lost": "A ship loses its engine",
+    "tugs": "The tugs reach the ship",
+    "blocked": "Another ship has to wait",
+    "towed": "The towed ship is made fast"
+   }
+  },
+  "ground": {
+   "t": "A ship touches the seabed",
+   "what": "A loaded ship comes too close to the side of the channel and stops on the mud. It has to wait for the tide.",
+   "why": "Deep ships pass the channel with little water below them. When a ship is aground on a falling tide, every minute makes it heavier on the ground. On a rising tide the water does most of the work.",
+   "best": "Close the channel, measure the depth around the ship and be ready with tugs for the next high water. After any grounding, the depth has to be checked before others pass.",
+   "s": {
+    "touches": "The ship touches the seabed",
+    "blocked": "Another ship has to wait",
+    "afloat": "The ship floats again",
+    "berth": "The ship is made fast"
+   }
+  },
+  "collision": {
+   "t": "Two ships touch in the basin",
+   "what": "A ship touches another one during a turn. People are hurt and some oil comes out.",
+   "why": "Several things have to happen at the same time: help people, stop traffic, and keep the oil in one place. People always come first.",
+   "best": "Close the channel, send the rescue boat, then put the boom across the opening of the basin. Oil that stays in the basin can be collected, oil that leaves it cannot.",
+   "s": {
+    "hit": "The ships touch",
+    "oil": "Oil is on the water",
+    "boat": "A boat or team starts",
+    "held": "The event is under control",
+    "safe": "The event is over"
+   }
+  },
+  "silt": {
+   "t": "Mud in the channel after a storm",
+   "what": "A storm has moved mud into the channel. It is less deep than the chart says, and a dredger has to remove the mud.",
+   "why": "Less depth means that deep ships fit only around high water, or must carry less. Dredging takes days, so one storm can cost a port time for a whole week.",
+   "best": "Measure the depth first, then plan the dredger for the places that need it. Give the deep ships new times that fit the tide.",
+   "s": {
+    "silt": "Alarm: the channel is less deep",
+    "dredger": "The dredger starts",
+    "load": "The dredger has mud on board",
+    "dump": "The first load goes to sea"
+   }
+  },
+  "tugs": {
+   "t": "Two tugs are out of service",
+   "what": "Two of the four tugs cannot sail, and then the wind grows. Large ships need more tugs in wind, not fewer.",
+   "why": "Tugs hold a ship against the wind when it moves slowly. The port has a fixed number of them, so one repair can change the whole timetable.",
+   "best": "Hold the ship at sea instead of trying with too few tugs. Ask later ships to slow down.",
+   "s": {
+    "windy": "Wind warning",
+    "waits": "A ship has to wait for tugs or wind",
+    "back": "All tugs are back",
+    "goes": "A ship may move again"
+   }
+  },
+  "hardBerth": {
+   "t": "A ship lands too hard",
+   "what": "A ship comes alongside too fast and breaks a fender. No other ship can use this part of the quay until the fender is repaired.",
+   "why": "The energy of a landing grows with the square of the speed. Twice the speed means four times the energy, and a fender can take only so much.",
+   "best": "Look at the damage at once. The repair can start only when no ship lies at this place, so give later ships another place or another time.",
+   "s": {
+    "hit": "The ship lands too hard",
+    "fender": "A fender is broken",
+    "fixed": "The fender is repaired"
+   }
+  },
+  "lineBreak": {
+   "t": "Mooring lines break",
+   "what": "In strong wind two mooring lines of a container ship break. The cranes stop, because the ship can move.",
+   "why": "A line that breaks under load flies back faster than a person can react, and it can kill. That is why nobody may stand near a tight line.",
+   "best": "Stop work first and keep people away from the lines. Then share the load between the other lines. Work starts only when the new lines are fast.",
+   "s": {
+    "gust": "Wind warning",
+    "breaks": "Two lines break",
+    "stops": "The cranes stand still",
+    "new": "New lines are fast"
+   }
+  },
+  "untended": {
+   "t": "Nobody looks after the lines",
+   "what": "The crew of a container ship does not adjust its lines while the tide falls and the wind grows.",
+   "why": "A ship goes up and down with the tide and with its cargo. Lines that were right in the morning are too tight or too loose some hours later.",
+   "best": "Watch the line load, not only the alarm. Ask the crew to tend the lines before the load reaches the limit.",
+   "s": {
+    "gust": "Wind warning",
+    "tight": "A line has 45% of its breaking load",
+    "calm": "The wind drops"
+   }
+  },
+  "vtsDown": {
+   "t": "The traffic centre loses its screens",
+   "what": "The radar and ship tracking screens go dark. Half an hour later the radio fails too.",
+   "why": "Vessel traffic service, or VTS, sees all ships and talks to them. Without screens it can still work by voice, with more distance and fewer ships. Without radio it cannot work at all.",
+   "best": "Work by voice while the radio works. Close the channel when the radio fails too, and open it after a test of both.",
+   "s": {
+    "blind": "The screens are dark",
+    "radio": "The radio fails",
+    "voice": "A ship moves by voice",
+    "back": "The screens work again"
+   }
+  },
+  "closedDay": {
+   "t": "The channel is closed for a day",
+   "what": "The channel is closed for 24 hours. The gate stays open, but no ship can come in or leave.",
+   "why": "A delay of today does not end today. After the opening all ships want to move at once, and there are only so many berths, pilots and tugs.",
+   "best": "Tell ships early, so that they slow down. Bring fewer export containers to the yard. After the opening, use the night hours to catch up.",
+   "s": {
+    "shut": "A ship has to wait for the channel",
+    "queue": "Three ships are at anchor",
+    "opens": "The channel is open: the first ship moves",
+    "later": "A ship has to wait for a berth"
+   }
+  },
+  "crane": {
+   "t": "A quay crane fails",
+   "what": "One of the ship-to-shore cranes at work stops with a fault for almost five hours.",
+   "why": "A ship is planned with a fixed number of cranes. When one stops, the others can take over some of its work, but they cannot all stand at the same place.",
+   "best": "Look at the alarm, move the work to the other cranes, and tell the next ship that the berth will be free later.",
+   "s": {
+    "trips": "Alarm: the crane stops",
+    "fewer": "Fewer than six cranes are ready",
+    "fixed": "The crane is repaired"
+   }
+  },
+  "spreader": {
+   "t": "A container hangs stuck",
+   "what": "The spreader of a crane does not let go of a container. The crane stops with the load.",
+   "why": "A spreader holds a container with four locks. If they do not all open, a pull with the crane can bring down the stack or the crane.",
+   "best": "Follow the safe steps in order: stop, clear the area, secure the load, release by hand, test. Never pull harder.",
+   "s": {
+    "stuck": "Alarm: the container is stuck",
+    "safe": "The first safe step is done",
+    "free": "The crane is free"
+   }
+  },
+  "craneFall": {
+   "t": "An accident with a crane",
+   "what": "A crane fails with a load on it. A person is hurt, and the area is closed.",
+   "why": "After an accident the port does not only lose a crane. The place has to stay as it is until the cause is known, so that it does not happen again.",
+   "best": "Send the ambulance and the fire team at once and stop the work around the crane. Nobody goes under a damaged crane.",
+   "s": {
+    "fails": "The accident is reported",
+    "teams": "The first team is there",
+    "held": "The place is safe",
+    "safe": "The event is over"
+   }
+  },
+  "yardFull": {
+   "t": "The yard is nearly full",
+   "what": "The ordinary blocks of the yard are 85% full from the start. A large ship brings more containers.",
+   "why": "A yard crane needs free places to put containers aside. In a full yard it moves two or three others before it reaches the right one. Above about 80% everything slows down: cranes, trucks, and then the ship.",
+   "best": "Get containers out: longer gate hours and more truck visits for pick-up. Fewer visits, which look like the answer to the queue, keep the yard full.",
+   "s": {
+    "full": "The whole yard is over 72% full",
+    "shifts": "6% extra moves in the yard",
+    "slow": "A truck visit takes 45 minutes",
+    "queue": "150 trucks wait at the gate",
+    "less": "Fewer than 120 trucks wait"
+   }
+  },
+  "stackFall": {
+   "t": "A container stack falls",
+   "what": "In strong wind a stack in the yard falls over. The block is closed until the containers are taken away.",
+   "why": "High, narrow stacks of empty containers are the first to fall. Wind between two rows can be stronger than in the open.",
+   "best": "Make stacks lower when the wind warning comes. After a fall, close the block, send fewer trucks, and catch up when it is open again.",
+   "s": {
+    "gust": "Wind warning",
+    "falls": "The stack falls",
+    "shut": "The block is closed",
+    "clear": "The containers are taken away",
+    "opens": "The block is open"
+   }
+  },
+  "reefers": {
+   "t": "No power for cold containers",
+   "what": "Two blocks with refrigerated containers lose their power for almost ten hours.",
+   "why": "A reefer, a refrigerated container, holds its temperature for some hours without power. After that the food or medicine inside is lost, though the container looks fine.",
+   "best": "Find the cause at once and note when the power went off. Get the containers that wait for a truck out first.",
+   "s": {
+    "off": "Alarm: containers without power",
+    "warm": "Alarm: a container is too warm",
+    "back": "All containers have power"
+   }
+  },
+  "dgLeak": {
+   "t": "A leak in dangerous goods",
+   "what": "A container with dangerous goods leaks in the special block. The block is closed and a team in protective suits goes in.",
+   "why": "Dangerous goods stand in their own block, with distance between classes that react with each other. This is why the leak stays a small event.",
+   "best": "Keep people away and upwind first, then send the special team. Only they go near. The block opens when the leak is closed and the ground is clean.",
+   "s": {
+    "leak": "The leak is reported",
+    "shut": "The block is closed",
+    "team": "The first team is there",
+    "tight": "The leak is closed",
+    "opens": "The block is open"
+   }
+  },
+  "gate": {
+   "t": "Queues at the gate",
+   "what": "First the cameras at the gate fail, then the customs system. Trucks have to be checked by hand.",
+   "why": "A gate works only as fast as its slowest step. Each truck needs a few minutes more, and at 100 trucks an hour this is soon a queue on the public road.",
+   "best": "Open more lanes at once, send new visits to later hours, and tell drivers before they leave home.",
+   "s": {
+    "customs": "Alarm: the customs system is down",
+    "queue": "30 trucks wait",
+    "back": "The customs system works",
+    "normal": "Fewer than 70 trucks wait"
+   }
+  },
+  "railClosed": {
+   "t": "No trains for two days",
+   "what": "The railway is closed for 48 hours. The boxes that should leave by train stay in the yard.",
+   "why": "A train takes as many containers as 40 or more trucks. When it does not come, the yard fills slowly. The effect is small on the first day and large on the third.",
+   "best": "Move some containers to trucks on the first day, and use the night hours for them. Waiting until the yard is full is too late.",
+   "s": {
+    "off": "The first train is cancelled",
+    "fills": "The yard is over 53% full",
+    "back": "The railway is open",
+    "train": "The first train is back"
+   }
+  },
+  "season": {
+   "t": "Peak season with too few people",
+   "what": "Almost twice as many ships as usual arrive, and many workers are ill. There are fewer crane teams and fewer people at the gate.",
+   "why": "Machines without people do not work. In peak season there is no spare time, so each missing team makes the next ship late as well.",
+   "best": "Decide what comes first. Slow down ships that are still at sea, and move truck visits to the night before the queue is long.",
+   "s": {
+    "short": "Too few people",
+    "cranes": "Fewer than five cranes have a team",
+    "queue": "12 trucks wait",
+    "people": "The teams are complete again"
+   }
+  },
+  "chute": {
+   "t": "A blocked chute in the bulk terminal",
+   "what": "A chute between two belts is blocked with grain. All belts before it stop.",
+   "why": "Belts stop in a chain: when one stops, those that feed it must stop first, or the grain falls on the floor and makes dust.",
+   "best": "Look at the alarm, wait until the chute is clean, then reset. A reset with a full chute only blocks it again.",
+   "s": {
+    "trip": "The belts stop",
+    "stands": "The line stands still",
+    "clean": "The chute is clean",
+    "runs": "The line runs again"
+   }
+  },
+  "beltFire": {
+   "t": "Fire at a conveyor belt",
+   "what": "A bearing of a belt becomes hot. Later there is smoke in the grain store.",
+   "why": "A hot bearing beside dust is a common start of fires in grain terminals. A moving belt carries the fire to the next building.",
+   "best": "Stop the belt at the first sign of heat. When there is smoke, stop all belts, send the fire teams and start the pumps. Never switch off the dust filter to keep the work going.",
+   "s": {
+    "hot": "A bearing is hot",
+    "smoke": "Smoke in the store",
+    "stop": "The belts are stopped",
+    "held": "The fire is under control",
+    "out": "The fire is out"
+   }
+  },
+  "silo": {
+   "t": "Warm grain and dust",
+   "what": "The grain in one silo gets warm, and a dust filter fails. The belts stop by themselves.",
+   "why": "Wet grain heats itself. Dust in the air of a closed space can explode. Both are quiet problems that you only see in the readings.",
+   "best": "Blow air through the warm silo and repair the filter. Do not run the belts without the filter.",
+   "s": {
+    "dust": "Too much dust: the belts stop",
+    "heat": "The grain is over 32 °C",
+    "fixed": "The filter works again"
+   }
+  },
+  "rain": {
+   "t": "Rain on the grain ship",
+   "what": "Rain starts while a ship is unloaded. The hatches have to be closed.",
+   "why": "Wet grain goes bad and can heat itself later. A few minutes of rain in an open hold can spoil more than hours of waiting cost.",
+   "best": "Close the hatches before the rain arrives. The forecast gives you the time.",
+   "s": {
+    "rain": "It rains",
+    "hatches": "The ship waits with closed hatches",
+    "dry": "The rain ends",
+    "runs": "The line runs again"
+   }
+  },
+  "ramp": {
+   "t": "The ramp for cars fails",
+   "what": "A car ship is being unloaded when the ramp to the quay fails. Cars and drivers have to wait.",
+   "why": "A car ship has one main ramp. If the slope is too steep or the ramp does not work, there is no other way for the cars.",
+   "best": "Look at the alarm at once and stop the drivers inside the ship. Use the time to move cars from the quay to the yard.",
+   "s": {
+    "cars": "60 cars an hour leave the ship",
+    "ramp": "The ramp fails: work stops",
+    "again": "The cars roll again"
+   }
+  },
+  "drift": {
+   "t": "A tanker moves too far",
+   "what": "A tanker at the jetty moves away from its place while liquid flows. The safety system stops the pumps, then lets go of the loading arms.",
+   "why": "The loading arms reach only so far. If the ship moves too far, the arms would break and the product would run out. So the stop has two steps: first stop the flow, then let go.",
+   "best": "Stop the flow yourself as soon as the ship starts to move. Closing the valves in time prevents both the leak and the pressure wave.",
+   "s": {
+    "moves": "The tanker is 1.5 m off its place",
+    "stop1": "First stop: no flow",
+    "stop2": "Second stop: the arms let go",
+    "back": "The tanker is back",
+    "flows": "The liquid flows again"
+   }
+  },
+  "overfill": {
+   "t": "A tank is filled too far",
+   "what": "The level gauge of a tank is stuck and the last safety switch does not work. The pumps go on filling.",
+   "why": "A tank has several layers of protection. An accident needs a hole in each of them at the same time. This is why safety switches are tested, even when nothing is wrong.",
+   "best": "Compare the level with the amount that was pumped. If the pumps run and the level does not change, the gauge is wrong: stop the flow. The wall around the tank holds what runs over.",
+   "s": {
+    "flow": "The pumps run at full rate",
+    "high": "Alarm: high level",
+    "over": "The tank runs over",
+    "stop": "The flow is stopped"
+   }
+  },
+  "gas": {
+   "t": "Gas at the tanker jetty",
+   "what": "Gas detectors at the jetty raise an alarm while a tanker is unloaded.",
+   "why": "A small leak with no fire is the best moment to stop an accident. Gas can travel with the wind to a place where a spark can light it.",
+   "best": "Stop the flow first, then keep everybody upwind and send the special team. Do not send anyone in to look.",
+   "s": {
+    "gas": "The gas alarm",
+    "stop": "The flow is stopped",
+    "team": "The first team is there",
+    "held": "The leak is under control",
+    "safe": "The event is over"
+   }
+  },
+  "oil": {
+   "t": "Oil in the basin",
+   "what": "Oil comes out of the hull of a tanker at the jetty. Wind and tide move it.",
+   "why": "Oil spreads fast at first. A boom, a floating wall, holds it only in calm water and slow current. The reeds on the shore are the most sensitive place.",
+   "best": "Stop the source, close the boom around the jetty, and protect the reeds before the oil arrives there. Then collect the oil.",
+   "s": {
+    "starts": "Oil runs into the water",
+    "seen": "Somebody sees the oil",
+    "boom": "The first boom is in place",
+    "least": "Less than 4 t is on the water"
+   }
+  },
+  "bunker": {
+   "t": "A leak during bunkering",
+   "what": "The fuel hose between the barge and a ship leaks.",
+   "why": "Bunkering means filling the fuel tanks of a ship. Most small oil spills in ports come from hoses and full tanks, so the ship and the barge are linked, and either side can stop the pump.",
+   "best": "The safety link stops the pump at once. Close the boom beside the ship and collect the oil while it is still thick. Repair the hose and check the whole list again before you go on.",
+   "s": {
+    "spill": "The hose leaks and the pump stops",
+    "full": "The ship has all its fuel",
+    "again": "The hose is repaired, the pump runs"
+   }
+  },
+  "shipFire": {
+   "t": "Fire on a container ship",
+   "what": "A container on board starts to burn. The fire is deep in the cargo, where water does not reach it easily.",
+   "why": "Fires in containers are hard to find and burn for a long time. Water cools the boxes around them, but too much water makes the ship lean over.",
+   "best": "Stop the cargo work and get people off the ship. Send both fire engines and the boat, and cool from both sides.",
+   "s": {
+    "fire": "The fire is reported",
+    "stop": "The cargo work has stopped",
+    "water": "Water flows: over 1,000 m³ an hour",
+    "held": "The fire is under control",
+    "out": "The fire is out"
+   }
+  },
+  "tankFire": {
+   "t": "Fire in a tank",
+   "what": "A tank in the tank farm burns at its roof edge.",
+   "why": "Water does not put out burning oil. Foam does, because it covers the surface. The other tanks around it need cooling, so that they do not start to burn as well.",
+   "best": "Start foam and cooling in the first minutes, and send the foam vehicle. Stop the flow at the jetty.",
+   "s": {
+    "fire": "The fire is reported",
+    "foam": "Foam reaches the tank",
+    "held": "The fire is under control",
+    "out": "The fire is out"
+   }
+  },
+  "shedFire": {
+   "t": "Fire in the warehouse",
+   "what": "A fire starts in the warehouse, and the valve of its sprinklers is closed.",
+   "why": "Sprinklers put out most fires before the fire team arrives, but only if the valve is open. A closed valve after repair work is a well-known cause of large fires.",
+   "best": "Stop work in the building, send the teams and start the pumps. Later, ask why nobody saw that the valve was closed.",
+   "s": {
+    "fire": "The fire is reported",
+    "teams": "The first team is there",
+    "held": "The fire is under control",
+    "out": "The fire is out"
+   }
+  },
+  "carFire": {
+   "t": "A burning electric car",
+   "what": "The battery of an electric car in the car yard becomes hot and starts to burn.",
+   "why": "A battery fire makes its own heat and can start again after hours. It needs much water for a long time, and free space around it.",
+   "best": "Move the warm car away from the others while it is only warm. When it burns, cool it and keep the other cars away.",
+   "s": {
+    "warm": "A battery is too warm",
+    "fire": "The car burns",
+    "held": "The fire is under control",
+    "out": "The fire is out"
+   }
+  },
+  "overboard": {
+   "t": "A person in the water",
+   "what": "A person falls into the water at the quay.",
+   "why": "Cold water takes the strength out of a person in minutes. The person who sees it must point, shout and throw a ring, and not jump in.",
+   "best": "Throw the ring in the first minute, send the boat in the second, and have the ambulance ready at the quay.",
+   "s": {
+    "falls": "A person is in the water",
+    "boat": "The boat starts",
+    "aboard": "The person is on board",
+    "safe": "The event is over"
+   }
+  },
+  "wave": {
+   "t": "A tsunami warning",
+   "what": "A warning arrives that long, high waves will reach the port in some hours. Ships go to deep water and people go to high ground.",
+   "why": "In deep water a tsunami is a slow, low wave that ships hardly feel. In a port it becomes a strong current that breaks lines. So ships that have time are safer at sea.",
+   "best": "Stop work, clear low places and let ships leave while there is time. Go back only after the official all-clear, because the first wave is often not the largest.",
+   "s": {
+    "warned": "The warning arrives",
+    "ready": "95% of the preparations are done",
+    "here": "The first wave is here",
+    "clear": "The all-clear"
+   }
+  },
+  "grid": {
+   "t": "The power grid fails",
+   "what": "The grid that feeds the port fails for two hours. Batteries, then diesel generators, take over the most important users.",
+   "why": "A port needs power for everything: cranes, cold containers, pumps, lights, computers. Generators cannot feed it all, so the system switches off users in a fixed order.",
+   "best": "Use the time that the batteries give. Bring hanging loads down with rescue power, and switch off users that can wait.",
+   "s": {
+    "dark": "The port has no power",
+    "part": "The generators feed the important users",
+    "normal": "The grid is back",
+    "works": "The cranes work again"
+   }
+  },
+  "gridGen": {
+   "t": "No grid and one generator",
+   "what": "One generator is broken when the grid fails. The other one has to feed the port alone for four hours.",
+   "why": "Backup power is planned with one unit to spare. When this spare is already broken, a normal failure becomes a serious one.",
+   "best": "Save power early: end shore power, use the battery, and give cold containers and pumps the rest. Watch the fuel.",
+   "s": {
+    "dark": "The port has no power",
+    "one": "One generator feeds the port",
+    "shed": "Some users are switched off",
+    "normal": "The grid is back",
+    "works": "The cranes work again"
+   }
+  },
+  "shore": {
+   "t": "Two ships want shore power",
+   "what": "One of the two main transformers is out of service. A cruise ship and a container ship both ask for power from the shore.",
+   "why": "With shore power, ships stop their engines and the air gets cleaner. But a cruise ship needs as much power as a small town, and one transformer cannot feed both.",
+   "best": "Give the power to one ship and let the other wait, or use the battery for the peak. An overload would switch off both ships and the port.",
+   "s": {
+    "one": "One transformer is left",
+    "wait": "A ship has to wait for shore power",
+    "both": "Both transformers work"
+   }
+  },
+  "cable": {
+   "t": "A cable fault in the port",
+   "what": "A cable in the medium voltage ring fails. Some places are dark, although the grid works.",
+   "why": "The ring can be fed from both ends. The trick is to open the switches on both sides of the fault first, and only then close the other end. In the wrong order the fault trips everything again.",
+   "best": "Open Q-3A and Q-3B beside the fault, then close Q-1A and the ring switch Q-5B. After the repair, go back to the normal position.",
+   "s": {
+    "fault": "The cable trips",
+    "lost": "Some users have no power",
+    "back": "All users have power again",
+    "fixed": "The cable is repaired",
+    "ring": "The ring is normal again",
+    "works": "The cranes work"
+   }
+  },
+  "water": {
+   "t": "Low water pressure",
+   "what": "A pump fails, a pipe bursts and the city supply stops, one after another.",
+   "why": "Drinking water, cooling and the fire system share one source. When the pressure falls, the fire hydrants are weak too.",
+   "best": "Start the spare pump at the first alarm. Close the broken pipe and save water while the tank is not filled.",
+   "s": {
+    "pump": "A pump fails",
+    "press": "Alarm: low pressure",
+    "level": "The tank is under 60%",
+    "back": "The pressure is normal"
+   }
+  },
+  "flood": {
+   "t": "Heavy rain at high tide",
+   "what": "Heavy rain falls during high water, and a drain pump is out of service. Water stands in the yard.",
+   "why": "Rain water runs to the sea through pipes, but at high tide the sea is higher than the pipe. Then only pumps can move the water, and one of them is missing.",
+   "best": "Clear the drains and start all pumps before the rain. Do not close the drain gates by hand: then the rain has no way out at all.",
+   "s": {
+    "rain": "Heavy rain",
+    "high": "High water",
+    "stands": "Water stands in the yard",
+    "shut": "A block is closed",
+    "dry": "The water is gone"
+   }
+  },
+  "lift": {
+   "t": "A stuck lift and an open cold store",
+   "what": "A lift in the cruise terminal stops between two floors with people inside. At the same time a door of the cold store stays open.",
+   "why": "People in a stuck lift are safe as long as nobody tries to climb out. The cold store loses its cold slowly, and nobody notices without the reading.",
+   "best": "Help the people first, by trained rescuers. Then look at the cold store alarm, which is quiet but costs money.",
+   "s": {
+    "stuck": "The lift stops with people inside",
+    "cold": "The cold store gets warm",
+    "free": "The people are free",
+    "cool": "The cold store is cold again"
+   }
+  },
+  "chillers": {
+   "t": "The computer room gets hot",
+   "what": "A fan and a cooling machine fail. The room with the port computers gets warmer every minute.",
+   "why": "Computers switch themselves off when they are too hot. A small fan in a building can so stop the cranes and the gate of the whole port.",
+   "best": "Start the spare cooling machine early. Look at the temperature alarm at once, because there are only minutes until the computers stop.",
+   "s": {
+    "hot": "Alarm: the computer room is hot",
+    "down": "The first system stops",
+    "cool": "The room is cool again",
+    "up": "The terminal system works"
+   }
+  },
+  "tos": {
+   "t": "The terminal system loses its link",
+   "what": "The terminal operating system, or TOS, is cut off for three hours. The yard works with paper.",
+   "why": "TOS knows where every container is. Without it, people write each move down. The work goes on at a slow pace, and every note has to be typed in later.",
+   "best": "Send fewer trucks at once. When the system is back, type in the paper records first. Until then the plan and the yard do not agree.",
+   "s": {
+    "down": "The terminal system is down",
+    "paper": "40 moves on paper",
+    "up": "The terminal system is back",
+    "typed": "All paper records are typed in"
+   }
+  },
+  "network": {
+   "t": "Both networks fail",
+   "what": "The port has two networks, so that one can fail. First one stops, then the other.",
+   "why": "A backup protects you only while it is really free to take over. After the first failure the port has no backup at all, though everything still seems to work.",
+   "best": "Take the first alarm seriously and repair it at once. When both are down, work by voice, stop ship traffic and slow the gate.",
+   "s": {
+    "half": "Alarm: one network is out",
+    "all": "The first system stops",
+    "blind": "More than four systems are down",
+    "back": "The second network is back",
+    "up": "All systems work"
+   }
+  },
+  "malware": {
+   "t": "Harmful software in the office",
+   "what": "Harmful software is found on the office computers. The office network is separated from the port machines.",
+   "why": "The most important step is to cut the connection, so that it cannot spread. After that, clean and restore from a copy that is known to be good. This takes hours, and rushing means doing it twice.",
+   "best": "Separate the office at once, then follow the steps in order. Send fewer trucks while papers are done by hand.",
+   "s": {
+    "found": "Harmful software is found",
+    "apart": "The office is separated",
+    "clean": "The computers are clean",
+    "restored": "The data is restored",
+    "open": "The office is connected again"
+   }
+  },
+  "position": {
+   "t": "Wrong positions in the yard",
+   "what": "The satellite positions drift by some metres, and the mobile network for the machines fails.",
+   "why": "Yard machines report where they put each container. A position that is wrong by one row means that a container is lost in the plan, though it is still there.",
+   "best": "Believe the alarm and check positions by eye. Slow the work until the positions are right, because a wrong place costs more time than a slow move.",
+   "s": {
+    "drift": "Alarm: positions are wrong",
+    "radio": "The mobile network fails",
+    "wrong": "A container is in the wrong place",
+    "back": "The mobile network is back"
+   }
+  },
+  "rope": {
+   "t": "A worn crane rope, no spare part",
+   "what": "The hoist rope of a crane is close to the end of its life, and there is no new rope in the store.",
+   "why": "Ropes are changed on time, not when they break. Without the spare part, the crane stands and waits for a delivery.",
+   "best": "Order the rope and plan the work before the limit is reached, best between two ships.",
+   "s": {
+    "order": "A work order for the crane",
+    "stops": "The crane stops for safety",
+    "works": "The work starts",
+    "done": "The new rope is ready"
+   }
+  },
+  "cruiseDay": {
+   "t": "Cruise ship and container ship on one day",
+   "what": "A cruise ship and a large container ship are in port at the same time. Then the passport system and a baggage belt fail.",
+   "why": "Three thousand guests need buses, power, water and the same road as the trucks. A small fault at one counter is soon a queue of hundreds.",
+   "best": "Open more counters and security lanes at once. Send trucks at other hours than the guests.",
+   "s": {
+    "ships": "A ship is made fast",
+    "guests": "100 guests are off the ship",
+    "queue": "Guests wait 25 minutes",
+    "normal": "Guests wait less than 12 minutes"
+   }
+  },
+  "intruder": {
+   "t": "Unknown boat in the basin",
+   "what": "An alarm at the fence, an unknown small boat and a camera that fails, all on one morning.",
+   "why": "Most alarms have a harmless cause. Security staff still follow the same calm steps each time: look, talk, record, report.",
+   "best": "Answer each event step by step. A higher security level costs time for everyone, so it needs a reason and an end.",
+   "s": {
+    "fence": "An alarm at the fence",
+    "boat": "An unknown boat",
+    "closed": "The first event is closed",
+    "camera": "Alarm: a camera is out"
+   }
+  },
+  "item": {
+   "t": "A lost bag in the cruise terminal",
+   "what": "A bag stands alone in the cruise terminal. Part of the hall is closed while staff follow the fixed steps.",
+   "why": "Nearly every lone bag was forgotten. The port still closes the area, because the steps take minutes and protect people if this one is different.",
+   "best": "Follow the steps in order: keep people away, ask for the owner, let the authority decide. Do not touch or move the bag.",
+   "s": {
+    "item": "Somebody reports a bag",
+    "steps": "The first step is done",
+    "closed": "The event is closed"
+   }
+  },
+  "free": {
+   "t": "Free run",
+   "what": "The port on a day of your choice, without planned events. Add your own faults, weather and traffic.",
+   "why": "Try your own ideas and see what they do to the port.",
+   "best": "Change one thing at a time. Then the difference to the normal run shows what this one thing did.",
+   "s": {
+    "start": "Start"
+   }
+  }
+ },
+ "pick": {
+  "gen": {
+   "t": "Start the generators",
+   "why": "They feed the most important users until the grid is back."
+  },
+  "ack": {
+   "t": "Accept the alarms",
+   "why": "Shows the others that somebody has seen the alarm and is working on it."
+  },
+  "close": {
+   "t": "Close the channel",
+   "why": "No new ship enters. Ships already inside can finish."
+  },
+  "open": {
+   "t": "Open the channel",
+   "why": "Ship traffic starts again. Each delay costs the ships that wait."
+  },
+  "hold": {
+   "t": "Hold the next ship at sea",
+   "why": "The ship waits in deep, safe water instead of in the channel."
+  },
+  "jit": {
+   "t": "Ask the next ship to arrive just in time",
+   "why": "It sails slowly, saves fuel and does not wait at anchor."
+  },
+  "tug": {
+   "t": "Send one more tug",
+   "why": "Helps in wind and strong current. It does not help a pilot to see."
+  },
+  "tend": {
+   "t": "Ask the crew to tend the lines",
+   "why": "Shares the load between all lines."
+  },
+  "stopWork": {
+   "t": "Stop work on the container ship",
+   "why": "Nobody is under a moving load."
+  },
+  "goWork": {
+   "t": "Start work on the container ship",
+   "why": "Every hour at the berth costs money, once it is safe."
+  },
+  "survey": {
+   "t": "Measure the depth",
+   "why": "Without a survey nobody knows how deep the channel really is."
+  },
+  "dredge": {
+   "t": "Order the dredger",
+   "why": "Removes the mud where the channel is not deep enough."
+  },
+  "fender": {
+   "t": "Repair the fender",
+   "why": "The berth can be used again after about six hours without a ship."
+  },
+  "stacks": {
+   "t": "Make the stacks lower",
+   "why": "Low stacks stand better in the wind. It takes hours, so it comes first."
+  },
+  "lines": {
+   "t": "Put out more mooring lines",
+   "why": "More lines share the pull of the wind."
+  },
+  "cranes": {
+   "t": "Pin and tie down the cranes",
+   "why": "A crane on rails can be pushed by a storm."
+  },
+  "ships": {
+   "t": "Move ships to safe places",
+   "why": "Some ships are safer at sea than at the quay."
+  },
+  "drains": {
+   "t": "Clear the drains",
+   "why": "Rain water needs a free way out."
+  },
+  "clearPort": {
+   "t": "Send people to safe places",
+   "why": "People come before cargo."
+  },
+  "inspect": {
+   "t": "Inspect after the storm",
+   "why": "Work on damaged equipment causes the next accident."
+  },
+  "waveStop": {
+   "t": "Stop all work",
+   "why": "People need the time to leave."
+  },
+  "waveCrews": {
+   "t": "Move people to high ground",
+   "why": "The waves run into low places."
+  },
+  "waveShips": {
+   "t": "Let ships leave for deep water",
+   "why": "In deep water the waves are low."
+  },
+  "fire": {
+   "t": "Send both fire engines",
+   "why": "The first minutes decide how large a fire gets."
+  },
+  "foamCar": {
+   "t": "Send the foam vehicle",
+   "why": "Foam covers burning liquid. Water does not."
+  },
+  "haz": {
+   "t": "Send the special team for dangerous goods",
+   "why": "Only they have the suits and the meters for this."
+  },
+  "med": {
+   "t": "Send the ambulance",
+   "why": "It should wait nearby before somebody needs it."
+  },
+  "boat": {
+   "t": "Send the rescue boat",
+   "why": "The water side cannot be reached by road."
+  },
+  "ring": {
+   "t": "Throw a life ring",
+   "why": "It keeps a person afloat until the boat arrives."
+  },
+  "foam": {
+   "t": "Start foam at the tank",
+   "why": "Foam keeps the air away from the fire."
+  },
+  "cool": {
+   "t": "Cool the tanks around it",
+   "why": "They must not get hot enough to burn."
+  },
+  "shipStop": {
+   "t": "Stop cargo work on the ship",
+   "why": "People leave the ship and the cranes are free of loads."
+  },
+  "storeStop": {
+   "t": "Stop the belts in the store",
+   "why": "A moving belt carries the fire on."
+  },
+  "storePump": {
+   "t": "Start the fire pumps for the store",
+   "why": "The hoses need pressure."
+  },
+  "wareStop": {
+   "t": "Stop work in the warehouse",
+   "why": "People leave the building."
+  },
+  "warePump": {
+   "t": "Start the fire pumps for the warehouse",
+   "why": "The hoses need pressure, and more so without sprinklers."
+  },
+  "dgTeam": {
+   "t": "Send the team to close the leak",
+   "why": "They go in with suits, from the side where the wind comes from."
+  },
+  "cordon": {
+   "t": "Close the area around the block",
+   "why": "Distance is the best protection."
+  },
+  "boomJ": {
+   "t": "Close the boom at the jetty",
+   "why": "Holds the oil close to its source."
+  },
+  "boomR": {
+   "t": "Protect the reeds with a boom",
+   "why": "The reeds cannot be cleaned."
+  },
+  "boomQ": {
+   "t": "Close the boom at the quay",
+   "why": "Holds the oil between ship and quay."
+  },
+  "boomI": {
+   "t": "Close the boom at the inner basin",
+   "why": "Oil that stays inside can be collected."
+  },
+  "skim": {
+   "t": "Collect the oil",
+   "why": "A skimmer works best on a thick layer, so early is better."
+  },
+  "battery": {
+   "t": "Use the battery now",
+   "why": "It covers a peak or the first minutes without the grid."
+  },
+  "rescueCrane": {
+   "t": "Give rescue power to a crane",
+   "why": "A load that hangs over people has to come down."
+  },
+  "shoreOff": {
+   "t": "End shore power for the cruise ship",
+   "why": "The ship can run its own engines. The port cannot."
+  },
+  "ringOpen": {
+   "t": "Open the switches beside the fault",
+   "why": "The broken cable must be apart before power comes back."
+  },
+  "ringClose": {
+   "t": "Close the other end of the ring",
+   "why": "The dark places get power from the other side."
+  },
+  "ringBack": {
+   "t": "Put the ring back to normal",
+   "why": "Only then can the ring help at the next fault."
+  },
+  "quota": {
+   "t": "Allow only 60 truck visits an hour",
+   "why": "Fewer trucks arrive, and fewer containers leave as well."
+  },
+  "more": {
+   "t": "Allow 150 truck visits an hour",
+   "why": "More containers leave the yard, if it is ready for the trucks."
+  },
+  "lanes": {
+   "t": "Open eight gate lanes",
+   "why": "More trucks are checked at the same time."
+  },
+  "night": {
+   "t": "Open the gate at night",
+   "why": "Spreads the trucks over more hours."
+  },
+  "divert": {
+   "t": "Send rail containers by truck",
+   "why": "They leave the yard although there is no train."
+  },
+  "recover": {
+   "t": "Start the safe steps for the stuck container",
+   "why": "The first step is always to stop."
+  },
+  "cord": {
+   "t": "Pull the emergency cord of the belt",
+   "why": "Stops the belt at once, from any place beside it."
+  },
+  "hatches": {
+   "t": "Close the hatches",
+   "why": "Keeps the grain dry."
+  },
+  "fan": {
+   "t": "Blow air through the silo",
+   "why": "Takes the heat out of the grain."
+  },
+  "beltReset": {
+   "t": "Reset the belts",
+   "why": "Possible only when the cause is gone."
+  },
+  "filterOff": {
+   "t": "Switch the dust filter off",
+   "why": "The belts could run, but dust in the air can explode."
+  },
+  "esd1": {
+   "t": "Stop the flow at the jetty",
+   "why": "The first emergency stop closes the valves."
+  },
+  "slow": {
+   "t": "Slow the flow to 600 m³ an hour",
+   "why": "A slow flow gives more time to notice and to stop."
+  },
+  "bunkerStop": {
+   "t": "Stop the bunker pump",
+   "why": "Nothing else helps while the pump runs."
+  },
+  "isolate": {
+   "t": "Move the warm car away",
+   "why": "A burning car lights the cars beside it."
+  },
+  "counters": {
+   "t": "Open all counters and security lanes",
+   "why": "More people are served at the same time."
+  },
+  "lift": {
+   "t": "Send the lift rescue team",
+   "why": "Trained people move the lift by hand to a floor."
+  },
+  "chiller": {
+   "t": "Start the spare cooling machine",
+   "why": "The rooms get cold water again."
+  },
+  "cyber": {
+   "t": "Separate the office network",
+   "why": "It cannot spread to the port machines."
+  },
+  "records": {
+   "t": "Type in the paper records",
+   "why": "Only then do the plan and the yard agree."
+  },
+  "look": {
+   "t": "Do the next step of the security event",
+   "why": "The fixed steps are the same for every event."
+  },
+  "level2": {
+   "t": "Raise the security level to 2",
+   "why": "More checks everywhere. It needs a reason and an end."
+  },
+  "drainPump": {
+   "t": "Start the drain pumps",
+   "why": "At high tide only pumps can move the water out."
+  },
+  "drainShut": {
+   "t": "Close a drain gate by hand",
+   "why": "Keeps the sea out, and also keeps the rain in."
+  },
+  "lead": {
+   "t": "Start the spare water pump first",
+   "why": "Keeps the pressure when the first pump fails."
+  },
+  "rope": {
+   "t": "Order a new rope",
+   "why": "The delivery takes hours. The earlier, the better."
+  },
+  "order": {
+   "t": "Plan the rope change",
+   "why": "A planned stop is shorter than a sudden one."
+  }
+ },
+ "sgroup": {
+  "sea": "Sea and ships",
+  "cargo": "Cargo and yard",
+  "danger": "Fire and spills",
+  "power": "Power and water",
+  "digital": "Computers",
+  "people": "People and security"
+ },
+ "fig": {
+  "wait": "Ships waiting",
+  "moves": "Quay crane moves",
+  "trucks": "Truck visits",
+  "damage": "Damaged cargo",
+  "mwh": "Energy",
+  "co2": "Emissions, CO₂",
+  "cost": "Cost",
+  "events": "Safety events"
+ },
+ "figHint": {
+  "wait": "All hours that ships waited, added up.",
+  "moves": "Lifted by the quay cranes, on and off ships.",
+  "trucks": "Containers brought or taken by truck.",
+  "damage": "Containers and cars that are lost or damaged.",
+  "mwh": "Electricity, diesel and gas of the port.",
+  "co2": "From the port and from ships at berth.",
+  "cost": "Energy, repairs, waiting ships, damage and safety events, in a fictional currency.",
+  "events": "Accidents, emergency stops, spills and security events."
+ },
+ "sim": {
+  "title": "Simulation Center",
+  "tab": {
+   "choose": "Choose",
+   "run": "Run",
+   "result": "Debrief",
+   "free": "Faults and rewind"
+  },
+  "tabs": "Part of the Simulation Center",
+  "bar": "Scenario controls",
+  "start": "Start",
+  "pause": "Pause",
+  "go": "Continue",
+  "next": "Next stage",
+  "end": "End run",
+  "reset": "Reset",
+  "speed": "Speed",
+  "mode": "Mode",
+  "auto": "Automatic",
+  "guided": "Guided",
+  "guidedHint": "Guided mode stops at each stage.",
+  "noRun": "No scenario is running",
+  "of": "{a} of {b}",
+  "stageOf": "Stage {n} of {all}",
+  "toStage": "Running to the next stage…",
+  "isOver": "The run is over",
+  "link": "Scenario: {name}",
+  "stopped": "Stopped at a stage: {stage}",
+  "replaying": "Watching a replay",
+  "pick": "Scenario",
+  "level": {
+   "1": "Easy",
+   "2": "Medium",
+   "3": "Hard"
+  },
+  "all": "All",
+  "count": "{n} scenarios",
+  "happens": "What happens",
+  "whyT": "Why it matters",
+  "hidden": "Hide the planned faults from me",
+  "hiddenHint": "You find out from alarms and readings what is wrong.",
+  "hand": "I answer myself",
+  "handHint": "The emergency teams and plans do not start by themselves. You give the orders.",
+  "compare": "Compare with a normal run",
+  "compareHint": "A second port runs in the background, with the same seed and without the planned events.",
+  "set": "Settings",
+  "seed": "Seed",
+  "seedHint": "The same seed always gives the same port.",
+  "date": "Date",
+  "hour": "Start time",
+  "hours": "Length, hours",
+  "tide": "Tide",
+  "tides": {
+   "date": "As on this date",
+   "spring": "Large tide (spring)",
+   "neap": "Small tide (neap)"
+  },
+  "traffic": "Ship traffic",
+  "trafficN": {
+   "0.6": "Quiet",
+   "1": "Normal",
+   "1.4": "Busy",
+   "1.8": "Peak"
+  },
+  "dens": "Yard filling",
+  "densN": {
+   "0": "Usual, about 45%",
+   "60": "High",
+   "72": "Very high",
+   "85": "Nearly full"
+  },
+  "weather": "Weather at the start",
+  "weathers": {
+   "auto": "As planned",
+   "clear": "Clear",
+   "haze": "Haze",
+   "fog": "Fog",
+   "windy": "Windy",
+   "squall": "Strong wind",
+   "storm": "Storm",
+   "rain": "Rain",
+   "swell": "High waves"
+  },
+  "surprise": "Surprise me",
+  "surpriseHint": "A scenario is chosen for you. You find out what is wrong.",
+  "secret": "A surprise",
+  "secretWhat": "The scenario stays secret until the run is over.",
+  "unknown": "Not known yet",
+  "moved": "The run starts on {date}, the nearest day with this tide.",
+  "extra": "Extra faults",
+  "extraAdd": "Add a fault",
+  "extraAt": "after, minutes",
+  "extraSev": "Severity, %",
+  "remove": "Remove",
+  "asPlanned": "as in the scenario",
+  "startThis": "Start this scenario",
+  "running": "A run is active. Start replaces it.",
+  "stages": "Stages",
+  "after": "after {n}",
+  "waiting": "not yet",
+  "st0": "The run starts",
+  "view": "3D view",
+  "figures": "Key figures",
+  "now": "This run",
+  "normal": "Normal",
+  "diff": "Difference",
+  "calc": "The normal run is being calculated: {n} of {all}",
+  "noNormal": "Not compared",
+  "sameTime": "Both at the same time after the start.",
+  "same": "same",
+  "orders": "What do you do?",
+  "ordersHint": "Each order changes the port. Not every order is a good one here.",
+  "ordersAuto": "The automatic systems of the port answer too. Your orders come on top.",
+  "ordersFree": "Orders are on the pages of each system. In a scenario, the most useful ones are here.",
+  "given": "given after {n}",
+  "sent": "Done: {what}",
+  "systems": "Affected systems",
+  "systemsNone": "No system is affected so far.",
+  "effects": "{n} effects",
+  "effect": "1 effect",
+  "worse": "worse than normal",
+  "finer": "better than normal",
+  "goodTime": "A good time is within {n}.",
+  "youAfter": "You: after {n}.",
+  "youAt": "You: at {time}.",
+  "watch": "Important readings",
+  "line": "Time line",
+  "lineHint": "Choose a moment, then watch it again or decide differently.",
+  "moment": "Moment",
+  "again": "Watch it again",
+  "againHint": "your later orders are repeated.",
+  "differ": "Decide differently",
+  "differHint": "your later orders are deleted, and this run stays as a comparison.",
+  "events": "Events",
+  "legendEffect": "Effects",
+  "legendOrder": "Your orders",
+  "onlyEffects": "Only effects of the planned events",
+  "noEvents": "No events yet.",
+  "going": "Going back…",
+  "before": "before the start",
+  "results": "Results side by side",
+  "try": "Try {n}",
+  "chart": "Figure",
+  "noRows": "The first values come after 10 minutes.",
+  "over": "The run is over.",
+  "overHint": "The debrief explains what happened.",
+  "toResult": "Open the debrief",
+  "notOver": "The run is still going. This is the debrief so far.",
+  "nothing": "Start a scenario first. The debrief explains it afterwards.",
+  "what": "What happened",
+  "chain": "From the first cause to the last effect",
+  "chainNone": "Nothing followed from planned events.",
+  "did": "What you did",
+  "didNone": "You gave no orders.",
+  "first": "Your first order came {n} after the first stage.",
+  "better": "What a better response could be",
+  "answers": "Your answers",
+  "state": {
+   "good": "in time",
+   "late": "late",
+   "missed": "not given",
+   "before": "too early",
+   "none": "not needed"
+  },
+  "stateHint": {
+   "good": "Good.",
+   "late": "The order was right, but it came late.",
+   "missed": "",
+   "before": "You gave it before the stage began.",
+   "none": "This stage was not reached."
+  },
+  "trap": "{what}: this did not help here.",
+  "sum": {
+   "good": "{n} of {all} answers in time",
+   "none": "This run needs no answers."
+  },
+  "watched": "You watched the automatic systems. Start again with \"I answer myself\" to decide on your own.",
+  "saveR": "Save the result",
+  "newTry": "Start again",
+  "fromStage": "Go back to this stage",
+  "limits": "All values are simulated and simplified for teaching. The comparison shows the difference in this model, not in a real port.",
+  "faults": "Fault",
+  "faultsT": "Faults",
+  "active": "Active faults",
+  "none": "No active faults.",
+  "at": "since {time}",
+  "rewind": "Rewind and replay",
+  "rewindHint": "Go back, then watch the same story again or decide differently.",
+  "back": "Go back {n}",
+  "keep": "Repeat my later actions",
+  "system": "System",
+  "slow": "{n} h of port time takes some minutes at ×300."
+ },
+ "fault": {
+  "ship.ground": "Ship touches the seabed",
+  "berth.fast": "Next ship lands too fast",
+  "line.break": "Mooring lines break",
+  "stack.fall": "Container stack falls",
+  "staff.short": "Too few workers",
+  "rail.closed": "Railway closed",
+  "trip.fail": "Overfill switch does not work"
+ },
+ "event": {
+  "ship.aground": "{ship} touches the seabed and stops.",
+  "ship.afloat": "{ship} floats again.",
+  "fender.broken": "A fender breaks at {asset}. It is at {v}% of its strength.",
+  "line.new": "New mooring lines are fast on {ship}.",
+  "stack.fall": "A container stack falls in {asset}: {n} containers.",
+  "stack.clear": "The fallen containers in {asset} are taken away.",
+  "train.off": "A train is cancelled, because the railway is closed.",
+  "tank.over": "{asset} runs over into the wall around it.",
+  "sim.stage": "Stage: {stage}.",
+  "sim.over": "The run is over."
+ },
+ "action": {
+  "weather.storm": "Storm forecast",
+  "yard.divert": "Send rail containers by truck",
+  "story.end": "End the run"
+ },
+ "refuse": {
+  "noScenario": "No scenario is running."
+ }
+}

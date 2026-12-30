@@ -6,7 +6,10 @@ import { COVER, DRIVE, quayLane, RMG, ROW_W, RTG_ROW, STRIPS, V, RAIL_STRIP } fr
 import { PARAMS } from '@/seed/params';
 import { subOfCrane } from '@/seed/power';
 import { SHIP_TYPES } from '@/seed/ships';
+import { loadY } from '../drive/hand';
+import { HAND } from '@/seed/drive';
 import { above, choose, grid, height, place, reserve, take, trainAt, yardAt } from './slots';
+import type { DriveState } from '../modules/drive';
 import type { Box, BayWork, Crane, Lift, Place, ShipWork, TerminalState, Vehicle } from './types';
 
 type Pt = { x: number; y: number; /** underside of the spreader above the pavement */ h: number };
@@ -28,6 +31,12 @@ function run(c: Crane, d: Drive, pick: Pt | null, drop: Pt | null, wait: { x: nu
     default: return null;
   }
 }
+/** A person drives this crane now. The load follows the levers, and the work goes on when the twist locks turn. */
+const byHand = (ctx: Ctx, c: Crane) => { const d = ctx.peek<DriveState>('drive'); return d?.phase === 'live' && d.asset === c.id ? d : null; };
+function follow(d: DriveState, c: Crane, pick: Pt | null, drop: Pt | null): 'pick' | 'drop' | null {
+  const r = d.rig, full = c.phase >= 4, p = full ? drop : pick; c.aim = p ? { k: full ? 'drop' : 'pick', x: p.x, y: p.y, h: p.h } : null; if (!r || !d.active) return null; const y = loadY(r, HAND[c.kind as 'sts' | 'rtg'].pivot); c.vx = r.x - c.x; c.vy = r.vt; c.vh = r.vh; c.x = r.x; c.y = y; c.h = r.h;
+  if (!full && r.held) { c.phase = 3; return 'pick'; } if (full && !r.held) { c.phase = 7; return 'drop'; } c.phase = full ? 5 : 1; return null;
+}
 const dead = (c: Crane) => c.state === 'fault' || c.state === 'service';
 const quiet = (c: Crane) => { c.vx = c.vy = c.vh = 0; };
 /** Runs at each step. Cranes with a fault, without power or in too much wind stand still with the brakes on. */
@@ -37,7 +46,7 @@ export function stopped(ctx: Ctx, s: TerminalState, c: Crane): boolean {
   if (!c.lift && (ctx.flag('stop.' + c.id) || ctx.flag('work.' + c.id))) { quiet(c); c.state = 'service'; return true; }
   if (c.kind === 'sts') { if (ctx.fault('sts.spreader', c.id) || c.state === 'stuck') { if (c.state !== 'stuck' && c.phase >= 4) { c.state = 'stuck'; s.stuck = 0; } if (c.state === 'stuck') { quiet(c); return true; } } }
   if (c.kind === 'sts' && ctx.fault('crane.fail', c.id)) { quiet(c); c.state = 'fault'; return true; } if (c.kind === 'sts' && ctx.flag('quay.railWork')) { quiet(c); c.state = 'safety'; return true; }
-  if (c.lift && c.phase > 0) return false; if (c.kind === 'sts' && c.call && ctx.get('safe.ship') === c.call) { c.state = 'safety'; return true; } if (c.pinned || (c.kind === 'sts' && ctx.flag('plan.cranes'))) { c.state = 'pinned'; return true; } if (c.halt) { c.state = 'stopped'; return true; }
+  if (c.lift && c.phase > 0) return false; if (c.kind === 'sts' && c.call && (ctx.get('safe.ship') === c.call || ctx.get('mar.snap') === c.call)) { c.state = 'safety'; return true; } if (c.pinned || (c.kind === 'sts' && ctx.flag('plan.cranes'))) { c.state = 'pinned'; return true; } if (c.halt) { c.state = 'stopped'; return true; }
   if (ctx.num('env.gust') > PARAMS.limits.craneStop) { c.state = 'wind'; return true; } if (c.state === 'wind' && ctx.num('env.gust') > PARAMS.limits.craneStop - 2) return true; return false;
 }
 const locking = (ctx: Ctx, fine: number) => DRIVE.lock + Math.round(ctx.rng('cranes').range(2, fine));
@@ -111,7 +120,7 @@ export function stepSts(ctx: Ctx, s: TerminalState, c: Crane, tide: number, done
   const size = c.len, v = l.veh ? s.veh.find((o) => o.id === l.veh) : undefined, sit = (o: Vehicle): Pt => ({ x: size === 40 ? o.x : o.x + (l.kind === 'load' ? (o.load[1] === l.boxes[0] ? 3.08 : -3.08) : 3.08), y: laneOf(c), h: LAND });
   if (l.kind === 'dis') { pick = top(l.from, size); if (c.phase >= 4) { let o = v; if (!o) { o = s.veh.find((z) => z.stop.k === 'quay' && z.stop.crane === c.row && z.here); if (o && (o.job !== 'dis' || onLane(o))) { done(o); o = undefined; } if (o) l.veh = o.id; } drop = o ? sit(o) : null; } }
   else { if (c.phase < 4 && v) pick = sit(v); drop = top(l.to, size); }
-  const r = run(c, d, pick, drop, wait, c.settle, (x) => x); say(c, c.phase === 5 && !drop && Math.abs(c.y - wait.y) < 1 ? 'wait' : 'work');
+  const me = byHand(ctx, c), r = me ? follow(me, c, pick, drop) : run(c, d, pick, drop, wait, c.settle, (x) => x); say(c, c.phase === 5 && !drop && Math.abs(c.y - wait.y) < 1 ? 'wait' : 'work');
   if (r === 'pick') {
     c.boxes = [...l.boxes]; c.phase = 5; c.timer = locking(ctx, 16);
     if (l.kind === 'dis') { const q = workAt(w, c.bay)!; for (const id of l.boxes) { const i = w.cells.indexOf(id); w.cells[i] = 0; if (w.cells[i + 1] === id) w.cells[i + 1] = 0; q.dis.splice(q.dis.indexOf(i), 1); } } else if (v) { v.load = v.load.map((id) => (l.boxes.includes(id) ? 0 : id)) as [number, number]; if (!onLane(v)) done(v); }
@@ -163,7 +172,7 @@ export function stepGantry(ctx: Ctx, s: TerminalState, c: Crane, done: (v: Vehic
     const put = st.put[0], get = st.get[0];
     if (put !== undefined) { const b = s.boxes[put]!; if (!v.here) { near(c, d, v.stop.k === 'strip' ? v.stop.x : c.x, rest, go); return; } c.len = b.size; if (!b.to && st.strip < 24) { const to = choose(s, b, () => 0, st.strip, v.x); if (!to) { say(c, 'blocked'); return; } reserve(s, b, to); } return begin(ctx, c, { boxes: [put], from: ['vehicle', v.id], to: ['yard', 0, 0, 0, 0], veh: v.id, kind: 'put' }); }
     if (get !== undefined) {
-      const b = s.boxes[get]!; if (b.at[0] === 'yard') { const top = above(s, b); if (top.length) { const o = s.boxes[top[0]!]!, p = o.at as Extract<Place, ['yard', ...unknown[]]>, [lo, hi] = bounds(s, c); const to = choose(s, o, () => 0, p[1], yardAt(p[1], p[2], p[3], 0, o.size).x, [p[1], p[2], p[3]], [lo, hi]) ?? choose(s, o, () => 0, p[1], c.x, [p[1], p[2], p[3]], [lo, hi], undefined, true); if (!to) { /* no free stack between the neighbours: let them work first */ c.veh = null; v.since = now + 120; c.goal = c.x; return say(c, 'blocked'); } reserve(s, o, to); c.len = o.size; s.log.shifts++; const tx = yardAt(to[0], to[1], to[2], 0, o.size).x; c.lo = Math.min(c.lo, tx - 4); c.hi = Math.max(c.hi, tx + 4); return begin(ctx, c, { boxes: [o.id], from: o.at, to: ['yard', ...to, 0], veh: null, kind: 'shift' }); } }
+      const b = s.boxes[get]!; if (b.at[0] === 'yard') { const top = above(s, b); if (top.length) { const o = s.boxes[top[0]!]!, p = o.at as Extract<Place, ['yard', ...unknown[]]>, [lo, hi] = bounds(s, c); if (byHand(ctx, c)) { c.len = o.size; s.log.shifts++; return begin(ctx, c, { boxes: [o.id], from: o.at, to: ['yard', p[1], p[2], p[3], 0], veh: null, kind: 'shift' }); } const to = choose(s, o, () => 0, p[1], yardAt(p[1], p[2], p[3], 0, o.size).x, [p[1], p[2], p[3]], [lo, hi]) ?? choose(s, o, () => 0, p[1], c.x, [p[1], p[2], p[3]], [lo, hi], undefined, true); if (!to) { /* no free stack between the neighbours: let them work first */ c.veh = null; v.since = now + 120; c.goal = c.x; return say(c, 'blocked'); } reserve(s, o, to); c.len = o.size; s.log.shifts++; const tx = yardAt(to[0], to[1], to[2], 0, o.size).x; c.lo = Math.min(c.lo, tx - 4); c.hi = Math.max(c.hi, tx + 4); return begin(ctx, c, { boxes: [o.id], from: o.at, to: ['yard', ...to, 0], veh: null, kind: 'shift' }); } }
       if (b.at[0] !== 'yard' && b.at[0] !== 'train') { st.get.shift(); return; } c.len = b.size; return begin(ctx, c, { boxes: [get], from: b.at, to: ['vehicle', v.id], veh: v.id, kind: 'get' });
     }
     c.veh = null; c.goal = road(c.x); done(v); return;
@@ -172,7 +181,9 @@ export function stepGantry(ctx: Ctx, s: TerminalState, c: Crane, done: (v: Vehic
   const source = (): Pt | null => { if (b.at[0] === 'yard') { const q = yardAt(b.at[1], b.at[2], b.at[3], b.at[4], b.size); return { x: q.x, y: q.y, h: q.z - QUAY + C.h }; } if (b.at[0] === 'train') { const t = s.trains.find((o) => o.id === b.at[1])!, q = trainAt(t.x, t.track, b.at[2] as number, b.at[3] as number, b.size); return { x: q.x, y: q.y, h: q.z - QUAY + C.h }; } return null; };
   const onV = (o: Vehicle, front: boolean): Pt => ({ x: o.x + (b.size === 40 ? 0 : front ? 3.08 : -3.08), y: o.y, h: LAND }); let pick: Pt | null = null, drop: Pt | null = null;
   if (put) { if (v && c.phase < 4) pick = onV(v, v.load[0] === b.id); drop = c.phase >= 4 ? spot() : null; } else { if (c.phase < 4) pick = source(); drop = c.phase < 4 ? null : l.kind === 'shift' ? spot() : v?.here ? onV(v, !v.load[0]) : null; }
-  const r = run(c, d, pick, drop, { x: v?.stop.k === 'strip' ? v.stop.x : c.x, y: STRIPS[c.kind === 'rmg' ? RAIL_STRIP : c.row * 3]!.yH }, d.top, go); say(c, 'work');
+  const me = c.kind === 'rtg' ? byHand(ctx, c) : null; if (me) { c.range = bounds(s, c); c.lo = Math.min(c.lo, c.x - 4); c.hi = Math.max(c.hi, c.x + 4); if (l.kind === 'shift' && c.phase >= 4 && me.put && !b.to) { reserve(s, b, me.put); drop = spot(); } }
+  else if (l.kind === 'shift' && c.phase >= 4 && !b.to) { const [lo, hi] = bounds(s, c), from = l.from as Extract<Place, ['yard', ...unknown[]]>, to = choose(s, b, () => 0, from[1], c.x, undefined, [lo, hi], undefined, true); if (!to) return say(c, 'blocked'); reserve(s, b, to); drop = spot(); } // the person stopped driving with the load in the air
+  const r = me ? follow(me, c, pick, drop) : run(c, d, pick, drop, { x: v?.stop.k === 'strip' ? v.stop.x : c.x, y: STRIPS[c.kind === 'rmg' ? RAIL_STRIP : c.row * 3]!.yH }, d.top, go); say(c, 'work');
   if (r === 'pick') { if (b.at[0] === 'yard') take(s, b); else if (b.at[0] === 'train') { const t = s.trains.find((o) => o.id === b.at[1])!, w = b.at[2] as number; t.cells[w] = t.cells[w]!.map((q) => (q === b.id ? 0 : q)); t.bring.splice(t.bring.indexOf(b.id), 1); } else if (v) v.load = v.load.map((q) => (q === b.id ? 0 : q)) as [number, number]; b.at = ['crane', c.id]; c.boxes = [b.id]; c.phase = 5; c.timer = locking(ctx, 10); }
   else if (r === 'drop') {
     c.phase = 0; c.lift = null; c.boxes = []; c.total++; c.moves.push(now); s.log.lifts++;

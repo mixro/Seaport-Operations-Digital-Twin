@@ -12,11 +12,13 @@ import { camNow, useScene, useScenePrefs, type LayerId, type QualityChoice } fro
 import { command, control, useTwin, useView } from '@/store/twin';
 import { INSIDE } from '@/three/rig';
 import { AlarmList } from '../components/Alarms';
-import { Seg } from '../components/basic';
+import { Seg, SoundSwitch } from '../components/basic';
 import { Reading } from '../components/Points';
 import { fmt, pointName, span } from '../format';
 import { Icon } from '../icons';
-import { PHASE, pathOf } from '../nav';
+import { pathOf } from '../nav';
+import { pathOfAsset } from '@/seed/links';
+import { TONE } from '@/three/models/overlay';
 import { Facts as Rows, kindName, KN, ShipFacts, statusOf } from '../components/Ships';
 import { isShip, moving, world } from './Scene';
 import type { SafetyView } from '@/engine/modules/safety';
@@ -53,9 +55,16 @@ export function Info() {
     </div>
     {pts.length > 0 && <div><h3 className="mb-1 font-semibold">{t('scene.live')}</h3><dl className="text-sm">{pts.map((p) => <div key={p} className="flex justify-between gap-3 border-b border-line py-1 last:border-0"><dt className="text-mute">{pointName(p, id === 'GEN' && !p.startsWith('PWR'))}</dt><dd><Reading id={p} /></dd></div>)}</dl></div>}
     {a && ['WTR', 'SEA'].includes(id.split('-')[0]!) && <div><h3 className="font-semibold">{t('overview.alarms')}</h3><AlarmList short system={id === 'SEA' ? 'sea' : 'water'} /></div>}
-    {(a?.fedBy || a?.feeds) && <div className="space-y-1 text-sm">{([['fedBy', a.fedBy], ['feeds', a.feeds]] as const).map(([k, l]) => l && <p key={k}><span className="text-mute">{t('scene.' + k)}: </span>{l.map((x, i) => <span key={x}>{i > 0 && ', '}{ASSETS.has(x) ? <button className="cursor-pointer rounded font-medium text-accent underline underline-offset-2" onClick={() => { set({ selected: x }); fly({ asset: x }); }}>{assetName(x)}</button> : assetName(x)}</span>)}</p>)}</div>}
-    {a && PHASE[a.page] && <p className="rounded-md bg-sunk p-2 text-sm text-mute">{t('scene.later', { n: PHASE[a.page] })}</p>}
+    <Chain id={id} />
   </div>;
+}
+const SHOW = 8;
+/** The whole way from the first source to this asset, and everything that stops when this asset stops. */
+function Chain({ id }: { id: string }) {
+  const set = useScene((s) => s.set), fly = useScene((s) => s.fly), on = useScene((s) => s.layers.path), layer = useScene((s) => s.layer), [more, setMore] = useState(''); const edges = useMemo(() => pathOfAsset(id), [id]); if (!edges.length) return null;
+  const list = (way: 'up' | 'down') => { const seen = new Map<string, number>(); for (const e of edges) if (e.way === way) { const x = way === 'up' ? e.from : e.to; if (!seen.has(x)) seen.set(x, e.step); } return [...seen]; };
+  return <div className="space-y-1.5 text-sm">{(['up', 'down'] as const).map((w) => { const l = list(w), all = more === id + w; return l.length > 0 && <p key={w}><span aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-5 rounded-sm align-middle" style={{ background: TONE[w] }} /><span className="text-mute">{t(w === 'up' ? 'scene.fedBy' : 'scene.feeds')}: </span>{l.slice(0, all ? 99 : SHOW).map(([x, step], i) => <span key={x}>{i > 0 && ', '}{ASSETS.has(x) ? <button className={`cursor-pointer rounded text-accent underline underline-offset-2 ${step === 1 ? 'font-semibold' : ''}`} onClick={() => { set({ selected: x }); fly({ asset: x }); }}>{assetName(x)}</button> : <span className={step === 1 ? 'font-semibold' : ''}>{assetName(x)}</span>}</span>)}{l.length > SHOW && !all && <> <button className="btn ml-1 min-h-0 px-1.5 py-0 text-xs" onClick={() => setMore(id + w)}>{t('scene.moreN', { n: l.length - SHOW })}</button></>}</p>; })}
+    <label className="flex min-h-9 cursor-pointer items-center gap-2"><input type="checkbox" className="size-4 accent-(--accent)" checked={on} onChange={() => layer('path')} />{t('scene.layer.path')}</label><p className="text-mute">{t('scene.chainHint')}</p></div>;
 }
 function ShipInfo({ id }: { id: string }) {
   const v = useView<CallsView>('calls'), set = useScene((s) => s.set), fly = useScene((s) => s.fly), s = v?.ships.find((x) => x.id === id), b = v?.boats.find((x) => x.id === id), c = v?.calls.find((x) => x.ship === id && x.status !== 'departed');
@@ -97,18 +106,25 @@ export function Find() {
   return <div className="space-y-2"><input className="field w-full" type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('common.search')} placeholder={t('scene.findHint')} />
     <ul className="divide-y divide-line">{[...boxes, ...list].slice(0, 60).map((a) => <li key={a.id}><button className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded px-1 text-left hover:bg-sunk" onClick={() => { fly({ asset: a.id }); set({ selected: a.id }); }}><span>{a.name}</span><span className="font-mono text-xs text-mute">{a.id.startsWith('BOX') ? '' : a.id}</span></button></li>)}</ul>{!boxes.length && !list.length && <p className="text-mute">{t('scene.noMatch')}</p>}{list.length > 60 && <p className="text-sm text-mute">{t('scene.more', { n: list.length - 60 })}</p>}</div>;
 }
-const LAYERS: LayerId[] = ['labels', 'depth', 'arrows', 'xray', 'power', 'water', 'drain', 'product'];
+const GROUPS: [string, LayerId[]][] = [['view', ['labels', 'xray', 'path', 'status']], ['net', ['power', 'water', 'drain', 'product']], ['sea', ['depth', 'arrows', 'trails']], ['work', ['density', 'wait']], ['safe', ['danger', 'zones', 'air']]];
+const KEYS: Partial<Record<LayerId, [string, string][]>> = {
+  status: [[TONE.ok, 'ok'], [TONE.p1, 'p1'], [TONE.p2, 'p2'], [TONE.p3, 'p3'], [TONE.p4, 'p4']], density: [['#35c46f', 'd0'], ['#a8d04a', 'd1'], ['#ffd84d', 'd2'], ['#ff9f1c', 'd3'], ['#ff3b30', 'd4'], ['#6b7780', 'dx']],
+  wait: [['#a8d04a', 'w0'], ['#ffd84d', 'w1'], ['#ff9f1c', 'w2'], ['#ff3b30', 'w3']], danger: [[TONE.p1, 'g0'], [TONE.p2, 'g1']], zones: [[TONE.land, 'z0'], [TONE.sea, 'z1'], [TONE.p1, 'z2']], air: [[TONE.noise, 'a0'], [TONE.dust, 'a1'], [TONE.ok, 'a2']], trails: [['#ffffff', 't0'], ['#9ee7ff', 't1']], path: [[TONE.up, 'up'], [TONE.down, 'down']],
+};
 const DEPTHS = [['#d95933', '< 5'], ['#f2b84d', '5–10'], ['#80bf8c', '10–14'], ['#338cbf', '14–16.2'], ['#1a4d99', '> 16.2']] as const;
 export function Layers() {
   const layers = useScene((s) => s.layers), layer = useScene((s) => s.layer), auto = useScene((s) => s.auto), quality = useScenePrefs((s) => s.quality), setP = useScenePrefs((s) => s.set);
   const w = useView<{ preset: string }>('weather'), time = useTwin((s) => s.snap?.time ?? 0);
   const skip = (h: number) => { const l = (time + PARAMS.localOffset) % 86400, d = (h * 3600 - l + 86400) % 86400 || 86400; void control({ skipTo: { at: Math.round(time + d) } }); };
   return <div className="space-y-4">
-    <fieldset><legend className="mb-1 font-semibold">{t('scene.layers')}</legend>{LAYERS.map((l) => <label key={l} className="flex min-h-9 cursor-pointer items-start gap-2 py-1.5 max-lg:min-h-11"><input type="checkbox" className="mt-1 size-4 accent-(--accent)" checked={layers[l]} onChange={() => layer(l)} /><span>{t('scene.layer.' + l)}{l === 'power' && layers[l] && <span className="block text-sm">{(['grid', 'gen', 'dead', 'fault'] as const).map((k) => <span key={k} className="flex items-center gap-2"><span aria-hidden="true" className="h-1.5 w-7 rounded-sm" style={{ background: { grid: '#f2cf3a', gen: '#ff7a1c', dead: '#77838a', fault: '#ff3b2a' }[k] }} />{t('pwr.key.' + k)}</span>)}</span>}{['drain', 'product'].includes(l) && layers[l] && <span className="block text-sm text-mute">{t('scene.netLater')}</span>}</span></label>)}</fieldset>
+    <h3 className="font-semibold">{t('scene.layers')}</h3>
+    {GROUPS.map(([g, ids]) => <fieldset key={g}><legend className="text-sm font-semibold text-mute">{t('scene.group.' + g)}</legend>{ids.map((l) => <div key={l}><label className="flex min-h-9 cursor-pointer items-start gap-2 py-1.5 max-lg:min-h-11"><input type="checkbox" className="mt-1 size-4 accent-(--accent)" checked={layers[l]} onChange={() => layer(l)} /><span>{t('scene.layer.' + l)}{l === 'power' && layers[l] && <span className="block text-sm">{(['grid', 'gen', 'dead', 'fault'] as const).map((k) => <span key={k} className="flex items-center gap-2"><span aria-hidden="true" className="h-1.5 w-7 rounded-sm" style={{ background: { grid: '#f2cf3a', gen: '#ff7a1c', dead: '#77838a', fault: '#ff3b2a' }[k] }} />{t('pwr.key.' + k)}</span>)}</span>}</span></label>
+      {layers[l] && KEYS[l] && <div className="mb-1.5 ml-6 text-sm"><ul>{KEYS[l].map(([c, k]) => <li key={k} className="flex items-center gap-1.5"><span aria-hidden="true" className="size-3 shrink-0 rounded-sm border border-line" style={{ background: c }} />{t('scene.key.' + k)}</li>)}</ul>{l !== 'path' && <p className="mt-0.5 text-mute">{t('scene.about.' + l)}</p>}</div>}</div>)}</fieldset>)}
     {layers.depth && <div><h3 className="mb-1 text-sm font-semibold">{t('scene.depthKey')}</h3><ul className="num flex flex-wrap gap-x-3 gap-y-1 text-sm">{DEPTHS.map(([c, k]) => <li key={k} className="flex items-center gap-1.5"><span className="size-3 rounded-sm" style={{ background: c }} />{k} m</li>)}</ul></div>}
     <div><h3 className="mb-1.5 font-semibold">{t('scene.hour')}</h3><div className="flex flex-wrap gap-1.5">{[6, 12, 18, 22].map((h) => <button key={h} className="btn num" onClick={() => skip(h)}>{String(h).padStart(2, '0')}:00</button>)}</div><p className="mt-1 text-sm text-mute">{t('scene.hourHint')}</p></div>
     <div><h3 className="mb-1.5 font-semibold">{t('weather.choose')}</h3><select className="field w-full" aria-label={t('weather.choose')} value={w?.preset} onChange={(e) => void command('SEA', 'weather.preset', e.target.value)}>{PRESETS.map((p) => <option key={p} value={p}>{t('weather.' + p)}</option>)}</select><p className="mt-1 text-sm text-mute">{t('weather.chooseHint')}</p></div>
     <div><h3 className="mb-1.5 font-semibold">{t('scene.quality')}</h3><Seg<QualityChoice> label={t('scene.quality')} value={quality} onChange={(q) => setP({ quality: q })} options={(['auto', 'low', 'medium', 'high'] as const).map((v) => ({ v, text: v === 'auto' && quality === 'auto' ? `${t('scene.q.auto')} (${t('scene.q.' + auto).toLowerCase()})` : t('scene.q.' + v) }))} /><p className="mt-1 text-sm text-mute">{t('scene.qualityHint')}</p></div>
+    <div><h3 className="mb-1.5 font-semibold">{t('sound.name')}</h3><SoundSwitch /></div>
   </div>;
 }
 export function Views({ link }: { link: () => string }) {

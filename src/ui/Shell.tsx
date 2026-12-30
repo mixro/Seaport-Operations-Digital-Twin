@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { t } from '@/i18n';
 import { usePrefs } from '@/store/prefs';
@@ -6,23 +6,28 @@ import { portStatus } from '@/store/status';
 import { control, useTwin } from '@/store/twin';
 import { dayName, fmt, hhmm, span, utcTime } from './format';
 import { Icon } from './icons';
+import { RunBar, RunLink } from './sim/RunBar';
 import { NAV, PAGES, pathOf } from './nav';
 import { Priority } from './components/Alarms';
+import { useNow } from '@/store/learn';
+
+const Coach = lazy(() => import('./learn/Coach'));
 
 export function Shell() {
   const [menu, setMenu] = useState(false);
-  const small = usePrefs((s) => s.menuSmall), theme = usePrefs((s) => s.theme);
+  const small = usePrefs((s) => s.menuSmall), big = usePrefs((s) => s.big), coach = useNow((s) => !!s.now), theme = usePrefs((s) => s.theme);
   const ready = useTwin((s) => !!s.snap); const loc = useLocation(); const main = useRef<HTMLElement>(null);
   useEffect(() => { setMenu(false); main.current?.scrollTo(0, 0); }, [loc.pathname]);
   useEffect(() => { const q = matchMedia('(prefers-color-scheme: dark)'); const f = () => document.documentElement.classList.toggle('dark', theme === 'auto' ? q.matches : theme === 'dark'); f(); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, [theme]);
+  useEffect(() => { document.documentElement.classList.toggle('big', big); }, [big]);
   useEffect(() => { if (!menu) return; const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [menu]);
   return (
     <div className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto] lg:grid-cols-[auto_minmax(0,1fr)] lg:grid-rows-[auto_auto_minmax(0,1fr)]">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-panel focus:p-2">{t('app.skip')}</a>
       <Header onMenu={() => setMenu(true)} />
       <nav aria-label={t('bar.menu')} className={`noscroll hidden overflow-y-auto border-r border-line bg-panel lg:row-span-2 lg:block ${small ? 'w-14' : 'w-60'}`}><Menu small={small} /></nav>
-      <SpeedBar />
-      <main id="main" ref={main} tabIndex={-1} className="overflow-y-auto overflow-x-hidden p-3 outline-none lg:p-4">{ready ? <Outlet /> : <p className="grid h-full place-items-center text-mute">{t('app.loading')}</p>}</main>
+      {loc.pathname === '/simulation' ? <RunBar /> : <SpeedBar />}
+      <div className="flex min-h-0 min-w-0 flex-col lg:flex-row"><main id="main" ref={main} tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-3 outline-none lg:p-4">{ready ? <Outlet /> : <p className="grid h-full place-items-center text-mute">{t('app.loading')}</p>}</main>{ready && coach && <Suspense fallback={null}><Coach /></Suspense>}</div>
       <PhoneBar onMore={() => setMenu(true)} />
       {menu && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setMenu(false)}><nav aria-label={t('bar.menu')} className="h-full w-72 max-w-[85vw] overflow-y-auto bg-panel" onClick={(e) => e.stopPropagation()}><div className="flex items-center justify-between p-2 pl-4"><b>{t('app.full')}</b><button autoFocus className="btn" aria-label={t('common.close')} onClick={() => setMenu(false)}><Icon name="close" /></button></div><Menu small={false} /></nav></div>}
       <Toast />
@@ -50,7 +55,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
       <NavLink to="/" className="shrink-0 font-semibold max-sm:hidden">{t('app.name')}</NavLink>
       {st && snap && <div className="noscroll num flex min-w-0 flex-1 items-center gap-x-5 overflow-x-auto text-sm" tabIndex={0} role="region" aria-label={t('page.overview')}>
         <span className={item}><b className="text-base">{hhmm(snap.time)}</b><span className="text-bar-mute">{t('bar.local')} · {utcTime(snap.time)} {t('bar.utc')} · {dayName(snap.time)}</span></span>
-        <NavLink to="/alarms" className={item + ' rounded bg-white/10 px-2 py-1'} aria-label={t('bar.alarms')}>{st.counts.every((c) => !c) ? <>{t('bar.alarms')} <b>{t('bar.none')}</b></> : st.counts.map((c, i) => c > 0 && <span key={i} className="flex gap-1 [&_*]:!text-[#ffd28f]"><Priority p={i + 1} text={false} /><b>{c}</b></span>)}</NavLink>
+        <NavLink to="/alarms" className={item + ' rounded bg-white/10 px-2 py-1'}>{st.counts.every((c) => !c) ? <>{t('bar.alarms')} <b>{t('bar.none')}</b></> : <><span className="sr-only">{t('bar.alarms')}</span>{st.counts.map((c, i) => c > 0 && <span key={i} className="flex gap-1 [&_*]:!text-[#ffd28f]"><Priority p={i + 1} text={false} /><b>{c}</b></span>)}</>}</NavLink>
         <span className={item}><span className="text-bar-mute">{t('bar.port')}</span>{state(st.port)}</span>
         <NavLink to="/security" className={item}><span className="text-bar-mute">{t('bar.security')}</span><b className={st.security > 1 ? 'text-[#ffc46b]' : ''}>{st.security > 1 && '▲ '}{st.security}</b></NavLink>
         <NavLink to="/power" className={item}><span className="text-bar-mute">{t('bar.power')}</span><b className={st.power === 'src.grid' ? '' : 'text-[#ffc46b]'}>{st.power !== 'src.grid' && '▲ '}{t(st.power)}</b></NavLink>
@@ -64,7 +69,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
 }
 const SPEEDS = [1, 2, 5, 10, 20, 50, 100, 300];
 export function SpeedBar() {
-  const running = useTwin((s) => s.snap?.running ?? false), speed = useTwin((s) => s.snap?.speed ?? 1), seeking = useTwin((s) => s.snap?.seeking ?? null), achieved = useTwin((s) => s.snap?.achieved ?? 0);
+  const running = useTwin((s) => s.snap?.running ?? false), speed = useTwin((s) => s.snap?.speed ?? 1), seeking = useTwin((s) => s.snap?.seeking ?? null), achieved = useTwin((s) => s.snap?.achieved ?? 0), waiting = useTwin((s) => !!s.snap?.waiting);
   const up = useTwin((s) => s.snap?.upcoming); const time = useTwin((s) => s.snap?.time ?? 0);
   const kinds = [...new Map((up ?? []).map((u) => [u.kind, u])).values()].filter((u) => u.at > time);
   // Only a real shortfall is shown, not the first second after a speed change.
@@ -72,12 +77,13 @@ export function SpeedBar() {
   useEffect(() => { const bad = running && seeking === null && achieved > 0 && achieved < speed * 0.7; if (!bad) { setSlow(0); return; } const h = setTimeout(() => setSlow(achieved), 2500); return () => clearTimeout(h); }, [running, seeking, achieved, speed]);
   return (
     <div className="noscroll flex min-w-0 items-center gap-1.5 overflow-x-auto border-b border-line bg-panel px-3 py-1.5" role="toolbar" aria-label={t('bar.speed')}>
+      <RunLink />
       <button className={`btn shrink-0 ${running ? '' : 'btn-on'}`} onClick={() => void control({ running: !running })}><Icon name={running ? 'pause' : 'play'} size={16} />{t(running ? 'bar.pause' : 'bar.play')}</button>
       <button className="btn shrink-0" onClick={() => void control({ step: 1 })} aria-label={t('bar.step')} title={t('bar.step')}><Icon name="step" size={16} /></button>
       <span className="mx-1 h-6 w-px shrink-0 bg-line" />
       {SPEEDS.map((s) => <button key={s} aria-pressed={speed === s} className={`btn num min-w-11 shrink-0 px-2 ${speed === s ? 'btn-on' : ''}`} onClick={() => void control({ speed: s, running: true })}>×{s}</button>)}
       <span className="mx-1 h-6 w-px shrink-0 bg-line" />
-      {seeking !== null ? <span className="num text-sm whitespace-nowrap text-mute" role="status">{t('bar.skipping', { time: hhmm(seeking) })}</span>
+      {seeking !== null ? <span className="num text-sm whitespace-nowrap text-mute" role="status">{waiting ? t('drv.seeking') : t('bar.skipping', { time: hhmm(seeking) })}</span>
         : <label className="flex shrink-0 items-center gap-1.5 text-sm whitespace-nowrap text-mute">{t('bar.skip')}<select className="field max-w-60" value="" onChange={(e) => { const at = Number(e.target.value); if (at) void control({ skipTo: { at } }); }}><option value="">…</option>{kinds.map((u) => <option key={u.kind} value={u.at}>{t('skip.' + u.kind)}{u.kind.endsWith('Water') ? '' : ` ${u.label}`}, {span(u.at - time)}</option>)}{[1, 6, 24].map((h) => <option key={h} value={time + h * 3600}>+{h} h</option>)}</select></label>}
       {slow > 0 && <span className="num text-sm whitespace-nowrap text-warn">{t('bar.slow', { n: fmt(slow) })}</span>}
     </div>

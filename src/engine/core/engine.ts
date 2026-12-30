@@ -16,6 +16,8 @@ const allowed = (patterns: string[], action: string) => patterns.some((p) => p =
  * The deterministic core. It only knows whole seconds of simulated time. The order inside a step
  * is fixed: due items, modules, shared values published together, alarms.
  */
+/** Positions of levers come many times in a minute. They are kept for replay, not in the event log. */
+const QUIET = new Set(['drive.sticks', 'drive.helm']);
 export class Engine {
   state: EngineState;
   events: SimEvent[] = [];
@@ -36,7 +38,7 @@ export class Engine {
       faults: [], queue: [], causes: {}, nextEvent: 1, nextSeq: 1, mod: {},
     };
     this.ctx = this.makeCtx();
-    if (from) { this.restore(from.state); this.events = from.events; this.commands = from.commands; return; }
+    if (from) { this.restore(from.state); this.events = from.events; this.commands = from.commands; for (const m of modules) if (!(m.id in this.state.mod)) this.state.mod[m.id] = m.create(this.ctx) as Json; /* a file saved before this part existed */ return; }
     for (const l of cat.loops) this.state.loops[l.id] = { auto: true, sp: l.sp, out: l.start ?? l.outMin, i: l.start ?? 0, kp: l.kp, ti: l.ti, scheduled: !!l.schedule };
     for (const a of cat.alarms) this.state.alarms[a.code] = freshAlarm();
     this.emit('sim.start', 'PORT', { seed: options.seed, scenario: options.scenario?.id ?? 'normal' });
@@ -68,6 +70,8 @@ export class Engine {
     const self = this;
     return {
       get time() { return self.state.time; },
+      scenario: self.options.scenario,
+      eventsAfter: (id) => { let i = self.events.length; while (i > 0 && self.events[i - 1]!.id > id) i--; return self.events.slice(i); },
       rng(name) {
         let r = self.rngs.get(name);
         if (!r) { r = new Rng((self.state.rng[name] ??= seedStream(self.state.seed, name))); self.rngs.set(name, r); }
@@ -176,7 +180,7 @@ export class Engine {
     }
     this.publish();
     if (res && !res.ok) { this.emit('command.refused', cmd.target, { action: cmd.action, by: cmd.by, reason: res.reason }); return res; }
-    return { ok: true, event: event() };
+    return { ok: true, event: QUIET.has(cmd.action) ? 0 : event() };
   }
 
   private alarmCommand(verb: string, cmd: Command, event: () => number): CommandResult | void {
@@ -210,18 +214,18 @@ export class Engine {
 
   private faultCommand(verb: string, cmd: Command, event: () => number): CommandResult | void {
     if (verb === 'clear') {
-      const gone = this.state.faults.filter((f) => cmd.target === '*' || f.id === cmd.target);
+      const gone = this.state.faults.filter((f) => cmd.target === '*' || f.id === cmd.target || `${f.type}|${f.target}` === cmd.target);
       this.state.faults = this.state.faults.filter((f) => !gone.includes(f));
       const c = event();
       for (const f of gone) { this.emit('fault.cleared', f.target, { fault: f.type }, c); }
     } else if (verb === 'inject') {
-      const v = cmd.value as { type: string; severity?: number };
+      const v = cmd.value as { type: string; severity?: number; mute?: string[] };
       const sensor = v.type.startsWith('sensor.') && this.points.has(cmd.target);
       if (!sensor && !this.cat.faults.some((f) => f.type === v.type && f.target === cmd.target)) return refuse('refuse.noFault', { fault: String(v.type) });
       if (this.state.faults.some((f) => f.type === v.type && f.target === cmd.target)) return refuse('refuse.already');
       const c = event();
       const id = this.emit('fault.start', cmd.target, { fault: v.type, ...(cmd.hidden ? { hidden: true } : {}) }, c);
-      this.state.faults.push({ id: `F${id}`, type: v.type, target: cmd.target, severity: clamp(v.severity ?? 1, 0.05, 1), at: this.state.time, event: id, hidden: !!cmd.hidden });
+      this.state.faults.push({ id: `F${id}`, type: v.type, target: cmd.target, severity: clamp(v.severity ?? 1, 0.05, 1), at: this.state.time, event: id, hidden: !!cmd.hidden, ...(v.mute ? { mute: v.mute } : {}) });
       this.state.causes[cmd.target] = id;
     } else return refuse('refuse.unknown', { action: cmd.action });
     this.indexFaults();

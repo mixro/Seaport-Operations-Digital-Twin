@@ -46,7 +46,7 @@ export class Parts {
 }
 /** Where every moving part of a crane is. The engine writes it, the scene only draws it. */
 export interface StsPose { x: number; boom: number /* 0 down, 1 up */; trolley: number /* metres from the sea rail, positive to sea */; hoist: number /* spreader height above the quay */; sway: number; length: 20 | 40 }
-export interface RtgPose { x: number; y: number; trolley: number; hoist: number; length: 20 | 40 }
+export interface RtgPose { x: number; y: number; trolley: number; hoist: number; /** the load hangs this far to the south of the trolley */ sway?: number; length: 20 | 40 }
 const M = new Matrix4(), T = new Matrix4(), SC = new Matrix4(), R = new Matrix4();
 export class Cranes {
   group = new Group();
@@ -72,8 +72,8 @@ export class Cranes {
   }
   setRtg(i: number, q: RtgPose, base: number) { this.r.frame.set(i, M.makeTranslation(q.x, base, -q.y)); this.hang(i, q, base, 21); }
   setRmg(i: number, q: RtgPose, base: number) { this.m.set(i, M.makeTranslation(q.x, base, -q.y)); this.hang(this.nRtg + i, q, base, RMG.height + 1.2); }
-  private hang(i: number, q: RtgPose, base: number, top: number) {
-    const ty = base + top, tz = -(q.y + q.trolley); this.r.trolley.set(i, M.makeTranslation(q.x, ty, tz)); this.r.spreader.set(i, M.makeTranslation(q.x, base + q.hoist, tz).multiply(SC.makeScale(q.length === 40 ? 1 : 0.5, 1, 1))); this.ropes(this.r.rope, i, q.x, ty + 0.9, tz, base + q.hoist + 1.2, tz, 1.9);
+  private hang(i: number, q: RtgPose, base: number, top: number) { const lz = -(q.y + q.trolley) + (q.sway ?? 0);
+    const ty = base + top, tz = -(q.y + q.trolley); this.r.trolley.set(i, M.makeTranslation(q.x, ty, tz)); this.r.spreader.set(i, M.makeTranslation(q.x, base + q.hoist, lz).multiply(SC.makeScale(q.length === 40 ? 1 : 0.5, 1, 1))); this.ropes(this.r.rope, i, q.x, ty + 0.9, tz, base + q.hoist + 1.2, lz, 1.9);
   }
   private ropes(p: Parts, i: number, x: number, y1: number, z1: number, y0: number, z0: number, w: number) { [[-w, -0.7], [w, -0.7], [-w, 0.7], [w, 0.7]].forEach(([dx, dz], k) => this.line(p, i * 4 + k, x + dx!, y0, z0 + dz!, x + dx! * 1.15, y1, z1 + dz! * 1.6)); }
   private line(p: Parts, i: number, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) {

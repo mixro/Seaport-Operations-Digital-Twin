@@ -35,7 +35,7 @@ export default function VtsPage() {
     </Grid>
   </Page>;
 }
-function Picture({ v, show, pick, onPick }: { v: CallsView; show: Show; pick?: string; onPick: (id: string) => void }) {
+export function Picture({ v, show, pick, other, onPick }: { v: CallsView; show: Show; pick?: string; other?: string; onPick: (id: string) => void }) {
   const aids = useView<{ list: { id: string; lit: boolean; dx: number; dy: number }[] }>('aids')!, line = (l: readonly (readonly [number, number])[]) => l.map((p) => `${px(p[1])},${py(p[0])}`).join(' '), radar = show !== 'ais', ais = show !== 'radar';
   const tone = (k: string) => { const r = v.region === 'B'; return k === 'port' ? (r ? 'var(--ok)' : 'var(--crit)') : k === 'starboard' ? (r ? 'var(--crit)' : 'var(--ok)') : k === 'special' || k === 'cardinal' ? 'var(--warn)' : 'var(--ink)'; };
   return <Diagram w={W} h={H} label={t('vts.picture')} minWidth={680}>
@@ -46,6 +46,7 @@ function Picture({ v, show, pick, onPick }: { v: CallsView; show: Show; pick?: s
     {BUOYS.map((b) => { const a = aids.list.find((q) => q.id === b.id)!; return <circle key={b.id} cx={px(b.y + a.dy)} cy={py(b.x + a.dx)} r="2.6" fill={a.lit ? tone(b.type) : 'var(--panel)'} stroke={tone(b.type)} strokeWidth="1.2"><title>{assetName('BUOY-' + b.id)}</title></circle>; })}
     {BERTHS.map((b) => <path key={b.id} d={`M${px(b.y)} ${py(b.x0)}V${py(b.x1)}`} stroke="var(--ink)" strokeWidth="3" />)}
     {radar && <g className="radar-sweep" style={{ transformOrigin: `${px(0)}px ${py(852)}px` }}><path d={`M${px(0)} ${py(852)}L${px(-17800)} ${py(852) - 40}L${px(-17800)} ${py(852) + 6}Z`} fill="var(--accent)" opacity=".12" /></g>}
+    {[...v.ships, ...v.boats].filter((b) => b.id === other).map((b) => <circle key={b.id} cx={px(b.y)} cy={py(b.x)} r="13" fill="none" stroke="var(--c4)" strokeWidth="2" strokeDasharray="4 3" />)}
     {v.boats.map((b) => (b.x > 1850 && b.y > -400 ? null : <g key={b.id} transform={`translate(${px(b.y)} ${py(b.x)})`}><circle r="2.4" fill={b.type === 'tug' ? 'var(--c2)' : 'var(--c4)'} /><title>{assetName(b.id)}</title></g>))}
     {v.ships.map((s) => { const q = SHIP_TYPES[s.kind], x = px(s.y), y = py(s.x), a = (s.psi * 180) / Math.PI - 90, l = Math.max(9, (q.L * S) / 2 + 4), on = s.id === pick; return <g key={s.id} role="button" tabIndex={0} aria-label={assetName(s.id)} className="cursor-pointer" onClick={() => onPick(s.id)} onKeyDown={(e) => { if (e.key === 'Enter') onPick(s.id); }}>
       <circle cx={x} cy={y} r="14" fill="transparent" />{radar && <ellipse cx={x} cy={y} rx={Math.max(4, (q.L * S) / 2)} ry="3.4" transform={`rotate(${a + 180} ${x} ${y})`} fill="var(--c2)" opacity=".65" />}

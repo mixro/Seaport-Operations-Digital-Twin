@@ -329,7 +329,7 @@
   "logHint": "Every command, change and alarm since the start of this run. The newest is first.",
   "logMore": "Show more",
   "shown": "{n} of {all} events",
-  "noEx": "No exercise is finished in this run. Results appear here after an exercise in the Simulation Center.",
+  "noEx": "No exercise is finished yet. Results appear here after a task at one of the hands-on stations.",
   "inc": "Kind of event",
   "started": "Started",
   "answer": "First answer",
@@ -389,7 +389,7 @@
   "commands": "Commands given",
   "events": "Events",
   "speed": "Speed reached",
-  "version": "Phases finished"
+  "version": "Version of the app"
  },
  "scene": {
   "kind": {

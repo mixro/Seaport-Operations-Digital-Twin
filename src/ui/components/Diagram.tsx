@@ -1,3 +1,4 @@
+import { scrolls } from '@/ui/scrolls';
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { t } from '@/i18n';
 import { Icon } from '../icons';
@@ -31,7 +32,7 @@ export function Diagram({ w, h, label, children, minWidth }: { w: number; h: num
         <button className="btn" onClick={() => zoom(1.4)} aria-label={t('common.zoomIn')}><Icon name="plus" size={16} /></button>
         <button className="btn" onClick={() => setFull(!full)}><Icon name={full ? 'close' : 'full'} size={16} />{full ? t('common.close') : t('common.fullView')}</button>
       </div>
-      <div className={full ? 'min-h-0 flex-1' : 'noscroll overflow-x-auto'}>
+      <div className={full ? 'min-h-0 flex-1' : 'noscroll overflow-x-auto'} ref={scrolls}>
         <svg ref={svg} viewBox={`${v.x} ${v.y} ${w / v.k} ${h / v.k}`} role="group" aria-label={label} className={full ? 'h-full w-full' : 'block h-auto w-full'} style={{ touchAction: full || v.k > 1 ? 'none' : 'pan-x pan-y', minWidth: full ? undefined : minWidth, cursor: v.k > 1 ? 'grab' : undefined }}
           onPointerDown={(e) => { if (full || v.k > 1) touch.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); }} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onPointerLeave={drop}>{children}</svg>
       </div>

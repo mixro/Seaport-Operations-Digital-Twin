@@ -1,0 +1,48 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { GLOSSARY, t } from '@/i18n/learn';
+import { HUNTS, JOURNEYS, LABS, LESSONS, REPAIRS, SHIFTS, SYSTEMS, type SystemId } from '@/seed/learn';
+import { nextLesson, skill, weak } from '@/learn/score';
+import { lessonOf, startLesson, useBook } from '@/store/learn';
+import { useResults } from '@/store/results';
+import { Dialog, Grid, Page, Section, Seg } from '../components/basic';
+import { Tabs, useTab } from '../components/PortMap';
+import { Tile } from '../components/Terminal';
+import { download } from '../download';
+import { Icon } from '../icons';
+import Know from '../learn/Know';
+import { Labs } from '../learn/Labs';
+import { Meter } from '../learn/parts';
+import { Faults, Shifts, Trips } from '../learn/Practice';
+import { QuizTab } from '../learn/Quiz';
+import { LevelSwitch, useWord } from '../learn/Rich';
+import { resultFile, runCode, Teacher } from '../learn/Teacher';
+
+const TABS = ['start', 'lessons', 'faults', 'shifts', 'labs', 'trips', 'quiz', 'words', 'progress', 'teacher'] as const;
+export default function LearningPage() {
+  const [tab, set] = useTab(TABS); useEffect(() => { document.getElementById('main')?.scrollTo(0, 0); }, [tab]); const C = { start: Start, lessons: Lessons, faults: Faults, shifts: Shifts, labs: Labs, trips: Trips, quiz: QuizTab, words: Words, progress: Progress, teacher: Teacher }[tab];
+  return <Page id="learning" title={t('page.learning')} tools={<div className="max-sm:order-last max-sm:w-full"><LevelSwitch /></div>}><Tabs list={TABS} prefix="learn.tab" value={tab} onChange={set} /><Grid><C /></Grid></Page>;
+}
+const WAYS = [['explore', '/port3d', 'port3d'], ['lesson', '/learning?tab=lessons', 'learning'], ['controls', '/controls', 'controls'], ['fault', '/learning?tab=faults', 'alarms'], ['shift', '/learning?tab=shifts', 'overview']] as const;
+function Start() {
+  const nav = useNavigate(), book = useBook((s) => s.book), name = useBook((s) => s.name), setB = useBook((s) => s.set), next = nextLesson(book), poor = weak(book), [code, setCode] = useState('');
+  return <><Section id="next" title={t('learn.nextTitle')} span={7}>{next ? <div className="flex flex-wrap items-center gap-3"><div className="min-w-0 flex-1 basis-64"><p className="text-lg font-semibold text-balance">{t(`lesson.${next.id}.t`)}</p><p>{t(`lesson.${next.id}.g`)}</p><p className="num text-sm text-mute">{t('learn.lessonSize', { n: next.steps.length, min: next.min })}</p></div><button className="btn btn-on" onClick={() => void startLesson(next)}><Icon name="play" size={16} />{t('learn.startLesson')}</button></div> : <p>{t('learn.allDone')}</p>}{poor.length > 0 && <p className="mt-3 text-sm">{t('learn.repeat')} {poor.map((s, i) => <span key={s}>{i ? ', ' : ''}<button className="cursor-pointer underline underline-offset-4" onClick={() => void nav(`/learning?tab=quiz&of=${s}`)}>{t('page.' + s)}</button></span>)}</p>}</Section>
+    <Section id="you" title={t('learn.you')} span={5}><label className="block text-sm text-mute">{t('learn.name')}<input className="field mt-0.5 block w-full" value={name} maxLength={80} onChange={(e) => setB({ name: e.target.value })} /></label><form className="mt-3 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void runCode(code, (to) => void nav(to)); }}><label className="min-w-0 flex-1 text-sm text-mute">{t('learn.enterCode')}<input className="field mt-0.5 block w-full" value={code} onChange={(e) => setCode(e.target.value)} /></label><button className="btn" disabled={!code}>{t('learn.start')}</button></form></Section>
+    <Section id="ways" title={t('learn.ways')} span={12}><ul className="grid gap-x-6 sm:grid-cols-2 xl:grid-cols-5">{WAYS.map(([k, to, icon]) => <li key={k} className="border-b border-line py-2 xl:border-0"><button className="flex w-full cursor-pointer items-start gap-3 rounded p-1 text-left hover:bg-sunk" onClick={() => void nav(to)}><Icon name={icon} size={24} className="mt-0.5 text-accent" /><span><b>{t(`learn.way.${k}.t`)}</b><span className="block text-sm text-mute">{t(`learn.way.${k}.p`)}</span></span></button></li>)}</ul></Section></>;
+}
+function Lessons() {
+  const done = useBook((s) => s.book.lessons), [see, setSee] = useState<SystemId | null>(null), Row = (id: string) => { const d = lessonOf(id), m = done[id]; return <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-2"><Icon name={m ? 'check' : d.system === 'port' ? 'learning' : d.system} className={m ? 'text-ok' : 'text-mute'} /><span className="min-w-0 flex-1 basis-56"><b>{t(`lesson.${id}.t`)}</b><span className="block text-sm text-mute">{t(`lesson.${id}.g`)}</span><span className="num block text-sm text-mute">{t('learn.lessonSize', { n: d.steps.length, min: d.min })} · {t('learn.hard.' + d.level)}{m ? ` · ${t('learn.doneWith', { n: m.right, all: m.asked })}` : ''}</span></span><span className="flex gap-1.5">{d.system !== 'port' && <button className="btn" onClick={() => setSee(d.system as SystemId)}>{t('learn.about')}</button>}<button className="btn" aria-label={`${t(m ? 'learn.again' : 'learn.start')}: ${t(`lesson.${id}.t`)}`} onClick={() => void startLesson(d)}>{t(m ? 'learn.again' : 'learn.start')}</button></span></li>; };
+  return <><Section id="general" title={t('learn.general')} hint={t('learn.freshPort')} span={6}><ul>{LESSONS.filter((l) => l.system === 'port').map((l) => Row(l.id))}</ul></Section><Section id="systems" title={t('learn.bySystem')} span={6}><ul>{SYSTEMS.map((s) => Row(s))}</ul></Section>{see && <Dialog wide title={t('page.' + see)} onClose={() => setSee(null)}><Know id={see} /></Dialog>}</>;
+}
+const KINDS = ['all', 'ship', 'port', 'sea', 'tech', 'safety'] as const;
+function Words() {
+  const [q, setQ] = useState(''), [kind, setKind] = useState<(typeof KINDS)[number]>('all'), go = useWord(), f = q.trim().toLowerCase(), list = Object.keys(GLOSSARY).filter((k) => (kind === 'all' || GLOSSARY[k]!.k === kind) && (!f || (t(`glos.${k}.t`) + t(`glos.${k}.d`)).toLowerCase().includes(f))).sort((a, b) => t(`glos.${a}.t`).localeCompare(t(`glos.${b}.t`)));
+  return <Section id="words" title={t('learn.words', { n: list.length })} span={12}><div className="mb-3 flex flex-wrap items-end gap-3"><label className="text-sm text-mute">{t('learn.search')}<input type="search" className="field mt-0.5 block w-56" value={q} onChange={(e) => setQ(e.target.value)} /></label><Seg label={t('learn.kindOf')} value={kind} onChange={setKind} options={KINDS.map((k) => ({ v: k, text: t('learn.kind.' + k) }))} /></div>{list.length ? <dl className="grid gap-x-8 md:grid-cols-2 xl:grid-cols-3">{list.map((k) => <div key={k} className="relative border-b border-line py-2 pr-14"><dt className="font-semibold">{t(`glos.${k}.t`)}</dt><dd className="text-sm">{t(`glos.${k}.d`)}<button className="btn absolute top-2 right-0" aria-label={`${t(GLOSSARY[k]!.l.startsWith('3d:') ? 'learn.see3d' : 'learn.openPage')}: ${t(`glos.${k}.t`)}`} onClick={() => go(k)}><Icon name={GLOSSARY[k]!.l.startsWith('3d:') ? 'port3d' : 'right'} size={16} /></button></dd></div>)}</dl> : <p className="text-mute">{t('learn.noWord')}</p>}</Section>;
+}
+function Progress() {
+  const b = useBook(), book = b.book, nav = useNavigate(), hands = useResults((s) => s.list), next = nextLesson(book), poor = weak(book), count = (a: number, n: number) => `${a} / ${n}`, name = (b.name || 'student').replace(/[^\p{L}\d]+/gu, '-').toLowerCase();
+  return <div id="sheet" className="contents"><Section id="sum" title={b.name ? t('learn.progressOf', { name: b.name }) : t('learn.tab.progress')} span={5} tools={<span className="flex gap-1.5 print:hidden"><button className="btn" onClick={() => download(`meridian-${name}.json`, JSON.stringify(resultFile(), null, 1), 'application/json')}>{t('learn.save')}</button><button className="btn" onClick={() => print()}>{t('learn.print')}</button></span>}>
+      <div className="grid grid-cols-2 gap-2"><Tile k={t('learn.tab.lessons')} v={count(Object.keys(book.lessons).length, LESSONS.length)} /><Tile k={t('learn.tab.faults')} v={count(Object.keys(book.hunts).length, HUNTS.length)} /><Tile k={t('learn.repairs')} v={count(Object.keys(book.repairs).length, REPAIRS.length)} /><Tile k={t('learn.tab.labs')} v={count(book.labs.length, LABS.length)} /><Tile k={t('learn.tab.shifts')} v={count(Object.keys(book.shifts).length, SHIFTS.length)} /><Tile k={t('learn.tab.trips')} v={count(book.trips.length, JOURNEYS.length)} /><Tile k={t('learn.openWrongShort')} v={String(book.wrong.length)} /><Tile k={t('page.controls')} v={String(hands.length)} sub={hands.length ? t('learn.bestHand', { n: Math.max(...hands.map((h) => h.total)) }) : undefined} /></div>
+      {next && <p className="mt-3">{t('learn.nextTitle')}: <button className="cursor-pointer font-semibold underline underline-offset-4" onClick={() => void startLesson(next)}>{t(`lesson.${next.id}.t`)}</button></p>}{poor.length > 0 && <p className="mt-1">{t('learn.weakAre')} {poor.map((s) => t('page.' + s)).join(', ')}</p>}<p className="mt-3 border-t border-line pt-3 text-sm text-mute">{t('learn.notSecure')}</p></Section>
+    <Section id="map" title={t('learn.skill')} hint={t('learn.skillHint')} span={7}><ul>{SYSTEMS.map((s) => <li key={s} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-3 border-b border-line py-1"><button className="flex min-h-8 cursor-pointer items-center gap-2 rounded text-left hover:underline" onClick={() => void nav(`/learning?tab=quiz&of=${s}`)}><Icon name={s} size={18} className="text-mute" />{t('page.' + s)}</button><Meter v={skill(book, s)} label={t('page.' + s)} /></li>)}</ul></Section></div>;
+}

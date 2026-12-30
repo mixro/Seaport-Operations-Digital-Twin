@@ -17,6 +17,7 @@
 }
 html, body, #root { height: 100%; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.45; overscroll-behavior: none; }
+html.big { font-size: 125%; } html.big body { font-size: 19px; }
 .num { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .noscroll { scrollbar-width: none; } .noscroll::-webkit-scrollbar { display: none; }
@@ -36,3 +37,4 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); 
 @keyframes sweep { from { transform: rotate(18deg); } to { transform: rotate(-18deg); } }
 @media (prefers-reduced-motion: reduce) { .radar-sweep { animation: none; } }
 @media print { nav, header, .no-print, [role=toolbar], section > div > .btn { display: none !important; } html, body, #root, #root > div, main { display: block !important; height: auto !important; overflow: visible !important; } section { break-inside: avoid; border-color: #999 !important; } :root, .dark { color-scheme: light; } }
+@media print { html, body, #root { height: auto; } body * { visibility: hidden; } #sheet * { visibility: visible; } #root > div, #root main { display: block; height: auto; overflow: visible; } header, nav, aside, [role=toolbar], #root main > :not(:has(#sheet)) { display: none !important; } }

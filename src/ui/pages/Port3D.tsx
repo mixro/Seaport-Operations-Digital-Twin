@@ -5,6 +5,7 @@ import { ASSETS } from '@/seed/assets';
 import { VIEWPOINTS } from '@/seed/site';
 import { camNow, useScene, useScenePrefs, type Cam, type Mode } from '@/store/scene';
 import { useView } from '@/store/twin';
+import { useNow } from '@/store/learn';
 import type { CallsView } from '@/engine/modules/calls';
 import { pad } from '@/three/rig';
 import { Icon } from '../icons';
@@ -23,14 +24,14 @@ export default function Port3D() {
   const [params] = useSearchParams(); const mode = useScene((s) => s.mode), place = useScene((s) => s.place), ready = useScene((s) => s.ready), auto = useScene((s) => s.auto), labels = useScene((s) => s.layers.labels), selected = useScene((s) => s.selected), set = useScene((s) => s.set), fly = useScene((s) => s.fly);
   const fleet = useView<CallsView>('calls'), moving = fleet?.ships.filter((s) => !s.moor) ?? [], ships = fleet?.ships ?? [];
   const choice = useScenePrefs((s) => s.quality), map = useScenePrefs((s) => s.map), setP = useScenePrefs((s) => s.set); const quality = choice === 'auto' ? auto : choice;
-  const [tab, setTab] = useState<Tab | null>(() => (wide() ? 'info' : null)), [full, setFull] = useState(false); const [ok] = useState(hasGl), box = useRef<HTMLDivElement>(null);
+  const [tab, setTab] = useState<Tab | null>(() => (wide() && !useNow.getState().now ? 'info' : null)), [full, setFull] = useState(false); const [ok] = useState(hasGl), box = useRef<HTMLDivElement>(null);
   const start = useMemo<Cam>(() => { const c = params.get('cam')?.split(',').map(Number); return c?.length === 6 && c.every(Number.isFinite) ? (c as Cam) : defaultCam(params.get('view') ?? 'port'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     document.title = `${t('page.port3d')} · ${t('app.name')}`;
     const m = params.get('mode') as Mode | null, s = params.get('select'); set({ mode: m && MODES.includes(m) ? m : 'orbit', place: params.get('place') ?? '', goto: null, selected: s && (ASSETS.has(s) || isShip(s) || s.startsWith('BOX-')) ? s : null, auto: wide() ? 'medium' : 'low' });
     return () => set({ goto: null, mode: 'orbit' });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (selected) setTab((o) => (o === 'find' || o === null || o === 'layers' || o === 'views' ? 'info' : o)); }, [selected]);
+  useEffect(() => { if (selected && !useNow.getState().now) setTab((o) => (o === 'find' || o === null || o === 'layers' || o === 'views' ? 'info' : o)); }, [selected]);
   useEffect(() => { // keys work while the 3D area has the focus
     const el = box.current!; const K: Record<string, [('x' | 'y' | 'z'), number]> = { KeyW: ['y', 1], ArrowUp: ['y', 1], KeyS: ['y', -1], ArrowDown: ['y', -1], KeyA: ['x', -1], ArrowLeft: ['x', -1], KeyD: ['x', 1], ArrowRight: ['x', 1], KeyE: ['z', 1], KeyQ: ['z', -1] };
     const f = (v: number) => (e: KeyboardEvent) => { const tag = (e.target as HTMLElement).tagName; if (v && (tag === 'INPUT' || tag === 'SELECT' || !el.contains(document.activeElement) || e.ctrlKey || e.metaKey)) return; if (e.key === 'Shift') pad.fast = !!v; if (e.key === 'Escape' && v) { setFull(false); set({ mode: 'orbit' }); } const k = K[e.code]; if (k) { pad[k[0]] = v ? k[1] : 0; if (v) e.preventDefault(); } };

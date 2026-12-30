@@ -142,8 +142,9 @@ const LOOPS: LoopDef[] = [
 ];
 const FAULTS: FaultDef[] = [
   ...['BUOY-G7', 'BUOY-R12'].map((target) => ({ type: 'buoy.dark', target, system: 'sea', severity: false })), { type: 'buoy.adrift', target: 'BUOY-G9', system: 'sea', severity: false },
-  { type: 'ship.engine', target: 'CHANNEL', system: 'vts', severity: false }, { type: 'silt.shoal', target: 'CHANNEL', system: 'channel', severity: true },
-  { type: 'tug.out', target: 'TUG-1', system: 'pilot', severity: false }, { type: 'tug.out', target: 'TUG-2', system: 'pilot', severity: false }, { type: 'boat.out', target: 'PILOT-1', system: 'pilot', severity: false }, { type: 'boat.out', target: 'PILOT-2', system: 'pilot', severity: false }, { type: 'mooring.untended', target: 'CT', system: 'pilot', severity: false },
+  { type: 'ship.engine', target: 'CHANNEL', system: 'vts', severity: false }, { type: 'silt.shoal', target: 'CHANNEL', system: 'channel', severity: true }, { type: 'ship.ground', target: 'CHANNEL', system: 'channel', severity: false },
+  { type: 'berth.fast', target: 'CT', system: 'pilot', severity: false }, { type: 'line.break', target: 'CT', system: 'pilot', severity: false }, { type: 'stack.fall', target: 'BLK-D2', system: 'yard', severity: false }, { type: 'staff.short', target: 'PORT', system: 'yard', severity: true }, { type: 'rail.closed', target: 'RAIL', system: 'gate', severity: false }, { type: 'trip.fail', target: 'TK-FILL', system: 'liquid', severity: false },
+  { type: 'tug.out', target: 'TUG-1', system: 'pilot', severity: false }, { type: 'tug.out', target: 'TUG-2', system: 'pilot', severity: false }, { type: 'boat.out', target: 'PILOT-1', system: 'pilot', severity: false }, { type: 'boat.out', target: 'PILOT-2', system: 'pilot', severity: false }, { type: 'mooring.untended', target: 'CT', system: 'pilot', severity: false }, { type: 'mooring.untended', target: 'JETTY', system: 'pilot', severity: false },
   { type: 'pump.trip', target: 'WTR-P1', system: 'water', severity: false }, { type: 'pump.trip', target: 'WTR-P2', system: 'water', severity: false },
   { type: 'supply.lost', target: 'WTR-IN', system: 'water', severity: false }, { type: 'pipe.burst', target: 'WTR-NET', system: 'water', severity: true },
   ...['STS-1', 'STS-2', 'STS-4', 'STS-5'].map((target) => ({ type: 'sts.trip', target, system: 'cranes', severity: false })), ...['STS-2', 'STS-4', 'STS-5'].map((target) => ({ type: 'sts.spreader', target, system: 'cranes', severity: false })),
@@ -174,10 +175,10 @@ FAULTS.push(...powerFaults.flatMap(([type, l]) => l.map((target) => ({ type, tar
 const see = ['alarm.comment'], NEW = ['bulk.*', 'cargo.*', 'liquid.*', 'roro.*', 'cruise.*', 'services.*'], P7 = ['safety.*', 'spill.*', 'drains.*', 'security.*', 'dredge.*', 'plan.*'], P8 = ['climate.*', 'lifts.*', 'it.*', 'energy.*', 'upkeep.*'];
 export const ROLES: Record<Role, string[]> = {
   administrator: ['*'],
-  duty: ['alarm.*', 'loop.*', 'weather.*', 'fault.*', 'water.*', 'calls.*', 'yard.*', 'power.*', ...NEW, ...P7, ...P8],
-  vts: ['alarm.*', 'calls.*', 'yard.track', 'dredge.*', 'spill.boom', 'spill.skim', 'plan.wave', 'safety.ring'],
-  planner: ['alarm.ack', 'calls.move', 'calls.unpin', 'calls.jit', 'calls.hold', 'calls.work', 'yard.order', 'yard.move', 'yard.lanes', 'yard.quota', 'yard.hours', 'yard.train', 'yard.weigh', 'yard.release', 'yard.track', 'cargo.*', 'roro.*', 'cruise.*', 'services.*', 'bulk.dest', 'bulk.from', 'liquid.tank', ...see],
-  engineer: ['alarm.*', 'loop.*', 'water.*', 'fault.*', 'power.*', 'yard.crane', 'yard.recover', 'yard.track', 'bulk.*', 'cargo.*', 'liquid.*', 'drains.*', 'dredge.*', 'safety.pump', ...P8],
+  duty: ['drive.*', 'alarm.*', 'loop.*', 'weather.*', 'fault.*', 'water.*', 'calls.*', 'yard.*', 'power.*', ...NEW, ...P7, ...P8],
+  vts: ['drive.*', 'alarm.*', 'calls.*', 'yard.track', 'dredge.*', 'spill.boom', 'spill.skim', 'plan.wave', 'safety.ring'],
+  planner: ['drive.*', 'alarm.ack', 'calls.move', 'calls.unpin', 'calls.jit', 'calls.hold', 'calls.work', 'yard.order', 'yard.move', 'yard.lanes', 'yard.quota', 'yard.hours', 'yard.train', 'yard.weigh', 'yard.release', 'yard.track', 'cargo.*', 'roro.*', 'cruise.*', 'services.*', 'bulk.dest', 'bulk.from', 'liquid.tank', ...see],
+  engineer: ['drive.*', 'alarm.*', 'loop.*', 'water.*', 'fault.*', 'power.*', 'yard.crane', 'yard.recover', 'yard.track', 'bulk.*', 'cargo.*', 'liquid.*', 'drains.*', 'dredge.*', 'safety.pump', ...P8],
   safety: ['alarm.*', 'fault.*', 'power.*', 'yard.crane', 'yard.recover', 'yard.leak', 'yard.track', 'bulk.cord', 'bulk.hatches', 'liquid.stop', 'liquid.hot', 'roro.isolate', 'cruise.apart', 'services.stop', 'upkeep.permit', 'upkeep.check', 'lifts.rescue', ...P7],
   student: ['*'],
   viewer: [],
