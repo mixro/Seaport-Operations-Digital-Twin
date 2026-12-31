@@ -19,7 +19,7 @@ export function Result() {
   if (!v || !d) return <p className="py-10 text-center text-mute">{t('sim.nothing')}</p>;
   if (secret && !v.over) return <p className="py-10 text-center text-mute">{t('sim.secretWhat')}</p>;
   const need = d.answers.filter((a) => a.state !== 'none'), good = need.filter((a) => a.state === 'good').length, last = v.rows.at(-1) ?? [0], min = v.over ? last[0]! : Math.min(last[0]!, normal?.rows.at(-1)?.[0] ?? 0) || last[0]!, base = FIGURES.map((_, i) => (normal ? valueAt(normal.rows, min, i + 1) : null)), def = scenarioOf(v.id);
-  const save = () => download(`meridian-${v.id}-${options?.seed}.json`, JSON.stringify({ format: 'meridian-result', version: 1, simulated: true, scenario: v.id, title: t(`scn.${v.id}.t`), seed: options?.seed, start: v.from, end: v.over || null, stages: v.marks, figures: Object.fromEntries(FIGURES.map((f, i) => [f.id, { run: v.now[f.id], normal: base[i] }])), answers: d.answers, orders: d.orders.map((o) => ({ at: o.at, by: o.by, target: o.target, action: o.action })) }, null, 1), 'application/json');
+  const save = () => download(`seaport-${v.id}-${options?.seed}.json`, JSON.stringify({ format: 'meridian-result', version: 1, simulated: true, scenario: v.id, title: t(`scn.${v.id}.t`), seed: options?.seed, start: v.from, end: v.over || null, stages: v.marks, figures: Object.fromEntries(FIGURES.map((f, i) => [f.id, { run: v.now[f.id], normal: base[i] }])), answers: d.answers, orders: d.orders.map((o) => ({ at: o.at, by: o.by, target: o.target, action: o.action })) }, null, 1), 'application/json');
   const back = (at: number) => void goBack(at, false).then(() => nav('/simulation?tab=run'));
   return <Grid>
     <Section id="sum" title={t(`scn.${v.id}.t`)} span={12}>

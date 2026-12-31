@@ -21,6 +21,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 
 ## Decisions
 
+- The port and the app are called SeaPort (before: Port of Meridian, Meridian Twin). Browser storage keys and the `format` field of saved files keep the old word `meridian`, so that saved progress and old files still work. Do not rename them.
 - `src/seed/links.ts` is the one graph of what feeds what. The chain stops at berths and cooling units, so that it stays one story.
 - The storm plan ends when its own storm has passed, also when the next storm is already in the forecast. Before phase 12 the cranes could stay pinned for a day between two storms.
 - The 3D layers for noise and dust show the sources with a simple distance rule. The measured value stays that of the one station.
@@ -100,6 +101,11 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Codes for students are packed text with a check sum. They hide an answer from a quick look only.
 - The long learning texts load only when somebody learns.
 - Marks: skill of a system is lesson 40, quiz 30, faults and repairs 20, laboratory 10. A hint costs 10 points, a wrong try 15.
+
+- On a phone (`src/ui/media.ts`): the header shows time and alarms, and a tap on the time opens the other states. Speed is one field. The list button in the bar names the sections of the page and goes to one. Held sideways (`low` in `index.css`), the page bar moves to the left side.
+- A wide drawing keeps readable text and slides sideways. Full view turns it by 90 degrees on an upright phone. Long lists of points and faults show six rows first.
+- Fields use 16 px text on touch screens, because an iPhone zooms the page for smaller text.
+- `scripts/phone-shots.mjs` photographs every page at a phone size and lists what is too wide or too small.
 
 ## How to add a system
 

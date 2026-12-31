@@ -1,4 +1,4 @@
-# Port of Meridian: Seaport Operations Digital Twin
+# SeaPort operations digital twin
 
 A teaching web app that simulates a complete, fictional international seaport. Students watch it, operate it, break it, find what is wrong and repair it. Everything runs in the browser: no server, no account, no secret keys.
 

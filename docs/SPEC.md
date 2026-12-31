@@ -9,7 +9,7 @@
 | Where to push | `development`, one commit per finished phase. Open a pull request to `main` when I ask for it. |
 | Commit co-author | `Co-Authored-By: mixro <josephchongola43@gmail.com>` on every commit |
 | Hosting | Netlify, frontend only, no server and no secret keys |
-| Port name | Port of Meridian (fictional, on a fictional coast) |
+| Port name | SeaPort (fictional, on a fictional coast) |
 | Users | Students who are new to ports, ships and port engineering, and their instructor |
 
 ## 1. Your role and the goal

@@ -8,7 +8,7 @@ import { useResults } from '@/store/results';
 import { command, control, useTwin, useView } from '@/store/twin';
 import { Grid, Page, Section, Seg } from '../components/basic';
 import { CraneStation } from '../drive/CraneStation';
-import { ResultCard, ResultTable } from '../drive/parts';
+import { ResultCard, ResultTable, useSmall } from '../drive/parts';
 import { ShipStation } from '../drive/ShipStation';
 import { VtsStation } from '../drive/VtsStation';
 import { Icon } from '../icons';
@@ -20,7 +20,7 @@ export default function ControlsPage() {
   // Time runs fast until there is something to do. A pause by the student stays a pause.
   const idle = v.phase === 'wait' || (v.phase === 'live' && (v.station === 'vts' ? !v.asks.some((a) => !a.done) : v.station !== 'ship' && !v.active)); const [busy, setBusy] = useState(false);
   useEffect(() => { if (!idle || seeking || !running) return; const h = setTimeout(() => { setBusy(true); void control({ seek: 'drive' }).finally(() => setBusy(false)); }, v.phase === 'wait' ? 0 : 1200); return () => clearTimeout(h); }, [idle, seeking, running, v.phase]);
-  const stop = <button className="btn shrink-0" onClick={() => void command(v.station.toUpperCase(), 'drive.end')}>{t('drv.handBack')}</button>;
+  const small = useSmall(), stop = <button className="btn shrink-0" onClick={() => void command(v.station.toUpperCase(), 'drive.end')} aria-label={t('drv.handBack')}>{t(small ? 'drv.handBackShort' : 'drv.handBack')}</button>;
   if (v.phase === 'live') return <Page id="controls" title={t('page.controls')}>{v.station === 'ship' ? <ShipStation v={v} tools={stop} view={view} /> : v.station === 'vts' ? <VtsStation v={v} tools={stop} /> : <CraneStation key={v.asset} v={v} tools={<>{seeking && <span className="shrink-0 text-sm text-mute" role="status">{t('drv.seeking')}</span>}<span className="num shrink-0 px-2 text-sm">{t('drv.done_', { n: v.did, all: v.goal })}</span>{stop}</>} view={view} />}<Keys st={v.station} /></Page>;
   return <Page id="controls" title={t('page.controls')}><Grid>
     {v.phase === 'wait' && <Section id="wait" title={t('drv.waitTitle')} span={12}><div className="flex flex-wrap items-center gap-3" role="status"><Icon name="reset" className={busy || seeking ? 'spin' : ''} /><p className="flex-1">{t('drv.waitFor.' + v.station)}</p><button className="btn" onClick={() => { void command(v.station.toUpperCase(), 'drive.end'); void control({ running: true }); }}>{t('common.cancel')}</button></div></Section>}

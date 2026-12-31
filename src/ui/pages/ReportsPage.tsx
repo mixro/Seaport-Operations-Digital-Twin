@@ -17,7 +17,7 @@ import { dayName, eventText, fmt, span, when } from '../format';
 type Kind = ReportId | 'alarms' | 'incidents' | 'log' | 'exercises';
 const KINDS: Kind[] = ['ships', 'berths', 'cranes', 'yard', 'gate', 'rail', 'dry', 'liquid', 'reefers', 'people', 'shore', 'energy', 'water', 'alarms', 'safety', 'upkeep', 'exercises', 'log'];
 const iso = (at: number) => new Date((at + PARAMS.localOffset) * 1000).toISOString().slice(0, 10), at = (d: string) => Date.parse(d + 'T00:00:00Z') / 1000 - PARAMS.localOffset;
-const cell = (s: string | number) => { const v = String(s); return /[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v; }, csv = (name: string, rows: (string | number)[][]) => download(`meridian-${name}.csv`, '\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+const cell = (s: string | number) => { const v = String(s); return /[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v; }, csv = (name: string, rows: (string | number)[][]) => download(`seaport-${name}.csv`, '\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
 export default function ReportsPage() {
   const b = useView<BooksView>('books')!, [kind, setKind] = useState<Kind>('ships'), all = useMemo(() => [...b.days, b.today], [b]), last = all.at(-1)!.at; const [from, setFrom] = useState(() => iso(last - 6 * 86400)), [to, setTo] = useState(() => iso(last));
   const days = all.filter((d) => d.at >= at(from) - 60 && d.at <= at(to) + 60), table = kind in REPORTS;
