@@ -104,7 +104,11 @@
   "small": "Shrink menu",
   "big": "Widen menu",
   "day": "Day {n}",
-  "security": "Security level"
+  "security": "Security level",
+  "portNow": "The port now",
+  "look": "Something is not normal",
+  "contents": "On this page",
+  "noContents": "This page has no sections."
  },
  "skip": {
   "highWater": "High water",
@@ -112,12 +116,18 @@
   "arrival": "Next arrival",
   "firstLine": "First line ashore",
   "firstLift": "First lift",
-  "departure": "Next departure"
+  "departure": "Next departure",
+  "train": "Next train",
+  "storm": "Strong wind",
+  "wave": "Tsunami wave"
  },
  "common": { "scrollArea": "This part scrolls. Use the arrow keys.", "next": "Next", "back": "Back", "howItWorks": "How it works",
   "collapseAll": "Collapse all",
   "expandAll": "Expand all",
   "fullView": "Full view",
+  "swipe": "Swipe sideways to see all",
+  "showAll": "Show all {n}",
+  "showLess": "Show less",
   "close": "Close",
   "why": "Why?",
   "ack": "Acknowledge",

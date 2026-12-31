@@ -8,7 +8,7 @@ import { goalNow, hand, input, press, seen, twist } from '@/store/hand';
 import { sceneNow, useScene } from '@/store/scene';
 import { useNum } from '@/store/twin';
 import { fmt } from '../format';
-import { coarse, Cockpit, Live, Stick, useEach } from './parts';
+import { coarse, Cockpit, Live, Stick, useEach, useSmall } from './parts';
 
 const Scene = lazy(() => import('../port3d/Scene'));
 let gl: boolean | undefined; export const hasGl = () => { if (gl === undefined) { const g = document.createElement('canvas').getContext('webgl2'); gl = !!g; g?.getExtension('WEBGL_lose_context')?.loseContext(); } return gl; };
@@ -26,21 +26,21 @@ export function stepOf(v: DriveView): string {
   if (far) return r.h < f.top - 3 ? 'up' : Math.abs(dx) > 2.4 ? (dx < 0 ? 'right' : 'left') : dy < 0 ? 'fore' : 'aft'; const fit = Math.abs(dy) < HAND.fit[v.help] && Math.abs(dx) < HAND.fit[v.help]; return !fit && r.h < g.h + 0.6 ? 'up' : !fit ? 'middle' : !r.still ? 'calm' : 'lower';
 }
 export function CraneStation({ v, tools, view }: { v: DriveView; tools: ReactNode; view: string }) {
-  const [three, setThree] = useState(() => view !== '2d' && hasGl()), [slow, setSlow] = useState(false), wind = useNum('ENV.WIND'); const touch = coarse();
+  const [three, setThree] = useState(() => view !== '2d' && hasGl()), [slow, setSlow] = useState(false), wind = useNum('ENV.WIND'); const touch = coarse(), small = useSmall();
   const spot = useRef(''); useEach(() => { const w = sceneNow.world, r = seen(); if (w && v.help > 0) { const q = goalNow(), k = q ? `${q.x.toFixed(1)} ${q.y.toFixed(1)} ${q.h.toFixed(1)}` : ''; if (k !== spot.current || !w.framed) { spot.current = k; const len = r?.len ?? 40; w.mark(q ? [q.x, q.y, QUAY + q.h - CONTAINER.h] : null, [len > 30 ? 12.2 : 6.1, 2.44, CONTAINER.h]); w.framed = true; } } if (w) w.work.hand = r ? { id: v.asset, x: r.x, t: r.t, y: hand.y, h: r.h, len: r.len } : null; });
   useEffect(() => () => { if (sceneNow.world) sceneNow.world.work.hand = null; input.slow = false; }, []);
   const g = () => goalNow(), r = () => hand.rig, n = (x: number | undefined, d = 1) => (x === undefined ? '–' : `${fmt(Math.abs(x) < 0.05 ? 0 : x, d)} m`);
-  return <Cockpit name={`${t('drv.name.' + v.station)}: ${assetName(v.asset)}`} tools={<>{hasGl() && <button className="btn shrink-0" onClick={() => setThree(!three)}>{t(three ? 'drv.to2' : 'drv.to3')}</button>}{tools}</>}>
+  return <Cockpit name={`${t('drv.name.' + v.station)}: ${assetName(v.asset)}`} tools={<>{hasGl() && <button className="btn shrink-0" aria-label={t(three ? 'drv.to2' : 'drv.to3')} onClick={() => setThree(!three)}>{small ? (three ? '2D' : '3D') : t(three ? 'drv.to2' : 'drv.to3')}</button>}{tools}</>}>
     <div className="relative min-h-0 flex-1 overflow-hidden">
       {three && <Seat mode="cabin" place={v.asset} />}
-      <div className={three ? 'absolute top-16 right-2 h-[44%] w-[34%] max-w-md overflow-hidden rounded-md border border-line bg-panel/90 shadow max-sm:hidden pointer-coarse:h-[36%]' : 'absolute inset-0 bg-panel pt-14 pointer-coarse:pb-8'}><Side v={v} /></div>
-      <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-1.5"><Guide v={v} />
+      <div className={three ? 'absolute top-16 right-2 h-[44%] w-[34%] max-w-md overflow-hidden rounded-md border border-line bg-panel/90 shadow max-sm:hidden pointer-coarse:h-[36%]' : 'absolute inset-0 bg-panel pt-14 pointer-coarse:pb-8 max-sm:pt-40 max-sm:pb-56'}><Side v={v} /></div>
+      <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap items-start gap-1.5 max-sm:grid max-sm:grid-cols-3"><Guide v={v} />
         <Live name={t('drv.across')} get={() => { const q = g(); return n(q ? Math.abs(q.y - hand.y) : undefined); }} tone={() => ok(g() ? Math.abs(g()!.y - hand.y) : 9, HAND.fit[v.help])} /><Live name={t('drv.along')} get={() => { const q = g(); return n(q && r() ? Math.abs(q.x - r()!.x) : undefined); }} tone={() => ok(g() && r() ? Math.abs(g()!.x - r()!.x) : 9, HAND.fit[v.help])} />
         <Live name={t('drv.above')} get={() => { const q = g(), a = r(); return n(q && a ? Math.max(0, a.h - q.h) : undefined); }} /><Live name={t('drv.sway')} get={() => (r() ? n(Math.abs(hand.y - seen()!.t)) : '–')} tone={() => ok(r() ? Math.abs(hand.y - r()!.t) : 0, 0.8)} />
         <Live name={t('drv.windNow')} get={() => `${fmt(wind, 1)} m/s`} /><Live name={t('drv.locks')} get={() => t(r()?.held ? 'drv.locked' : 'drv.open')} tone={() => (r()?.held ? 'var(--warn)' : 'var(--ok)')} /></div>
-      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
-        <div className="pointer-events-auto flex flex-wrap items-end gap-2">{touch && <Stick side="l" label={t('drv.stickL')} x={[t('drv.k.left'), t('drv.k.right')]} y={[t('drv.k.' + (v.station === 'sts' ? 'sea' : 'fwd')), t('drv.k.' + (v.station === 'sts' ? 'land' : 'back'))]} />}
-          <div className="flex flex-wrap gap-1.5"><Lock /><button className="btn" onClick={() => press(KEY.size)}>{t('drv.size')}</button><button className={`btn ${slow ? 'btn-on' : ''}`} aria-pressed={slow} onClick={() => { input.slow = !slow; setSlow(!slow); }}>{t('drv.slow')}</button></div></div>
+      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-end justify-between gap-2 max-sm:flex-wrap">
+        {touch && <div className="pointer-events-auto"><Stick side="l" label={t('drv.stickL')} x={[t('drv.k.left'), t('drv.k.right')]} y={[t('drv.k.' + (v.station === 'sts' ? 'sea' : 'fwd')), t('drv.k.' + (v.station === 'sts' ? 'land' : 'back'))]} /></div>}
+          <div className={`pointer-events-auto flex flex-wrap gap-1.5 max-sm:order-first max-sm:w-full max-sm:justify-center ${touch ? 'justify-center' : 'mr-auto'}`}><Lock /><button className="btn" onClick={() => press(KEY.size)}>{t('drv.size')}</button><button className={`btn ${slow ? 'btn-on' : ''}`} aria-pressed={slow} onClick={() => { input.slow = !slow; setSlow(!slow); }}>{t('drv.slow')}</button></div>
         {touch && <div className="pointer-events-auto"><Stick side="r" label={t('drv.stickR')} y={[t('drv.k.up'), t('drv.k.down')]} /></div>}
       </div>
     </div>
@@ -51,7 +51,7 @@ const ok = (v: number, lim: number) => (v <= lim ? 'var(--ok)' : 'var(--ink)');
 function Lock() { const [held, setHeld] = useState(false); useEach(() => { const h = !!hand.rig?.held; if (h !== held) setHeld(h); }); return <button className="btn btn-on" onClick={twist}>{t(held ? 'drv.unlockB' : 'drv.lockB')}</button>; }
 function Guide({ v }: { v: DriveView }) {
   const el = useRef<HTMLParagraphElement>(null), note = useRef<HTMLParagraphElement>(null); useEach(() => { const s = t(`drv.step.${stepOf(v)}`), a = el.current; if (a && a.textContent !== s) a.textContent = s; const r = hand.rig, m = r?.note && r.n - r.at < 90 && !['locked', 'free'].includes(r.note) ? t('drv.note.' + r.note) : ''; if (note.current && note.current.textContent !== m) { note.current.textContent = m; note.current.hidden = !m; } });
-  return <div className="w-64 rounded-md border border-line bg-panel/95 px-3 py-1.5 shadow-sm"><p ref={el} className="font-semibold" data-step /><p ref={note} hidden className="mt-1 text-sm text-crit" role="status" /></div>;
+  return <div className="w-64 rounded-md max-sm:col-span-full max-sm:w-full low:w-52 border border-line bg-panel/95 px-3 py-1.5 shadow-sm"><p ref={el} className="font-semibold low:text-sm" data-step /><p ref={note} hidden className="mt-1 text-sm text-crit" role="status" /></div>;
 }
 /** The crane from the side, to scale. Moving parts are placed at each picture without React. */
 export function Side({ v }: { v: DriveView }) {

@@ -2,6 +2,7 @@
   "area": "3D view of the port. Drag to turn, use W, A, S and D to move. The Find list gives the same access without a pointer.", "camera": "Camera", "panel": "Panel", "loading": "Placing the containers…", "noGl": "This browser cannot draw 3D. All other pages work without it.",
   "mode": { "orbit": "Fly", "follow": "Follow", "walk": "Walk", "tower": "Control tower", "cabin": "Crane cabin", "inside": "Inside", "under": "Under water", "bridge": "Ship bridge" }, "whichShip": "Ship",
   "helpOrbit": "Drag to turn, right-drag to move, wheel to zoom, click to select", "helpWalk": "Drag to look, W A S D to move, Shift to hurry, Esc to leave", "helpLook": "Drag to look, wheel to zoom, Esc to leave",
+  "helpOrbitTouch": "Drag to turn, two fingers to move and zoom, tap to select", "helpWalkTouch": "Drag to look, use the arrows to move", "helpLookTouch": "Drag to look",
   "goView": "Go to…", "view": { "port": "Whole port", "quay": "Container quay", "yard": "Container yard", "bulk": "Dry bulk terminal", "liquid": "Tank farm and jetty", "cruise": "Cruise terminal", "entrance": "Harbour entrance", "channel": "Outer channel", "landside": "Gate and rail" },
   "tab": { "info": "Details", "find": "Find", "layers": "Layers", "views": "Views" }, "map": "Map",
   "pick": "Click anything in the port to see what it is, what feeds it and its live values. The Find tab lists every asset.", "flyTo": "Fly there", "goIn": "Go inside", "openRoof": "Open the roof", "closeRoof": "Close the roof", "live": "Live values", "feeds": "Feeds", "fedBy": "Fed by",

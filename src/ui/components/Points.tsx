@@ -6,6 +6,7 @@ import { CATALOGUE } from '@/seed/catalogue';
 import { command, usePoint, useTwin } from '@/store/twin';
 import { fmt, pointDefs, pointName, showValue } from '../format';
 import { Icon } from '../icons';
+import { PHONE, useMedia } from '../media';
 import { Why } from './Alarms';
 import { Dialog, QualityMark, Seg } from './basic';
 
@@ -30,11 +31,17 @@ export function Trace({ id, onClose }: { id: string; onClose: () => void }) {
     {r && <p className="num mt-4 border-t border-line pt-3 text-sm text-mute"><span className="font-mono">{id}</span> · {t('common.updated')} {t('common.ago', { n: time - r.at })}</p>}<button className="btn mt-3" onClick={() => setWhy(true)}>{t('why.value')}</button>{why && <Why of={id} onClose={() => setWhy(false)} />}
   </Dialog>;
 }
-export function PointTable({ ids }: { ids: string[] }) {
-  return <div className="overflow-x-auto" ref={scrolls}><table className="w-full text-sm"><thead><tr className="text-mute"><th className="cell font-medium">{t('common.name')}</th><th className="cell font-medium">{t('common.value')}</th><th className="cell font-medium">{t('common.quality')}</th><th className="cell hidden font-medium sm:table-cell">{t('common.source')}</th><th className="cell hidden font-medium md:table-cell">{t('common.point')}</th></tr></thead><tbody>{ids.map((id) => <Row key={id} id={id} />)}</tbody></table></div>;
+/** A long list is short on a phone until the person asks for all of it. */
+export function useShort<T>(list: T[], keep = 6, must?: (x: T) => boolean) {
+  const phone = useMedia(PHONE), [all, setAll] = useState(false), cut = phone && list.length > keep + 2;
+  return { rows: cut && !all ? list.filter((x, i) => i < keep || must?.(x)) : list, more: cut ? <button className="btn mt-2 w-full" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('common.showLess') : t('common.showAll', { n: list.length })}<Icon name="down" size={16} className={all ? 'rotate-180' : ''} /></button> : null };
 }
-function Row({ id }: { id: string }) {
-  const r = usePoint(id), d = pointDefs.get(id)!; const many = /\d|^SP-/.test(d.asset) || d.system === 'it' || d.system === 'climate';
+export function PointTable({ ids }: { ids: string[] }) {
+  const { rows, more } = useShort(ids), names = ids.map((id) => pointName(id));
+  return <><div className="overflow-x-auto" ref={scrolls}><table className="w-full text-sm"><thead><tr className="text-mute"><th className="cell font-medium">{t('common.name')}</th><th className="cell font-medium">{t('common.value')}</th><th className="cell font-medium">{t('common.quality')}</th><th className="cell hidden font-medium sm:table-cell">{t('common.source')}</th><th className="cell hidden font-medium md:table-cell">{t('common.point')}</th></tr></thead><tbody>{rows.map((id) => <Row key={id} id={id} twin={names.filter((n) => n === pointName(id)).length > 1} />)}</tbody></table></div>{more}</>;
+}
+function Row({ id, twin }: { id: string; /** another row has the same name */ twin: boolean }) {
+  const r = usePoint(id), d = pointDefs.get(id)!; const many = twin || /\d|^SP-/.test(d.asset) || d.system === 'it' || d.system === 'climate';
   return <tr><td className="cell">{pointName(id, many)}</td><td className="cell whitespace-nowrap"><Reading id={id} plain /></td><td className="cell">{r && <QualityMark q={r.q} text />}</td><td className="cell hidden sm:table-cell">{t('source.' + d.source)}</td><td className="cell hidden font-mono text-xs md:table-cell">{id} <span className="text-mute">{d.kind}</span></td></tr>;
 }
 const loops = new Map<string, LoopDef>(CATALOGUE.loops.map((l) => [l.id, l]));
@@ -57,9 +64,9 @@ export function LoopPanel({ id }: { id: string }) {
 }
 export function FaultPanel({ system, only }: { system: string; only?: (type: string) => boolean }) {
   const active = useTwin((s) => s.snap?.faults); const defs = CATALOGUE.faults.filter((f) => f.system === system && (!only || only(f.type)));
-  const [sev, setSev] = useState(60);
+  const [sev, setSev] = useState(60), { rows, more } = useShort(defs, 6, (d) => !!active?.some((f) => f.type === d.type && f.target === d.target && !f.hidden));
   return <div className="space-y-2">
     {defs.some((d) => d.severity) && <label className="flex items-center gap-2 text-sm text-mute">{t('common.severity')} <input type="range" min={10} max={100} value={sev} onChange={(e) => setSev(+e.target.value)} className="flex-1 accent-(--accent)" /><span className="num w-10 text-right">{sev}%</span></label>}
-    <ul className="grid gap-x-6 grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))]">{defs.map((d) => { const on = active?.find((f) => f.type === d.type && f.target === d.target && !f.hidden); return <li key={d.type + d.target} className="flex items-center gap-2 border-b border-line py-1.5"><span className="min-w-0 flex-1">{t('fault.' + d.type)}<span className="block text-sm text-mute">{assetName(d.target)}</span></span>{on ? <button className="btn border-crit text-crit" onClick={() => void command(on.id, 'fault.clear')}><Icon name="check" size={16} />{t('common.clear')}</button> : <button className="btn" onClick={() => void command(d.target, 'fault.inject', { type: d.type, severity: d.severity ? sev / 100 : 1 })}>{t('common.inject')}</button>}</li>; })}</ul>
+    <ul className="grid gap-x-6 grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))]">{rows.map((d) => { const on = active?.find((f) => f.type === d.type && f.target === d.target && !f.hidden); return <li key={d.type + d.target} className="flex items-center gap-2 border-b border-line py-1.5"><span className="min-w-0 flex-1">{t('fault.' + d.type)}<span className="block text-sm text-mute">{assetName(d.target)}</span></span>{on ? <button className="btn border-crit text-crit" onClick={() => void command(on.id, 'fault.clear')}><Icon name="check" size={16} />{t('common.clear')}</button> : <button className="btn" onClick={() => void command(d.target, 'fault.inject', { type: d.type, severity: d.severity ? sev / 100 : 1 })}>{t('common.inject')}</button>}</li>; })}</ul>{more}
   </div>;
 }

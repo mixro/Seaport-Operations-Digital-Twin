@@ -80,5 +80,7 @@ function Port({ quality, start }: { quality: Quality3; start: Cam }) {
 /** Things that never stay in one place, so their place comes from the drawing. */
 export const moving = (id: string) => /^(BOX|STS|RTG|RMG|TT|TRK|TRN|UNL|MHC|BARGE|GTR|GT|LT|FT|CC|BUS|SHIP|TUG|PILOT|FIRE|FOAM|MED|HAZ|RESCUE|PATROL|GUARD|CITY|OSR|DRG|LIFT|VAN)-/.test(id);
 export const isShip = (id: string) => /^(SHIP|TUG|PILOT)-\d+$/.test(id);
-export const defaultCam = (id = 'port'): Cam => { const v = VIEWPOINTS.find((q) => q.id === id) ?? VIEWPOINTS[0]!; return [...v.from, ...v.to]; };
+/** On an upright screen the whole port fits only when the camera looks along the quay. */
+const TALL: Cam = [-1750, -1050, 900, 330, 60, 0];
+export const defaultCam = (id = 'port'): Cam => { if (id === 'port' && innerWidth < 640 && innerHeight > innerWidth) return [...TALL]; const v = VIEWPOINTS.find((q) => q.id === id) ?? VIEWPOINTS[0]!; return [...v.from, ...v.to]; };
 const CAST = { x: 0, y: 0 };

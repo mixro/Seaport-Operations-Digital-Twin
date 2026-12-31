@@ -13,6 +13,7 @@
   "from": "Start of the manoeuvre", "fromLane": "Beside the berth", "fromBasin": "In the basin", "start": "Start",
   "waitTitle": "Looking for work", "waitFor": { "sts": "Time runs fast until a quay crane has a container and a truck ready.", "ship": "Time runs fast until a ship is ready to berth. This can be many hours of port time.", "rtg": "Time runs fast until a truck waits for a container that is under another one.", "vts": "The desk opens." },
   "seeking": "Time runs fast until there is work", "done_": "Done: {n} of {all}", "handBack": "Give back to the automatic operator",
+  "handBackShort": "Give back",
   "to2": "Side drawing", "to3": "3D from the cabin", "toPlan": "Plan", "toBridge": "3D from the bridge", "orders": "Orders",
   "turn": "Please turn your phone", "turnWhy": "The station needs the wide position, one thumb on each stick.", "turnNo": "Continue this way",
   "across": "Across", "along": "Along track", "above": "Height above", "sway": "Swing", "windNow": "Wind", "locks": "Twist locks", "locked": "Locked", "open": "Open", "lockB": "Close twist locks", "unlockB": "Open twist locks", "size": "20 or 40 ft", "slow": "Slow", "side": "The crane from the side", "gantryBar": "Crane along its track, target in the middle",

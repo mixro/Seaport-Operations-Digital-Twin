@@ -33,3 +33,20 @@ test('the clock reaches ×300 and skips to high water', async ({ page }) => {
   await page.waitForTimeout(500); const a = min(await read()); await page.waitForTimeout(4000); const b = min(await read());
   expect(b - a).toBeGreaterThan(16); expect(b - a).toBeLessThan(26);
 });
+test.describe('phone', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  test('the bars fit, the state of the port opens, and the contents lead to a section', async ({ page }) => {
+    await page.goto('/power'); const bar = page.getByRole('toolbar', { name: 'Speed' }); await expect(bar).toBeVisible({ timeout: 20_000 });
+    for (const w of [360, 390, 430]) { await page.setViewportSize({ width: w, height: 844 }); expect(await bar.evaluate((e) => e.scrollWidth - e.clientWidth), `bar at ${w}`).toBeLessThanOrEqual(1); }
+    await bar.getByLabel('Speed').selectOption('20'); await expect(bar.getByLabel('Speed')).toHaveValue('20');
+    await page.getByRole('button', { name: /Mon 15 Mar/ }).click(); await expect(page.getByRole('region', { name: 'The port now' })).toContainText('Visibility'); await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Collapse all' }).waitFor({ state: 'hidden' }); await page.getByRole('button', { name: 'On this page' }).click(); await page.getByRole('dialog').getByRole('button', { name: /Faults to try/ }).click();
+    await expect(page.locator('#faults h2')).toBeInViewport(); const all = page.locator('#faults').getByRole('button', { name: /^Show all/ }), rows = page.locator('#faults li'), n = await rows.count(); await all.click(); expect(await rows.count()).toBeGreaterThan(n);
+  });
+  test('a wide drawing in full view is turned, and a finger moves it the right way', async ({ page }) => {
+    await page.goto('/power'); await page.getByRole('button', { name: 'Full view' }).first().click({ timeout: 20_000 }); const box = page.getByRole('dialog'), svg = box.locator('svg[role=group]'), r = (await svg.boundingBox())!; expect(r.height).toBeGreaterThan(r.width);
+    await box.getByRole('button', { name: 'Zoom in' }).click(); await box.getByRole('button', { name: 'Zoom in' }).click(); const at = async () => (await svg.getAttribute('viewBox'))!.split(' ').map(Number), a = await at();
+    await page.mouse.move(200, 500); await page.mouse.down(); await page.mouse.move(200, 400, { steps: 4 }); await page.mouse.up(); const b = await at(); expect(b[0]!).toBeGreaterThan(a[0]! + 20); expect(Math.abs(b[1]! - a[1]!)).toBeLessThan(2); // up on the screen is left in the drawing
+    await box.getByRole('button', { name: 'Close', exact: true }).click(); await expect(box).toBeHidden();
+  });
+});
