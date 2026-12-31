@@ -48,6 +48,16 @@ Keyboard, after a click into the picture: **W A S D** or the arrow keys move, **
 4. **Discuss.** After a scenario, the debrief shows the time line, the orders, the cost and what a better answer would have been.
 5. **Collect.** Results stay in the browser of each student. Ask students to download or print them. Students can change this data, so do not use it for a graded exam.
 
+## Install it on a phone or tablet
+
+- **Android:** open the site in Chrome and tap **Install app** on the first page.
+- **iPhone and iPad:** open the site in Safari, open the Share menu (in newer versions behind the … button), choose **Add to Home Screen** and tap **Add**. Then open SeaPort once from the home screen while you have internet.
+- **Computer:** open **Administration** and look at "App on this device".
+
+SeaPort then opens without the bars of the browser. The first visit saves the whole app, about 4 MB, and from then on everything works without internet, also in the browser. "App on this device" shows if it is ready. When a new version is out, the app asks before it changes, because the running port starts again.
+
+On an iPhone or iPad the installed app keeps its own lesson results. Results from Safari do not move to it.
+
 ## Save and continue
 
 Your run is not saved when you close the page. In **Administration**, "Download session" saves it as a file and "Open session file" brings it back. Lesson results and settings stay in the browser until you clear its data.

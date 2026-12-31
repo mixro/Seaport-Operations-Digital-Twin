@@ -1,0 +1,21 @@
+{
+ "install": {
+  "title": "Install SeaPort on this device",
+  "section": "App on this device",
+  "why": "It opens full screen from your home screen and works without internet.",
+  "button": "Install app",
+  "how": "Show me how",
+  "apple1": "Open the Share menu of the browser. In newer versions of Safari it is behind the … button.",
+  "apple2": "Choose Add to Home Screen, and keep Open as Web App on if you see it. Then tap Add.",
+  "apple3": "Open SeaPort once from the home screen while you have internet. After that it works without.",
+  "other": "Open the menu of your browser and choose Install app or Add to Home screen. If neither is there, SeaPort may be installed already, or this browser cannot install it.",
+  "done": "SeaPort is installed on this device.",
+  "offline": "Without internet",
+  "state": { "none": "Not available in this browser.", "loading": "Saving the app on this device…", "ready": "Ready. The whole app is saved on this device.", "failed": "The app could not be saved. Check the connection and open SeaPort again." },
+  "ready": "SeaPort is saved on this device and now works without internet.",
+  "new": "A new version is ready.",
+  "newHint": "The port starts again from the beginning. Your lesson results stay.",
+  "update": "Update now",
+  "later": "Later"
+ }
+}
