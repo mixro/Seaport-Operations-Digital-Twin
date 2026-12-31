@@ -11,6 +11,7 @@ A teaching web app that simulates a complete, fictional international seaport. S
 - Power, water, drains, cooling, lifts, port IT, controls, fire, security, environment, maintenance and energy.
 - Hands-on stations: quay crane, yard crane, ship berthing and traffic desk.
 - 58 scenarios, 22 guided lessons, 24 find-the-fault exercises, eight laboratories, quizzes, a glossary and tools for teachers.
+- Installs on phones, tablets and computers, and works without internet after the first visit.
 
 How to use it: [User guide](docs/USER-GUIDE.md).
 

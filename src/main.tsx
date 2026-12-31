@@ -10,6 +10,7 @@ import Overview from './ui/pages/Overview';
 import { connect } from './store/twin';
 import { keepResults } from './store/results';
 import { keepTrails } from './store/trails';
+import { keepApp } from './store/app';
 import { keepSound } from './store/sound';
 
 const BUILT: Record<PageId, ComponentType> = {
@@ -32,4 +33,4 @@ const router = createBrowserRouter([{ element: <Shell />, children: [
   { path: '*', element: <Navigate to="/" replace /> },
 ] }]);
 createRoot(document.getElementById('root')!).render(<StrictMode><RouterProvider router={router} /></StrictMode>);
-if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('/sw.js');
+void keepApp();

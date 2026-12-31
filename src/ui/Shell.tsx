@@ -10,6 +10,7 @@ import { RunBar, RunLink, SpeedPick, useStory } from './sim/RunBar';
 import { COMPACT, useMedia, WIDE } from './media';
 import { NAV, PAGES, pathOf } from './nav';
 import { Contents } from './components/Contents';
+import { InstallHint, UpdateBar } from './components/Install';
 import { scrolls } from './scrolls';
 import { Priority } from './components/Alarms';
 import { useNow } from '@/store/learn';
@@ -30,10 +31,11 @@ export function Shell() {
       <Header onMenu={() => setMenu(true)} />
       <nav aria-label={t('bar.menu')} className={`noscroll hidden overflow-y-auto border-r border-line bg-panel lg:row-span-2 lg:block ${small ? 'w-14' : 'w-60'}`}><Menu small={small} /></nav>
       {loc.pathname === '/simulation' ? <RunBar /> : <SpeedBar />}
-      <div className="flex min-h-0 min-w-0 flex-col low:order-last low:col-span-2 low:flex-row low:pr-[env(safe-area-inset-right)] lg:flex-row"><main id="main" ref={main} tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-3 outline-none lg:p-4">{ready ? <Outlet /> : <p className="grid h-full place-items-center text-mute">{t('app.loading')}</p>}</main>{ready && coach && <Suspense fallback={null}><Coach /></Suspense>}</div>
+      <div className="flex min-h-0 min-w-0 flex-col low:order-last low:col-span-2 low:flex-row low:pr-[env(safe-area-inset-right)] lg:flex-row"><main id="main" ref={main} tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-3 outline-none lg:p-4">{ready ? <>{loc.pathname === '/' && <InstallHint />}<Outlet /></> : <p className="grid h-full place-items-center text-mute">{t('app.loading')}</p>}</main>{ready && coach && <Suspense fallback={null}><Coach /></Suspense>}</div>
       <PhoneBar onMore={() => setMenu(true)} />
       {menu && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setMenu(false)}><nav aria-label={t('bar.menu')} className="drawer h-full w-76 max-w-[86vw] overflow-y-auto bg-panel pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]" onClick={(e) => e.stopPropagation()}><div className="sticky top-0 z-1 flex items-center justify-between border-b border-line bg-panel p-2 pl-4"><b>{t('app.full')}</b><button autoFocus className="btn" aria-label={t('common.close')} onClick={() => setMenu(false)}><Icon name="close" /></button></div><Menu small={false} /></nav></div>}
       <Toast />
+      <UpdateBar />
     </div>
   );
 }
@@ -69,7 +71,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
     </header>;
   }
   return (
-    <header className="flex min-h-12 items-center gap-3 bg-bar px-3 text-bar-ink lg:col-span-2">
+    <header className="flex min-h-12 items-center gap-3 bg-bar px-3 pt-[env(safe-area-inset-top)] text-bar-ink lg:col-span-2">
       <NavLink to="/" className="shrink-0 font-semibold">{t('app.name')}</NavLink>
       {st && snap && <div className="noscroll num flex min-w-0 flex-1 items-center gap-x-5 overflow-x-auto text-sm" tabIndex={0} role="region" aria-label={t('page.overview')}>
         <span className={item}><b className="text-base">{hhmm(snap.time)}</b><span className="text-bar-mute">{t('bar.local')} · {utcTime(snap.time)} {t('bar.utc')} · {dayName(snap.time)}</span></span>

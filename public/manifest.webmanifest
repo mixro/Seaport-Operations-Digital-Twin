@@ -1,2 +1,26 @@
-{ "name": "SeaPort digital twin", "short_name": "SeaPort", "start_url": "/", "display": "standalone", "background_color": "#14222d", "theme_color": "#14222d",
-  "icons": [ { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" } ] }
+{
+  "id": "/",
+  "name": "SeaPort digital twin",
+  "short_name": "SeaPort",
+  "description": "A teaching digital twin of a complete, fictional international seaport. Works without internet.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#14222d",
+  "theme_color": "#14222d",
+  "categories": ["education", "simulation"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "3D port", "url": "/port3d", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Learning Center", "url": "/learning", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Simulation Center", "url": "/simulation", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

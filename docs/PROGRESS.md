@@ -21,6 +21,8 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 
 ## Decisions
 
+- Offline: `public/sw.js` saves every built file on the first visit. `vite.config.ts` writes the file list and a version into it at build time, so it works only in a build, not in `npm run dev`. All files or none are stored, and a new version waits for "Update now". The start page is stored as `/`, because a host may redirect `/index.html`. `tests/e2e/offline.spec.ts` stops its server and opens every page. All other browser tests run without the script.
+- Installing: `src/store/app.ts` and `src/ui/components/Install.tsx`. Chrome gives a real install button. Apple devices have none for web pages, so the app shows the steps.
 - The port and the app are called SeaPort (before: Port of Meridian, Meridian Twin). Browser storage keys and the `format` field of saved files keep the old word `meridian`, so that saved progress and old files still work. Do not rename them.
 - `src/seed/links.ts` is the one graph of what feeds what. The chain stops at berths and cooling units, so that it stays one story.
 - The storm plan ends when its own storm has passed, also when the next storm is already in the forecast. Before phase 12 the cranes could stay pinned for a day between two storms.
@@ -166,6 +168,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 - Quizzes, lessons and the glossary were written for this app. No teacher has reviewed them yet.
 - There are no reach stackers. Yard cranes, rail cranes and tractors do all container work in this layout, and a vehicle without work would only be decoration.
 - Ships follow planned routes by autopilot with a simple turning and drift model. At the berthing station a person steers the last part. Ship-to-ship and bank effects are left out.
+- Installing and offline use were tested in Chromium with the server switched off, not on a real iPhone or Android phone. A phone that is very short of storage can delete the saved files. The next visit with internet saves them again.
 - Speed on a real graphics card and use on a real phone could not be tested in the cloud workspace, which draws 3D with the processor. The draw calls (under 300) and the memory were measured there.
 - The accessibility test finds only what a program can find. No person who uses a screen reader has tried the app. The 3D picture itself cannot be read by one; the Find tab, the Details tab and the other pages give the same facts as text.
 - In fog and heavy storm the port is hidden from far viewpoints, as in reality. Move the camera closer.
