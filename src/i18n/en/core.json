@@ -1,7 +1,7 @@
 {
  "app": {
-  "name": "Meridian Twin",
-  "full": "Port of Meridian digital twin",
+  "name": "SeaPort",
+  "full": "SeaPort digital twin",
   "loading": "Starting the port…",
   "skip": "Skip to content",
   "limits": "A teaching model of a fictional port. All data is simulated. Not for navigation, and not a replacement for certified training."
@@ -220,7 +220,7 @@
   "water": "Water"
  },
  "asset": {
-  "PORT": "Port of Meridian",
+  "PORT": "SeaPort",
   "SEA": "Sea and weather station",
   "WTR": "Water station",
   "WTR-P": "Water pump {n}",
@@ -367,7 +367,7 @@
   "save": "Download session",
   "load": "Open session file",
   "loaded": "Session opened. It is paused.",
-  "badFile": "This is not a Meridian session file.",
+  "badFile": "This is not a SeaPort session file.",
   "about": "About this twin",
   "limits": "All data is simulated. The port, the ships and the ratings are fictional teaching values. The app never connects to real equipment or live ship tracking. It is not for navigation, and it does not replace certified training for pilots, masters, VTS operators, crane operators, engineers or fire crews."
  },

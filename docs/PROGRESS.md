@@ -21,6 +21,7 @@ Read this and `docs/SPEC.md` at the start of every session. The approved plan: h
 
 ## Decisions
 
+- The port and the app are called SeaPort (before: Port of Meridian, Meridian Twin). Browser storage keys and the `format` field of saved files keep the old word `meridian`, so that saved progress and old files still work. Do not rename them.
 - `src/seed/links.ts` is the one graph of what feeds what. The chain stops at berths and cooling units, so that it stays one story.
 - The storm plan ends when its own storm has passed, also when the next storm is already in the forecast. Before phase 12 the cranes could stay pinned for a day between two storms.
 - The 3D layers for noise and dust show the sources with a simple distance rule. The measured value stays that of the one station.
